@@ -18,8 +18,8 @@ export const btnPrimary =
   "min-h-[44px] rounded-full bg-brand-500 px-4 text-sm font-semibold text-slate-900 transition-colors duration-150 hover:bg-brand-400 disabled:opacity-50";
 
 /** Size overrides for the compact status box (mouse-first wide screens). */
-export const compactIcon = "!h-8 !min-h-0 !w-8";
-const compactChip = "!min-h-8 !px-3 !text-xs";
+export const compactIcon = "!h-7 !min-h-0 !w-7";
+const compactChip = "!min-h-7 !px-2.5 !text-xs";
 
 export type Run = (action: () => Promise<unknown>, success: string, after?: () => void) => Promise<void>;
 
@@ -141,7 +141,7 @@ export function LateControls({
         }}
         className={compact ? `${btnIcon} ${compactIcon}` : btnIcon}
       >
-        <Clock aria-hidden className={compact ? "h-4 w-4" : "h-5 w-5"} />
+        <Clock aria-hidden className={compact ? "h-3.5 w-3.5" : "h-5 w-5"} />
       </button>
       {late.open && (
         <>
