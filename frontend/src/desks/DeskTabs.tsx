@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { TabMenu, type TabGroup } from "../components/TabMenu";
@@ -42,10 +43,12 @@ function buildGroups(t: typeof i18n.t, isAdmin: boolean, isAssistant: boolean): 
 export function DeskTabs({
   isAdmin = false,
   isAssistant = false,
+  aside,
 }: {
   isAdmin?: boolean;
   isAssistant?: boolean;
+  aside?: ReactNode;
 }) {
   const { t } = useTranslation();
-  return <TabMenu groups={buildGroups(t, isAdmin, isAssistant)} />;
+  return <TabMenu groups={buildGroups(t, isAdmin, isAssistant)} aside={aside} />;
 }

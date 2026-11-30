@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { usePrompt } from "../../components/PromptDialog";
 import { useToast } from "../../components/Toast";
 import { desksApi } from "../api";
+import { notifyReservationsChanged } from "../checkIn";
 import { pad2 } from "../weekdays";
 import { MovePanel } from "./ReservationCard";
 import type { ManageReservation } from "../types";
@@ -49,6 +50,8 @@ export function AdminReservationActions({
       toast.success(success);
       setMoving(false);
       onChanged();
+      // The admin's own booking may be affected: keep the check-in strip in step.
+      notifyReservationsChanged();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("The request failed."));
     } finally {

@@ -7,6 +7,7 @@ import { Clock } from "lucide-react";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { useToast } from "../../components/Toast";
 import { desksApi } from "../api";
+import { notifyReservationsChanged } from "../checkIn";
 import type { Reservation } from "../types";
 import { lateOptionLabel, lateOptions, pickLate, type LateOption } from "../late";
 
@@ -47,6 +48,7 @@ export function useReservationActions(r: Reservation, now: number, onChanged: (d
       setLateOpen(false);
       after?.();
       onChanged(done);
+      notifyReservationsChanged();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("The request failed."));
     } finally {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
+import type { ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 
@@ -63,9 +64,10 @@ function groupForPath(groups: TabGroup[], pathname: string): number {
  * active pill for strong wayfinding; switching a group lands on its first view.
  * The second row are underline tabs for the views within the active group, with
  * a honey active indicator that ties the menu into the design system. A view may
- * carry a red count badge.
+ * carry a red count badge. `aside` sits at the right end of the group row
+ * (e.g. the desk area's check-in status on wide screens).
  */
-export function TabMenu({ groups }: { groups: TabGroup[] }) {
+export function TabMenu({ groups, aside }: { groups: TabGroup[]; aside?: ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const activeGroup = groupForPath(groups, pathname);
@@ -93,6 +95,7 @@ export function TabMenu({ groups }: { groups: TabGroup[] }) {
             </button>
           );
         })}
+        {aside}
       </div>
       <div className="mt-2.5 flex flex-wrap gap-x-5 border-b border-slate-200 dark:border-slate-800">
         {groups[activeGroup].items.map((item) => {

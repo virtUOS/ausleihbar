@@ -1,25 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CircleCheck, LogOut, MapPinCheck, Trash2 } from "lucide-react";
 import { useFetch } from "../../useFetch";
 import { formatTime } from "../../dates";
 import { desksApi } from "../api";
-import { canCheckIn, useMinuteNow } from "../checkIn";
+import { currentState, useMinuteNow, useOnReservationsChanged } from "../checkIn";
 import type { Reservation } from "../types";
 import { activeLateUntil, btn, btnIcon, LateControls, useReservationActions, type ActionDone } from "./reservationActions";
 
-/** The own current reservations as a strip above every desk page (except
- *  "Meine Buchungen", whose cards carry the same actions): those that can be
- *  checked in right now (the strip itself checks in; "I'll be late" and
- *  delete sit next to it) and, after check-in until their end, a
- *  "checked in" row with a check-out button (#281). Reloads on navigation,
- *  every 5 minutes and when the tab becomes visible. */
-export function CheckInBanner() {
-  const { t } = useTranslation();
+export interface CheckInState {
+  now: number;
+  /** Own reservations to check in now or checked in and running, by start. */
+  current: Reservation[];
+  /** After a row's action: switch it at once, then reload. */
+  changed: (id: number, done: ActionDone) => void;
+}
+
+/** The own current reservations for the check-in strip (#281). Reloads on
+ *  navigation, every 5 minutes, when the tab becomes visible and whenever a
+ *  desk view reports a changed reservation. */
+export function useCheckInState(): CheckInState {
   const { pathname } = useLocation();
   const now = useMinuteNow();
   const [reload, setReload] = useState(0);
@@ -31,26 +35,36 @@ export function CheckInBanner() {
   useEffect(() => {
     if (data) setRows(data);
   }, [data]);
+  const bump = useCallback(() => setReload((n) => n + 1), []);
+  useOnReservationsChanged(bump);
 
-  if (pathname.startsWith("/desks/mine")) return null;
   const current = (rows ?? [])
-    .filter((r) => r.status === "active" && (canCheckIn(r, now) || isCheckedInNow(r, now)))
+    .filter((r) => currentState(r, now) !== null)
     .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
-  if (current.length === 0) return null;
 
-  // After an action the list reloads; a checked-in booking switches to its
-  // "checked in" row at once, a deleted or checked-out one drops out.
+  // A checked-in booking switches to its "checked in" row at once, a deleted
+  // or checked-out one drops out; the reload follows via the change event.
   const changed = (id: number, done: ActionDone) => {
     if (done === "deleted") setRows((cur) => cur?.filter((r) => r.id !== id) ?? cur);
     if (done === "checked_in") {
       const at = new Date().toISOString();
       setRows((cur) => cur?.map((r) => (r.id === id ? { ...r, checked_in_at: r.checked_in_at ?? at } : r)) ?? cur);
     }
-    setReload((n) => n + 1);
   };
+  return { now, current, changed };
+}
 
+/** The own current reservations as a strip: those that can be checked in
+ *  right now (the strip itself checks in; "I'll be late" and delete sit
+ *  next to it) and, after check-in until their end, a "checked in" row with
+ *  a check-out button. The layout shows it next to the menu on wide
+ *  screens and below it on phones. */
+export function CheckInStrip({ state, className = "" }: { state: CheckInState; className?: string }) {
+  const { t } = useTranslation();
+  const { now, current, changed } = state;
+  if (current.length === 0) return null;
   return (
-    <section aria-label={t("Current bookings")} className="mb-4 space-y-2 print:hidden">
+    <section aria-label={t("Current bookings")} className={`space-y-2 print:hidden ${className}`}>
       {current.map((r) =>
         r.checked_in_at ? (
           <CheckedInRow key={r.id} r={r} now={now} onChanged={changed} />
@@ -60,11 +74,6 @@ export function CheckInBanner() {
       )}
     </section>
   );
-}
-
-/** Checked in and not yet over. */
-function isCheckedInNow(r: Reservation, now: number): boolean {
-  return !!r.checked_in_at && now < new Date(r.end).getTime();
 }
 
 function CheckedInRow({
@@ -101,7 +110,7 @@ function CheckedInRow({
           disabled={actions.busy}
           onClick={actions.checkOut}
           aria-label={t("Check out of {{name}}", { name: r.place.name })}
-          className={`${btn} inline-flex items-center gap-2 bg-white dark:bg-slate-900`}
+          className={`${btn} ml-auto inline-flex items-center gap-2 bg-white dark:bg-slate-900`}
         >
           <LogOut aria-hidden className="h-4 w-4" />
           {t("Check out")}

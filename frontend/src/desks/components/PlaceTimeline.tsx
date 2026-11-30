@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { DoorOpen, X } from "lucide-react";
 import { useToast } from "../../components/Toast";
 import { desksApi } from "../api";
+import { notifyReservationsChanged } from "../checkIn";
 import { primaryBtn } from "./formStyles";
 import type { BookResult, HourState, MeetingRoomDay, OverviewPlace, PlaceKind } from "../types";
 import { pad2 } from "../weekdays";
@@ -295,6 +296,7 @@ export function PlaceTimeline({
       clear();
       setComment("");
       booking.onBooked(res);
+      notifyReservationsChanged();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("The request failed."));
       booking.onBooked();

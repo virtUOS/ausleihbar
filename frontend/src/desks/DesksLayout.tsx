@@ -9,7 +9,7 @@ import { useAuth } from "../auth";
 import { Empty, Loading } from "../components/Status";
 import { DeskSetupPage } from "./DeskSetupPage";
 import { DeskTabs } from "./DeskTabs";
-import { CheckInBanner } from "./components/CheckInBanner";
+import { CheckInStrip, useCheckInState } from "./components/CheckInStrip";
 import { useDeskPools, type DeskPool } from "./pools";
 
 export interface DesksContext {
@@ -80,11 +80,26 @@ export function DesksLayout() {
       ) : (
         <p className="mb-4 text-sm text-slate-600 dark:text-slate-300 print:hidden">{pools[0]?.name}</p>
       )}
-      <div className="print:hidden">
-        <DeskTabs isAdmin={isAdmin} isAssistant={isAssistant} />
-      </div>
-      <CheckInBanner />
+      <DeskMenu isAdmin={isAdmin} isAssistant={isAssistant} />
       <Outlet context={{ pool: current, pools, isAdmin, isAssistant, select } satisfies DesksContext} />
     </div>
+  );
+}
+
+/** The area menu with the own check-in status (#281): on wide screens at
+ *  the right of the menu's heading row, on phones as a strip below it. */
+function DeskMenu({ isAdmin, isAssistant }: { isAdmin: boolean; isAssistant: boolean }) {
+  const checkIn = useCheckInState();
+  return (
+    <>
+      <div className="print:hidden">
+        <DeskTabs
+          isAdmin={isAdmin}
+          isAssistant={isAssistant}
+          aside={<CheckInStrip state={checkIn} className="ml-auto hidden min-w-0 max-w-xl flex-1 self-center lg:block" />}
+        />
+      </div>
+      <CheckInStrip state={checkIn} className="mb-4 lg:hidden" />
+    </>
   );
 }
