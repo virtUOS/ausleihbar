@@ -78,7 +78,9 @@ export function TabMenu({ groups, lead, aside }: { groups: TabGroup[]; lead?: Re
     <div className="mb-6 flex gap-4 border-b border-slate-200 dark:border-slate-800">
       <div className="flex min-w-0 flex-1 flex-col">
         {lead}
-        <nav className="flex flex-1 flex-col">
+        {/* Headings and tabs stay together at the bottom; a taller aside
+            opens the space between `lead` and the headings. */}
+        <nav className="mt-auto">
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
             {groups.map((group, groupIndex) => {
               const active = groupIndex === activeGroup;
@@ -101,7 +103,7 @@ export function TabMenu({ groups, lead, aside }: { groups: TabGroup[]; lead?: Re
               );
             })}
           </div>
-          <div className="mt-auto flex flex-wrap gap-x-5 pt-2.5">
+          <div className="mt-2.5 flex flex-wrap gap-x-5">
             {groups[activeGroup].items.map((item) => {
               const content = (
                 <>

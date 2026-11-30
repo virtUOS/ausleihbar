@@ -73,14 +73,29 @@ export function CheckInStrip({
   const { t } = useTranslation();
   const { now, current, changed } = state;
   if (current.length === 0) return null;
+  // One box per colour: the places to check in now, then those checked in.
+  const due = current.filter((r) => !r.checked_in_at);
+  const checkedIn = current.filter((r) => r.checked_in_at);
+  const box = `overflow-hidden border ${compact ? "rounded-lg" : "rounded-xl"}`;
   return (
     <section aria-label={t("Current bookings")} className={`${compact ? "space-y-1" : "space-y-2"} print:hidden ${className}`}>
-      {current.map((r) =>
-        r.checked_in_at ? (
-          <CheckedInRow key={r.id} r={r} now={now} compact={compact} onChanged={changed} />
-        ) : (
-          <BannerRow key={r.id} r={r} now={now} compact={compact} onChanged={changed} />
-        ),
+      {due.length > 0 && (
+        <div
+          className={`${box} divide-y divide-brand-300 border-brand-400 bg-brand-50 dark:divide-brand-500/40 dark:border-brand-500/60 dark:bg-brand-900/30`}
+        >
+          {due.map((r) => (
+            <BannerRow key={r.id} r={r} now={now} compact={compact} onChanged={changed} />
+          ))}
+        </div>
+      )}
+      {checkedIn.length > 0 && (
+        <div
+          className={`${box} divide-y divide-emerald-200 border-emerald-300 bg-emerald-50 dark:divide-emerald-700/40 dark:border-emerald-700/60 dark:bg-emerald-900/20`}
+        >
+          {checkedIn.map((r) => (
+            <CheckedInRow key={r.id} r={r} now={now} compact={compact} onChanged={changed} />
+          ))}
+        </div>
       )}
     </section>
   );
@@ -90,7 +105,7 @@ export function CheckInStrip({
 function sizes(compact: boolean) {
   return compact
     ? {
-        row: "gap-1.5 rounded-lg p-1",
+        row: "gap-1.5 p-1",
         body: "min-h-8 gap-2 px-1",
         badge: "h-6 w-6",
         badgeIcon: "h-3.5 w-3.5",
@@ -99,7 +114,7 @@ function sizes(compact: boolean) {
         actionIcon: "h-4 w-4",
       }
     : {
-        row: "gap-2 rounded-xl p-1.5",
+        row: "gap-2 p-1.5",
         body: "min-h-[44px] gap-3 px-1.5",
         badge: "h-9 w-9",
         badgeIcon: "h-5 w-5",
@@ -125,7 +140,7 @@ function CheckedInRow({
   const actions = useReservationActions(r, now, (done) => onChanged(r.id, done));
 
   return (
-    <div className={`flex items-center border border-emerald-300 bg-emerald-50 dark:border-emerald-700/60 dark:bg-emerald-900/20 ${sz.row}`}>
+    <div className={`flex items-center ${sz.row}`}>
       <div className={`flex min-w-0 flex-1 items-center ${sz.body}`}>
         <span
           aria-hidden
@@ -184,7 +199,7 @@ function BannerRow({
   const lateUntil = activeLateUntil(r, now);
 
   return (
-    <div className={`flex flex-wrap items-center border border-brand-400 bg-brand-50 dark:border-brand-500/60 dark:bg-brand-900/30 ${sz.row}`}>
+    <div className={`flex flex-wrap items-center ${sz.row}`}>
       <button
         type="button"
         disabled={actions.busy}
