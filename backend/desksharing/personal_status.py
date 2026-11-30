@@ -9,7 +9,7 @@ fully absent from. Visibility to others is decided by the callers (privacy
 rules); here a status merely stops counting once its owner is no longer
 eligible or it has expired.
 """
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from . import absences, hours
 from .models import DeskProfile, DeskSettings, PersonalStatus, Place, Reservation

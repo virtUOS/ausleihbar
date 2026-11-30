@@ -11,7 +11,7 @@ from rest_framework import serializers
 
 from catalog.serializers import TranslatedFieldsMixin
 
-from . import hours, place_groups, privacy, rights
+from . import hours, personal_status, place_groups, privacy, rights
 from .models import (
     window_errors,
     Absence, Building, DeskSettings, Display, Feature, FeatureImage, Floor, FloorTemplate, Place, Reservation,
@@ -483,9 +483,26 @@ class DeskSettingsSerializer(serializers.ModelSerializer):
             "room_grace_normal_min", "room_grace_short_min", "room_scarcity_free_below",
             "retention_days",
             "cycle_months", "transition_weeks", "advance_months", "advance_days",
-            "advance_places",
+            "advance_places", "status_presets",
         ]
         read_only_fields = ["pool"]
+
+    def validate_status_presets(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("A list of texts is required.")
+        texts = []
+        for item in value:
+            try:
+                text = personal_status.clean_text(item)
+            except ValueError:
+                raise serializers.ValidationError(
+                    "Each text needs 1 to 30 characters without line breaks."
+                )
+            if text not in texts:
+                texts.append(text)
+        if len(texts) > personal_status.MAX_PRESETS:
+            raise serializers.ValidationError("At most 20 texts are allowed.")
+        return texts
 
     def validate_business_hours(self, value):
         return validate_business_hours(value)

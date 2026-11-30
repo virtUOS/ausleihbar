@@ -119,6 +119,13 @@ urlpatterns = [
     ),
     path("desks/actions/context/", views.ActionContextView.as_view(), name="desk-actions-context"),
     path("desks/actions/", views.ActionView.as_view(), name="desk-actions"),
+    path("desks/status/", views.StatusView.as_view(), name="desk-status"),
+    path("desks/status/own/", views.OwnStatusesView.as_view(), name="desk-status-own"),
+    path(
+        "desks/manage/status/<int:user_id>/",
+        views.ManageStatusView.as_view(),
+        name="desk-manage-status",
+    ),
     path("desks/profile/", views.ProfileView.as_view(), name="desk-profile"),
     path("desks/favorites/", views.FavoritesView.as_view(), name="desk-favorites"),
     path("desks/favorites/<int:place_id>/", views.FavoritesView.as_view(), name="desk-favorite"),

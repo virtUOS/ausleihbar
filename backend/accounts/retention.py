@@ -76,6 +76,12 @@ def anonymize_user(user):
     Booking.objects.filter(borrower=user).update(note="", confirmation_message="")
     Strike.objects.filter(user=user).update(reason=REMOVED_TEXT, note="")
 
+    # Voluntary desk status: the current one and the saved texts (free text).
+    from desksharing.models import DeskProfile, PersonalStatus
+
+    PersonalStatus.objects.filter(user=user).delete()
+    DeskProfile.objects.filter(user=user).update(own_statuses=[])
+
     # Drop role/access links — a deleted person keeps no lender or group access
     # (manual members of every group, incl. the pools' system lender groups).
     user.access_groups.clear()
