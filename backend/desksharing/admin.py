@@ -19,6 +19,7 @@ from .models import (
     Floor,
     FloorTemplate,
     NotificationPreference,
+    PersonalStatus,
     Place,
     ReleaseRequest,
     Reservation,
@@ -224,3 +225,10 @@ class DisplayEventAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(PersonalStatus)
+class PersonalStatusAdmin(admin.ModelAdmin):
+    list_display = ("user", "text", "until")
+    search_fields = ("user__username",)
+    raw_id_fields = ("user",)
