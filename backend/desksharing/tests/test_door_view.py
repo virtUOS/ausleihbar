@@ -235,4 +235,3 @@ class DoorViewTests(TestCase):
         office = self.view(now=at(22))
         self.assertEqual(office.next_booking.label, "D1")
         self.assertEqual(self.view(self.meeting_room).next_open, None)
-

@@ -676,16 +676,17 @@ class ManageReservationSerializer(ReservationSerializer):
             now = self.context.get("now") or timezone.now()
             parent = self.parent
             rows = parent.instance if isinstance(parent, serializers.ListSerializer) else [obj]
-            self._holder_statuses = (now, personal_status.shown_texts(
+            texts = personal_status.shown_texts(
                 [r.holder_id for r in rows if self._runs(r, now)], now
-            ))
+            )
+            self._holder_statuses = (now, texts, privacy.status_hidden_ids(texts))
         return self._holder_statuses
 
     def get_holder_status(self, obj):
-        now, texts = self._now_and_statuses(obj)
+        now, texts, hidden = self._now_and_statuses(obj)
         if not self._runs(obj, now):
             return None
-        return privacy.holder_status(obj, texts, viewer=self.viewer)
+        return privacy.holder_status(obj, texts, viewer=self.viewer, hidden_ids=hidden)
 
 
 class BookRequestSerializer(serializers.Serializer):

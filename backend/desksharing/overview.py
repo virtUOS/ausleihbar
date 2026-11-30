@@ -79,6 +79,8 @@ class _Day:
     # place at ``status_at``; loaded only for that moment of today.
     status_at: datetime | None = None
     statuses: dict[int, str] = field(default_factory=dict)
+    # Of those, the people who opted out (status only for themselves).
+    status_hidden: set[int] = field(default_factory=set)
 
 
 def _load_day(pool, day: date, places, *, status_at: datetime | None = None) -> _Day:
@@ -106,6 +108,7 @@ def _load_day(pool, day: date, places, *, status_at: datetime | None = None) -> 
         }
         ctx.status_at = status_at
         ctx.statuses = personal_status.shown_texts(holders | (owners - ctx.absent), status_at)
+        ctx.status_hidden = privacy.status_hidden_ids(ctx.statuses)
     return ctx
 
 
@@ -144,7 +147,9 @@ def _status_from(place, at: datetime, ctx: _Day, *, viewer, anonymous: bool,
         result.update(state=_reservation_state(current), until=_iso(current.period.upper))
         if not anonymous:
             result["holder"] = privacy.holder_label(current, viewer=viewer)
-            result["status"] = privacy.holder_status(current, statuses, viewer=viewer)
+            result["status"] = privacy.holder_status(
+                current, statuses, viewer=viewer, hidden_ids=ctx.status_hidden
+            )
         return result
     if not ignore_fixed and _fixed_taken(place, ctx):
         result.update(state="booked", until=_iso(hours.local_dt(ctx.day, stretch_end)))
@@ -153,7 +158,7 @@ def _status_from(place, at: datetime, ctx: _Day, *, viewer, anonymous: bool,
                 place, viewer=viewer, hidden_ids=ctx.hidden
             )
             result["status"] = privacy.fixed_owner_status(
-                place, statuses, viewer=viewer, hidden_ids=ctx.hidden
+                place, statuses, viewer=viewer, hidden_ids=ctx.hidden | ctx.status_hidden
             )
         return result
     until = hours.local_dt(ctx.day, stretch_end)

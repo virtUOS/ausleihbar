@@ -600,6 +600,28 @@ class PersonalStatusShownTests(OverviewBase):
             self.assertEqual((now["holder"], now["status"]), (None, None))
         self.assertIsNone(overview.place_status(self.d1, at=self.at(10), anonymous=False)["status"])
 
+    def test_meeting_room_status_hidden_for_opt_out(self):
+        from desksharing.serializers import ManageReservationSerializer
+
+        privacy.set_hide_name(self.member, True)
+        res = self.reserve(self.m1, self.member, 9, 12)
+        self.set_status(self.member, "Gleich zurück")
+        for viewer in (self.other, self.lender):
+            now = self.now_of(self.m1, viewer)
+            # Meeting room names stay visible, the status never.
+            self.assertEqual((now["holder"], now["status"]), ("Max", None))
+        st = overview.place_status(self.m1, at=self.at(10), anonymous=False)
+        self.assertEqual((st["holder"], st["status"]), ("Max", None))
+        self.assertEqual(self.now_of(self.m1, self.member)["status"], "Gleich zurück")
+
+        def admin_status(viewer):
+            [row] = ManageReservationSerializer(
+                [res], many=True, context={"viewer": viewer, "now": self.at(10)}
+            ).data
+            return row["holder_status"]
+        self.assertIsNone(admin_status(self.lender))
+        self.assertEqual(admin_status(self.member), "Gleich zurück")
+
     def test_now_status_hidden_for_guest(self):
         from accounts.roles import all_users_group
 
