@@ -36,6 +36,9 @@ export interface TimelineEntry {
   subtitle?: string;
   /** Seats of a meeting room (compact rows show them). */
   capacity?: number | null;
+  /** The holder's personal status right now (compact rows show it; set
+   *  only for today). Raw user text, never translated. */
+  status?: string | null;
   bookable: boolean;
   blocks: TimelineBlock[];
 }
@@ -498,8 +501,14 @@ export function PlaceTimeline({
             {t("{{count}} seats", { count: entry.capacity })}
           </span>
         ) : null}
+        {entry.status ? (
+          <span className="block truncate text-[11px] font-normal text-slate-600 dark:text-slate-300">
+            {entry.status}
+          </span>
+        ) : null}
       </>
     );
+    const nameTitle = entry.status ? `${entry.name} · ${entry.status}` : entry.name;
     return (
       <li
         className={
@@ -514,12 +523,14 @@ export function PlaceTimeline({
               type="button"
               onClick={() => onOpen(entry.id)}
               className={`min-h-[44px] min-w-0 rounded-md px-1 text-left text-sm text-slate-900 underline-offset-2 hover:underline dark:text-slate-100 ${meeting ? "font-bold" : "font-medium"}`}
-              title={entry.name}
+              title={nameTitle}
             >
               {name}
             </button>
           ) : (
-            <span className="min-w-0 text-sm font-medium text-slate-900 dark:text-slate-100">{name}</span>
+            <span className="min-w-0 text-sm font-medium text-slate-900 dark:text-slate-100" title={nameTitle}>
+              {name}
+            </span>
           )}
           {bar}
         </div>

@@ -588,6 +588,8 @@ export interface DeskSettings {
   advance_months: number;
   advance_days: number;
   advance_places: number;
+  /** Status texts offered to the department's members (ordered, ≤ 20). */
+  status_presets: string[];
 }
 
 /** Usage figures of a group of places (statistics). */

@@ -118,6 +118,8 @@ export const desksApi = {
   setStatus: (body: SetStatusRequest) => mutate<MyStatus>("/api/desks/status/", "PUT", body),
   clearStatus: () => mutate<void>("/api/desks/status/", "DELETE"),
   setOwnStatuses: (texts: string[]) => mutate<{ own: string[] }>("/api/desks/status/own/", "PUT", { texts }),
+  /** Department admins: clear a person's current status (404 when not allowed). */
+  clearPersonStatus: (userId: number) => mutate<void>(`/api/desks/manage/status/${userId}/`, "DELETE"),
   cancelReservation: (id: number, reason?: string) =>
     mutate<void>(`/api/desks/reservations/${id}/`, "DELETE", reason ? { reason } : {}),
   poolFeatures: (pool: number) => getJson<Feature[]>(`/api/desks/features/${qs({ pool })}`),

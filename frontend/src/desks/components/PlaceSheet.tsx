@@ -142,6 +142,8 @@ export function PlaceSheet({
             (place.now.state === "free"
               ? t("Free until {{time}}", { time: formatTime(place.now.until) })
               : t("Until {{time}}", { time: formatTime(place.now.until) }))}
+          {/* The holder's personal status: their own text, never translated. */}
+          {place.now.status && <span className="min-w-0 break-words">· {place.now.status}</span>}
         </p>
       )}
       {place.fixed && (

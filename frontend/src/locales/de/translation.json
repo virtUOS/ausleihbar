@@ -2430,5 +2430,14 @@
   "The end time must be later today.": "Die Endzeit muss später am heutigen Tag liegen.",
   "A list of texts is required.": "Eine Liste von Texten ist erforderlich.",
   "Each text needs 1 to 30 characters without line breaks.": "Jeder Text braucht 1 bis 30 Zeichen ohne Zeilenumbruch.",
-  "At most 20 texts are allowed.": "Höchstens 20 Texte sind erlaubt."
+  "At most 20 texts are allowed.": "Höchstens 20 Texte sind erlaubt.",
+  "Remove the status “{{status}}” of {{name}}? The person sees that it is gone.": "Den Status „{{status}}“ von {{name}} entfernen? Die Person sieht, dass er entfernt wurde.",
+  "Clear the status of {{name}}": "Status von {{name}} entfernen",
+  "Status texts": "Status-Texte",
+  "Members with a booking today can show a short status to colleagues (e.g. “At lunch”). They pick one of these texts or type their own.": "Wer heute eine Buchung hat, kann anderen einen kurzen Status zeigen (z. B. „In der Mensa“). Zur Auswahl stehen diese Texte oder ein eigener Text.",
+  "Remove status text {{text}}": "Status-Text „{{text}}“ entfernen",
+  "No status texts yet.": "Noch keine Status-Texte.",
+  "New status text": "Neuer Status-Text",
+  "This text is already in the list.": "Dieser Text steht schon in der Liste.",
+  "Up to 30 characters. Changes take effect when you save the settings.": "Bis zu 30 Zeichen. Änderungen gelten nach dem Speichern der Einstellungen."
 }

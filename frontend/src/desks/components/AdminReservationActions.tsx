@@ -3,12 +3,15 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MessageCircle, X } from "lucide-react";
+import { useConfirm } from "../../components/ConfirmDialog";
 import { usePrompt } from "../../components/PromptDialog";
 import { useToast } from "../../components/Toast";
 import { desksApi } from "../api";
 import { notifyReservationsChanged } from "../checkIn";
 import { pad2 } from "../weekdays";
 import { MovePanel } from "./ReservationCard";
+import { btnIcon } from "./reservationActions";
 import type { ManageReservation } from "../types";
 
 const btn =
@@ -25,6 +28,73 @@ export function useHolderText() {
   const { t } = useTranslation();
   return (r: ManageReservation) =>
     r.holder_name ?? (r.door_booking ? t("Spontaneous (door sign)") : t("Person (hidden)"));
+}
+
+/** The holder's current personal status as department admins see it, with
+ *  a ✕ to remove it (e.g. an inappropriate text). Nothing when no status is
+ *  shown; without a holder id (hidden person) the text is shown read-only. */
+export function HolderStatusLine({
+  reservation: r,
+  onChanged,
+}: {
+  reservation: ManageReservation;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const holderText = useHolderText();
+  const [busy, setBusy] = useState(false);
+  const status = r.holder_status;
+  if (!status) return null;
+  const holderId = r.holder_id;
+
+  async function clear() {
+    if (holderId === null) return;
+    const ok = await confirm({
+      title: t("Clear status"),
+      message: t("Remove the status “{{status}}” of {{name}}? The person sees that it is gone.", {
+        status,
+        name: holderText(r),
+      }),
+      confirmLabel: t("Clear status"),
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await desksApi.clearPersonStatus(holderId);
+      toast.success(t("Status cleared."));
+      onChanged();
+      notifyReservationsChanged();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("The request failed."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <p className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
+      <MessageCircle aria-hidden className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+      <span className="min-w-0 flex-1 break-words">
+        <span className="sr-only">{t("Status")}: </span>
+        {status}
+      </span>
+      {holderId !== null && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={clear}
+          aria-label={t("Clear the status of {{name}}", { name: holderText(r) })}
+          title={t("Clear status")}
+          className={`${btnIcon} shrink-0`}
+        >
+          <X aria-hidden className="h-4 w-4" />
+        </button>
+      )}
+    </p>
+  );
 }
 
 /** Department admins: move someone else's reservation to a free place of
