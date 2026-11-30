@@ -250,6 +250,33 @@ export interface ManageReservation extends Reservation {
   mine: boolean;
   /** Booked anonymously at a door sign (no holder). */
   door_booking: boolean;
+  /** The holder's voluntary personal status (null when hidden or unset). */
+  holder_status: string | null;
+}
+
+/** The own voluntary personal status (`GET /api/desks/status/`). */
+export interface MyStatus {
+  /** A status may be set now (a booking today or fixed-desk use). */
+  may_set: boolean;
+  /** The departments' preset texts (department content, not i18n keys). */
+  presets: string[];
+  /** The person's own saved texts (at most five). */
+  own: string[];
+  current: {
+    text: string;
+    /** `text` as others see it (e.g. with the meeting room's name). */
+    shown_text: string;
+    until: string;
+  } | null;
+}
+
+/** Body of `PUT /api/desks/status/`. */
+export interface SetStatusRequest {
+  text: string;
+  /** ISO datetime with offset; later today, at most the next midnight. */
+  until: string;
+  /** Also save the text in the own list. */
+  remember?: boolean;
 }
 
 /** Non-blocking booking warning, e.g. "absent". */
@@ -450,6 +477,8 @@ export interface ActionContext {
 export interface PlaceStatus {
   state: HourState | string;
   until?: string | null;
+  /** The holder's voluntary personal status (null when hidden or unset). */
+  status?: string | null;
   [key: string]: unknown;
 }
 
