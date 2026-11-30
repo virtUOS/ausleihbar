@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework import serializers
 
 from catalog.serializers import TranslatedFieldsMixin
@@ -643,9 +644,14 @@ class ManageReservationSerializer(ReservationSerializer):
     # Booked anonymously at a door sign: the UI labels it instead of
     # "Person (verborgen)".
     door_booking = serializers.SerializerMethodField()
+    # The holder's voluntary status while the reservation runs (where the
+    # name is shown). ``context["now"]`` defaults to the current time.
+    holder_status = serializers.SerializerMethodField()
 
     class Meta(ReservationSerializer.Meta):
-        fields = ReservationSerializer.Meta.fields + ["holder_name", "mine", "door_booking"]
+        fields = ReservationSerializer.Meta.fields + [
+            "holder_name", "mine", "door_booking", "holder_status",
+        ]
 
     def get_holder_name(self, obj):
         return privacy.holder_label(obj, viewer=self.viewer)
@@ -655,6 +661,31 @@ class ManageReservationSerializer(ReservationSerializer):
 
     def get_door_booking(self, obj) -> bool:
         return privacy.is_door_booking(obj)
+
+    @staticmethod
+    def _runs(obj, now) -> bool:
+        return (
+            obj.status == Reservation.Status.ACTIVE and obj.holder_id is not None
+            and obj.period.lower <= now < obj.period.upper
+        )
+
+    def _now_and_statuses(self, obj):
+        """The moment and the shown texts of every running row of the list,
+        loaded once: a list serializer reuses one child for all rows."""
+        if getattr(self, "_holder_statuses", None) is None:
+            now = self.context.get("now") or timezone.now()
+            parent = self.parent
+            rows = parent.instance if isinstance(parent, serializers.ListSerializer) else [obj]
+            self._holder_statuses = (now, personal_status.shown_texts(
+                [r.holder_id for r in rows if self._runs(r, now)], now
+            ))
+        return self._holder_statuses
+
+    def get_holder_status(self, obj):
+        now, texts = self._now_and_statuses(obj)
+        if not self._runs(obj, now):
+            return None
+        return privacy.holder_status(obj, texts, viewer=self.viewer)
 
 
 class BookRequestSerializer(serializers.Serializer):

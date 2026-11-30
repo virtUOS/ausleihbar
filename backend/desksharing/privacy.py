@@ -22,6 +22,10 @@
   or fixed owners (same payload shape as a hidden holder). The holder always
   sees their own data.
 
+- The voluntary personal status ("Gleich zurück") follows the name: shown
+  exactly where the holder's name is (``holder_status`` /
+  ``fixed_owner_status``), so never for hidden holders but to themselves.
+
 Viewer ``None`` means the public (displays): never a hidden name.
 """
 from datetime import timedelta
@@ -160,6 +164,22 @@ def fixed_owner_label(place, *, viewer, hidden_ids=None) -> str | None:
         if hidden:
             return None
     return display_name(owner) or None
+
+
+def holder_status(reservation, texts, *, viewer) -> str | None:
+    """The holder's voluntary status (``texts`` from
+    ``personal_status.shown_texts``), shown exactly where the name is."""
+    if holder_label(reservation, viewer=viewer) is None:
+        return None
+    return texts.get(reservation.holder_id)
+
+
+def fixed_owner_status(place, texts, *, viewer, hidden_ids=None) -> str | None:
+    """A fixed place owner's voluntary status, under the rules of
+    ``fixed_owner_label``."""
+    if fixed_owner_label(place, viewer=viewer, hidden_ids=hidden_ids) is None:
+        return None
+    return texts.get(place.fixed_owner_id)
 
 
 def get_hide_name(user) -> bool:

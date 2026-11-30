@@ -10,7 +10,7 @@ from django.db.backends.postgresql.psycopg_any import DateTimeTZRange
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from . import absences, booking, hours, privacy, rights
+from . import absences, booking, hours, personal_status, privacy, rights
 from .models import Floor, Place, Reservation, Room
 
 STATES = ("free", "booked", "potentially_free", "checked_in", "closed")
@@ -75,9 +75,15 @@ class _Day:
     # Fixed owners absent the whole day / opted out of being named.
     absent: set[int] = field(default_factory=set)
     hidden: set[int] = field(default_factory=set)
+    # Voluntary statuses (shown text per user id) of the people holding a
+    # place at ``status_at``; loaded only for that moment of today.
+    status_at: datetime | None = None
+    statuses: dict[int, str] = field(default_factory=dict)
 
 
-def _load_day(pool, day: date, places) -> _Day:
+def _load_day(pool, day: date, places, *, status_at: datetime | None = None) -> _Day:
+    """``status_at`` (a time on ``day``, usually now) also loads the
+    voluntary statuses of whoever holds a place then (one batch)."""
     open_hours = hours.business_hours(pool, day)
     ctx = _Day(day, open_hours, hours.closed_hours(pool, day) if open_hours else set())
     for res in (
@@ -93,6 +99,13 @@ def _load_day(pool, day: date, places) -> _Day:
     if owners:
         ctx.absent = absences.fully_absent_user_ids(owners, hours.local_range(day, 0, 24))
         ctx.hidden = privacy.hidden_user_ids(owners)
+    if status_at is not None and timezone.localtime(status_at, hours.TZ).date() == day:
+        holders = {
+            r.holder_id for rows in ctx.rows.values() for r in rows
+            if r.holder_id and r.period.lower <= status_at < r.period.upper
+        }
+        ctx.status_at = status_at
+        ctx.statuses = personal_status.shown_texts(holders | (owners - ctx.absent), status_at)
     return ctx
 
 
@@ -106,8 +119,11 @@ def _fixed_taken(place, ctx: _Day) -> bool:
 
 def _status_from(place, at: datetime, ctx: _Day, *, viewer, anonymous: bool,
                  ignore_fixed: bool = False) -> dict:
-    """Pure: the status of ``place`` at ``at`` (a time on ``ctx.day``)."""
-    result = {"state": "closed", "until": None, "next": None, "holder": None}
+    """Pure: the status of ``place`` at ``at`` (a time on ``ctx.day``).
+    ``status`` is the holder's voluntary status, only beside a visible
+    holder and only for the moment ``ctx`` loaded statuses for."""
+    result = {"state": "closed", "until": None, "next": None, "holder": None, "status": None}
+    statuses = ctx.statuses if ctx.status_at == at and not anonymous else {}
     hour = timezone.localtime(at, hours.TZ).hour
     rows = ctx.rows.get(place.pk, [])
     upcoming = next((r for r in rows if r.period.lower > at), None)
@@ -128,12 +144,16 @@ def _status_from(place, at: datetime, ctx: _Day, *, viewer, anonymous: bool,
         result.update(state=_reservation_state(current), until=_iso(current.period.upper))
         if not anonymous:
             result["holder"] = privacy.holder_label(current, viewer=viewer)
+            result["status"] = privacy.holder_status(current, statuses, viewer=viewer)
         return result
     if not ignore_fixed and _fixed_taken(place, ctx):
         result.update(state="booked", until=_iso(hours.local_dt(ctx.day, stretch_end)))
         if not anonymous:
             result["holder"] = privacy.fixed_owner_label(
                 place, viewer=viewer, hidden_ids=ctx.hidden
+            )
+            result["status"] = privacy.fixed_owner_status(
+                place, statuses, viewer=viewer, hidden_ids=ctx.hidden
             )
         return result
     until = hours.local_dt(ctx.day, stretch_end)
@@ -144,13 +164,17 @@ def _status_from(place, at: datetime, ctx: _Day, *, viewer, anonymous: bool,
 
 
 def place_status(place, *, at: datetime, anonymous: bool) -> dict:
-    """``{"state", "until", "next": {"start", "end"} | None, "holder"}`` of a
-    place at ``at``. ``holder`` is public (hidden desk holders never) and
-    always ``None`` when ``anonymous`` (lending-style resources)."""
+    """``{"state", "until", "next": {"start", "end"} | None, "holder",
+    "status"}`` of a place at ``at``. ``holder`` and ``status`` are public
+    (hidden desk holders never) and always ``None`` when ``anonymous``
+    (lending-style resources)."""
     if place.pool_id is None:
         # Unassigned: no business hours, never bookable.
-        return {"state": "closed", "until": None, "next": None, "holder": None}
-    ctx = _load_day(place.pool, timezone.localtime(at, hours.TZ).date(), [place])
+        return {"state": "closed", "until": None, "next": None, "holder": None, "status": None}
+    ctx = _load_day(
+        place.pool, timezone.localtime(at, hours.TZ).date(), [place],
+        status_at=None if anonymous else at,
+    )
     return _status_from(place, at, ctx, viewer=None, anonymous=anonymous)
 
 
@@ -169,7 +193,7 @@ def department_day(pool, day: date, *, viewer, now=None) -> dict:
         # A guest sees only the places their groups open to them.
         places = places.filter(pk__in=guest_places)
     places = list(places)
-    ctx = _load_day(pool, day, places)
+    ctx = _load_day(pool, day, places, status_at=now if is_today else None)
     grid = list(range(*ctx.open_hours)) if ctx.open_hours else []
     by_place = ctx.rows
     viewer_pk = getattr(viewer, "pk", None)

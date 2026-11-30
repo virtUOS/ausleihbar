@@ -61,6 +61,20 @@ class DoorViewTests(TestCase):
         self.assertIsNone(self.tile(view, self.d3).label)
         self.assertEqual(view.room_qr_url, room_qr_url(self.room))
 
+    def test_desk_tile_status_and_opt_out_none(self):
+        from desksharing.models import PersonalStatus
+
+        privacy.set_hide_name(self.member, True)
+        self.check_in(self.book(self.d1, 8, 17))
+        self.check_in(self.book(self.d2, 8, 17, holder=self.other))
+        for user in (self.member, self.other):
+            PersonalStatus.objects.create(user=user, text="Mittagspause", until=at(10))
+        view = self.view()
+        self.assertEqual(self.tile(view, self.d2).status, "Mittagspause")
+        self.assertIsNone(self.tile(view, self.d1).status)  # opt-out: never on the door
+        self.assertIsNone(self.tile(view, self.d3).status)  # free
+        self.assertIsNone(self.tile(self.view(now=at(10, 30)), self.d2).status)  # expired
+
     def test_until_only_below_five_hours(self):
         self.book(self.d1, 8, 17)
         self.book(self.d2, 8, 11, holder=self.other)
@@ -221,3 +235,4 @@ class DoorViewTests(TestCase):
         office = self.view(now=at(22))
         self.assertEqual(office.next_booking.label, "D1")
         self.assertEqual(self.view(self.meeting_room).next_open, None)
+

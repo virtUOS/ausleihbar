@@ -41,6 +41,8 @@ class DeskTile:
     reservation_id: int | None
     actionable: str | None  # "check_in" | "check_out" | None
     qr_url: str
+    # The holder's voluntary status (never for hidden holders).
+    status: str | None = None
 
 
 @dataclass
@@ -163,8 +165,10 @@ def _desk_tile(place, ctx, now) -> DeskTile:
             candidate = nxt
     label = None
     until = None
+    shown_status = None
     if state not in ("free", "closed"):
         label = status["holder"] or LABEL_HIDDEN
+        shown_status = status["status"] if status["holder"] else None
         until = _parse(status["until"])
         if until is not None and until - now >= UNTIL_LIMIT:
             until = None
@@ -182,6 +186,7 @@ def _desk_tile(place, ctx, now) -> DeskTile:
         reservation_id=candidate.pk if candidate is not None else None,
         actionable=_actionable(candidate, now),
         qr_url=qr.place_qr_url(place),
+        status=shown_status,
     )
 
 
@@ -311,7 +316,8 @@ def build_door_view(room, *, panel: str, now: datetime) -> DoorView:
     for place in places:
         ctxs.setdefault(place.pool_id, (place.pool, []))[1].append(place)
     loaded = {
-        pool_id: overview._load_day(p, day, group) for pool_id, (p, group) in ctxs.items()
+        pool_id: overview._load_day(p, day, group, status_at=now)
+        for pool_id, (p, group) in ctxs.items()
     }
 
     meeting_place = next((p for p in places if p.kind == Place.Kind.MEETING_ROOM), None)

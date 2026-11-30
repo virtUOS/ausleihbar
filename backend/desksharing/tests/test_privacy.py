@@ -666,3 +666,45 @@ class SeriesRetentionDepartmentTests(PrivacyBase):
         privacy.anonymize_due(noon + timedelta(days=1))
         series.refresh_from_db()
         self.assertEqual((series.holder, series.booked_by, series.comment), (None, None, ""))
+
+
+class HolderStatusTests(PrivacyBase):
+    def test_manage_reservation_holder_status_only_running_and_visible(self):
+        from desksharing.models import PersonalStatus
+        from desksharing.serializers import ManageReservationSerializer
+
+        running = self.reserve(self.d1, self.member, 9, 12)
+        later = self.reserve(self.d1, self.member, 13, 15)
+        hidden = self.reserve(self.d2, self.hidden, 9, 12, holder_hidden=True)
+        cancelled = self.reserve(self.d4, self.other, 9, 12, status=Reservation.Status.CANCELLED)
+        other = self.reserve(self.d5, self.other, 9, 12)
+        for user in (self.member, self.hidden, self.other):
+            PersonalStatus.objects.create(user=user, text="In der Mensa", until=self.at(14))
+        rows = [running, later, hidden, cancelled, other]
+
+        def statuses(viewer, now):
+            data = ManageReservationSerializer(
+                rows, many=True, context={"viewer": viewer, "now": now}
+            ).data
+            return {r["id"]: r["holder_status"] for r in data}
+
+        got = statuses(self.lender, self.at(10))
+        self.assertEqual(got, {
+            running.pk: "In der Mensa", later.pk: None, hidden.pk: None,
+            cancelled.pk: None, other.pk: "In der Mensa",
+        })
+        # Not running yet / any more: nothing.
+        self.assertTrue(all(v is None for v in statuses(self.lender, self.at(8)).values()))
+        # The hidden holder sees their own.
+        self.assertEqual(statuses(self.hidden, self.at(10))[hidden.pk], "In der Mensa")
+        # Through the API (today) as well, in one batch.
+        today = timezone.localdate()
+        now = timezone.now()
+        res = self.reserve(self.d1, self.member, 0, 24, day=today)
+        PersonalStatus.objects.filter(user=self.member).update(until=now + timedelta(hours=1))
+        r = self.client_for(self.lender).get(
+            f"{API}/manage/reservations/", {"pool": self.pool.pk, "day": today.isoformat()}
+        )
+        self.assertEqual(r.status_code, 200)
+        [row] = [x for x in r.json() if x["id"] == res.pk]
+        self.assertEqual(row["holder_status"], "In der Mensa")

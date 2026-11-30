@@ -442,3 +442,44 @@ class HintTests(SimpleTestCase):
         self.assertEqual(self.office_hints(office_tiles(4))[1], door_render_layouts.HINT_SELECT)
         quiet = [tile(1), tile(2, state="booked", label="belegt")]
         self.assertEqual(self.office_hints(quiet)[1], "")
+
+
+class StatusLineTests(SimpleTestCase):
+    """The voluntary status: one line under the name, never over the footer."""
+
+    def single(self, status, panel="2.1"):
+        t = tile(1, "checked_in", label="Jana Hoffmann", actionable="check_out")
+        t.status = status
+        return door_render.render(screen(view("single", [t])), panel)
+
+    def test_single_small_status_line_changes_frame(self):
+        a, b = self.single(None), self.single("In der Mensa")
+        self.assertNotEqual(door_render.to_frame(a), door_render.to_frame(b))
+        # Below the header rule, above the footer, left of the hint column.
+        self.assertTrue(inside(diff_box(a, b), (4, 24, 226, 104)), diff_box(a, b))
+        # 5.79" single tile changes inside the tile only.
+        a, b = self.single(None, "5.79"), self.single("In der Mensa", "5.79")
+        self.assertTrue(inside(diff_box(a, b), (14, 50, 762, 262)), diff_box(a, b))
+
+    def test_single_small_long_status_fits(self):
+        status = "W" * 30
+        draw = ImageDraw.Draw(Image.new("1", (250, 122), 1))
+        box_w = door_render.content_right("2.1") - 14
+        text, f = door_render.fit_text(draw, status, box_w, (11, 9), bold=False)
+        self.assertLessEqual(draw.textlength(text, font=f), box_w)
+        a, b = self.single(None), self.single(status)
+        self.assertIsNotNone(diff_box(a, b))
+        self.assertTrue(inside(diff_box(a, b), (4, 24, 226, 104)), diff_box(a, b))
+
+    def test_office_tile_status(self):
+        def build(status, label="Jana Hoffmann"):
+            t = tile(1, "checked_in", label=label)
+            t.status = status
+            return screen(view("office", [t] + [tile(i) for i in range(2, 5)]))
+        for label in ("Jana Hoffmann", LONG_NAME):
+            with self.subTest(label=label):
+                a = door_render.render(build(None, label), "5.79")
+                b = door_render.render(build("W" * 30, label), "5.79")
+                box = diff_box(a, b)
+                self.assertIsNotNone(box)
+                self.assertTrue(inside(box, (14, 50, 317, 150)), box)
