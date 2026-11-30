@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftRight, LampDesk, DoorOpen, MapPinCheck, MoveRight, Repeat, Trash2 } from "lucide-react";
+import { ArrowLeftRight, LampDesk, DoorOpen, LogOut, MapPinCheck, MoveRight, Repeat, Trash2 } from "lucide-react";
 import { useFetch } from "../../useFetch";
 import { formatDayWithWeekday, formatTime } from "../../dates";
 import { ErrorBox, Loading } from "../../components/Status";
@@ -60,6 +60,8 @@ export function ReservationCard({ reservation: r, onChanged, showDay, justBooked
   const ended = end <= now;
   const started = start <= now;
   const checkInOpen = canCheckIn(r, now);
+  // Checked in and running: check-out hands back the rest (replaces delete).
+  const canCheckOut = !!r.checked_in_at && started && !ended;
   const canLater = !r.checked_in_at && !ended;
   const lateUntil = activeLateUntil(r, now);
   const Icon = r.place.kind === "meeting_room" ? DoorOpen : LampDesk;
@@ -172,7 +174,19 @@ export function ReservationCard({ reservation: r, onChanged, showDay, justBooked
               <ArrowLeftRight aria-hidden className="h-5 w-5" />
             </button>
           )}
-          {!ended && (
+          {canCheckOut && (
+            <button
+              type="button"
+              disabled={busy}
+              aria-label={t("Check out")}
+              title={t("Check out")}
+              onClick={actions.checkOut}
+              className={btnIcon}
+            >
+              <LogOut aria-hidden className="h-5 w-5" />
+            </button>
+          )}
+          {!ended && !canCheckOut && (
             <button
               type="button"
               disabled={busy}

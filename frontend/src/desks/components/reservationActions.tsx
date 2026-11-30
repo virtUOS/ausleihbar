@@ -69,6 +69,21 @@ export function useReservationActions(r: Reservation, now: number, onChanged: (d
     await runAs("deleted", () => desksApi.cancelReservation(r.id), t("Booking deleted."));
   }
 
+  /** Hand back the rest of a checked-in reservation: the holder cancel,
+   *  which releases a started reservation from the current full hour. */
+  async function checkOut() {
+    const ok = await confirm({
+      title: t("Check out?"),
+      message: t("Check out of {{place}}? The rest of your booking becomes free for others.", {
+        place: r.place.name,
+      }),
+      confirmLabel: t("Check out"),
+      cancelLabel: t("Stay checked in"),
+    });
+    if (!ok) return;
+    await runAs("deleted", () => desksApi.cancelReservation(r.id), t("Checked out."));
+  }
+
   function saveLate() {
     // Recompute at click time: the options are relative to "now", which may
     // have moved since the panel was rendered.
@@ -84,6 +99,7 @@ export function useReservationActions(r: Reservation, now: number, onChanged: (d
     busy,
     run,
     checkIn,
+    checkOut,
     remove,
     late: { open: lateOpen, setOpen: setLateOpen, options, selected: selectedLate, select: setLateMinutes, save: saveLate },
   };
