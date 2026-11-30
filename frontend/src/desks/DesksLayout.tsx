@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LampDesk } from "lucide-react";
@@ -56,39 +56,55 @@ export function DesksLayout() {
     <div>
       {/* The visible title is the menu group heading (TabMenu). */}
       <h1 className="sr-only print:hidden">{t("Desks")}</h1>
-      {pools.length > 1 ? (
-        <div className="mb-4 print:hidden">
-          <label
-            htmlFor="desk-pool"
-            className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
-          >
-            {t("Department")}
-          </label>
-          <select
-            id="desk-pool"
-            value={current}
-            onChange={(e) => select(Number(e.target.value))}
-            className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-          >
-            {pools.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : (
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-300 print:hidden">{pools[0]?.name}</p>
-      )}
-      <DeskMenu isAdmin={isAdmin} isAssistant={isAssistant} />
+      <DeskMenu
+        isAdmin={isAdmin}
+        isAssistant={isAssistant}
+        department={
+          <>
+            {pools.length > 1 ? (
+              <div className="mb-4 print:hidden">
+                <label
+                  htmlFor="desk-pool"
+                  className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+                >
+                  {t("Department")}
+                </label>
+                <select
+                  id="desk-pool"
+                  value={current}
+                  onChange={(e) => select(Number(e.target.value))}
+                  className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                >
+                  {pools.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <p className="mb-4 text-sm text-slate-600 dark:text-slate-300 print:hidden">{pools[0]?.name}</p>
+            )}
+          </>
+        }
+      />
       <Outlet context={{ pool: current, pools, isAdmin, isAssistant, select } satisfies DesksContext} />
     </div>
   );
 }
 
-/** The area menu with the own check-in status (#281): on wide screens at
- *  the right of the menu's heading row, on phones as a strip below it. */
-function DeskMenu({ isAdmin, isAssistant }: { isAdmin: boolean; isAssistant: boolean }) {
+/** The area menu with the department above it and the own check-in status
+ *  (#281): on wide screens a compact box at the right of department and
+ *  menu headings, on phones a strip below the menu. */
+function DeskMenu({
+  isAdmin,
+  isAssistant,
+  department,
+}: {
+  isAdmin: boolean;
+  isAssistant: boolean;
+  department: ReactNode;
+}) {
   const checkIn = useCheckInState();
   return (
     <>
@@ -96,7 +112,8 @@ function DeskMenu({ isAdmin, isAssistant }: { isAdmin: boolean; isAssistant: boo
         <DeskTabs
           isAdmin={isAdmin}
           isAssistant={isAssistant}
-          aside={<CheckInStrip state={checkIn} className="ml-auto hidden min-w-0 max-w-xl flex-1 self-center lg:block" />}
+          lead={department}
+          aside={<CheckInStrip state={checkIn} compact className="hidden w-96 max-w-[50%] shrink-0 lg:block" />}
         />
       </div>
       <CheckInStrip state={checkIn} className="mb-4 lg:hidden" />

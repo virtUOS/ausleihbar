@@ -64,37 +64,42 @@ function groupForPath(groups: TabGroup[], pathname: string): number {
  * active pill for strong wayfinding; switching a group lands on its first view.
  * The second row are underline tabs for the views within the active group, with
  * a honey active indicator that ties the menu into the design system. A view may
- * carry a red count badge. `aside` sits at the right end of the group row
- * (e.g. the desk area's check-in status on wide screens).
+ * carry a red count badge. `lead` sits above the group row and `aside` to the
+ * right of both (e.g. the desk area's department and check-in status).
  */
-export function TabMenu({ groups, aside }: { groups: TabGroup[]; aside?: ReactNode }) {
+export function TabMenu({ groups, lead, aside }: { groups: TabGroup[]; lead?: ReactNode; aside?: ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const activeGroup = groupForPath(groups, pathname);
 
   return (
     <nav className="mb-6">
-      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-        {groups.map((group, groupIndex) => {
-          const active = groupIndex === activeGroup;
-          return (
-            <button
-              key={group.label}
-              type="button"
-              onClick={() => {
-                // Switch area → land on its first view (no-op if already here).
-                if (!active) navigate(group.items[0].to);
-              }}
-              className={`text-lg tracking-tight transition-colors duration-150 ${
-                active
-                  ? "font-bold text-slate-900 dark:text-slate-100"
-                  : "font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
-              }`}
-            >
-              {group.label}
-            </button>
-          );
-        })}
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          {lead}
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            {groups.map((group, groupIndex) => {
+              const active = groupIndex === activeGroup;
+              return (
+                <button
+                  key={group.label}
+                  type="button"
+                  onClick={() => {
+                    // Switch area → land on its first view (no-op if already here).
+                    if (!active) navigate(group.items[0].to);
+                  }}
+                  className={`text-lg tracking-tight transition-colors duration-150 ${
+                    active
+                      ? "font-bold text-slate-900 dark:text-slate-100"
+                      : "font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
+                  }`}
+                >
+                  {group.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {aside}
       </div>
       <div className="mt-2.5 flex flex-wrap gap-x-5 border-b border-slate-200 dark:border-slate-800">

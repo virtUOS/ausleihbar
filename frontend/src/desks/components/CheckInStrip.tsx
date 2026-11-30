@@ -10,7 +10,7 @@ import { formatTime } from "../../dates";
 import { desksApi } from "../api";
 import { currentState, useMinuteNow, useOnReservationsChanged } from "../checkIn";
 import type { Reservation } from "../types";
-import { activeLateUntil, btn, btnIcon, LateControls, useReservationActions, type ActionDone } from "./reservationActions";
+import { activeLateUntil, btnIcon, compactIcon, LateControls, useReservationActions, type ActionDone } from "./reservationActions";
 
 export interface CheckInState {
   now: number;
@@ -59,45 +59,81 @@ export function useCheckInState(): CheckInState {
  *  next to it) and, after check-in until their end, a "checked in" row with
  *  a check-out button. The layout shows it next to the menu on wide
  *  screens and below it on phones. */
-export function CheckInStrip({ state, className = "" }: { state: CheckInState; className?: string }) {
+export function CheckInStrip({
+  state,
+  compact = false,
+  className = "",
+}: {
+  state: CheckInState;
+  /** Smaller text and controls, for the box next to the menu (several
+   *  places may be checked in at once). */
+  compact?: boolean;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const { now, current, changed } = state;
   if (current.length === 0) return null;
   return (
-    <section aria-label={t("Current bookings")} className={`space-y-2 print:hidden ${className}`}>
+    <section aria-label={t("Current bookings")} className={`${compact ? "space-y-1" : "space-y-2"} print:hidden ${className}`}>
       {current.map((r) =>
         r.checked_in_at ? (
-          <CheckedInRow key={r.id} r={r} now={now} onChanged={changed} />
+          <CheckedInRow key={r.id} r={r} now={now} compact={compact} onChanged={changed} />
         ) : (
-          <BannerRow key={r.id} r={r} now={now} onChanged={changed} />
+          <BannerRow key={r.id} r={r} now={now} compact={compact} onChanged={changed} />
         ),
       )}
     </section>
   );
 }
 
+/** Class sets of a strip row in its normal or compact size. */
+function sizes(compact: boolean) {
+  return compact
+    ? {
+        row: "gap-1.5 rounded-lg p-1",
+        body: "min-h-8 gap-2 px-1",
+        badge: "h-6 w-6",
+        badgeIcon: "h-3.5 w-3.5",
+        text: "text-xs",
+        action: `${btnIcon} ${compactIcon}`,
+        actionIcon: "h-4 w-4",
+      }
+    : {
+        row: "gap-2 rounded-xl p-1.5",
+        body: "min-h-[44px] gap-3 px-1.5",
+        badge: "h-9 w-9",
+        badgeIcon: "h-5 w-5",
+        text: "text-sm",
+        action: btnIcon,
+        actionIcon: "h-5 w-5",
+      };
+}
+
 function CheckedInRow({
   r,
   now,
+  compact,
   onChanged,
 }: {
   r: Reservation;
   now: number;
+  compact: boolean;
   onChanged: (id: number, done: ActionDone) => void;
 }) {
+  const sz = sizes(compact);
   const { t } = useTranslation();
   const actions = useReservationActions(r, now, (done) => onChanged(r.id, done));
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-1.5 dark:border-emerald-700/60 dark:bg-emerald-900/20">
-      <div className="flex min-h-[44px] min-w-0 grow basis-56 items-center gap-3 px-1.5">
+    <div className={`flex items-center border border-emerald-300 bg-emerald-50 dark:border-emerald-700/60 dark:bg-emerald-900/20 ${sz.row}`}>
+      <div className={`flex min-w-0 flex-1 items-center ${sz.body}`}>
         <span
           aria-hidden
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-900"
+          className={`inline-flex shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-900 ${sz.badge}`}
         >
-          <CircleCheck className="h-5 w-5" />
+          <CircleCheck className={sz.badgeIcon} />
         </span>
-        <p className="min-w-0 text-sm text-slate-900 dark:text-slate-100">
+        <p className={`min-w-0 text-slate-900 dark:text-slate-100 ${sz.text}`}>
           <span className="font-semibold">{t("Checked in")}:</span> {r.place.name} · {formatTime(r.start)}–
           {formatTime(r.end)}
         </p>
@@ -110,10 +146,10 @@ function CheckedInRow({
           disabled={actions.busy}
           onClick={actions.checkOut}
           aria-label={t("Check out of {{name}}", { name: r.place.name })}
-          className={`${btn} ml-auto inline-flex items-center gap-2 bg-white dark:bg-slate-900`}
+          title={t("Check out")}
+          className={`${sz.action} shrink-0 bg-white dark:bg-slate-900`}
         >
-          <LogOut aria-hidden className="h-4 w-4" />
-          {t("Check out")}
+          <LogOut aria-hidden className={sz.actionIcon} />
         </button>
       ) : (
         <button
@@ -122,9 +158,9 @@ function CheckedInRow({
           aria-label={t("Delete")}
           title={t("Delete")}
           onClick={actions.remove}
-          className={`${btnIcon} bg-white dark:bg-slate-900`}
+          className={`${sz.action} shrink-0 bg-white dark:bg-slate-900`}
         >
-          <Trash2 aria-hidden className="h-5 w-5" />
+          <Trash2 aria-hidden className={sz.actionIcon} />
         </button>
       )}
     </div>
@@ -134,33 +170,36 @@ function CheckedInRow({
 function BannerRow({
   r,
   now,
+  compact,
   onChanged,
 }: {
   r: Reservation;
   now: number;
+  compact: boolean;
   onChanged: (id: number, done: ActionDone) => void;
 }) {
+  const sz = sizes(compact);
   const { t } = useTranslation();
   const actions = useReservationActions(r, now, (done) => onChanged(r.id, done));
   const lateUntil = activeLateUntil(r, now);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand-400 bg-brand-50 p-1.5 dark:border-brand-500/60 dark:bg-brand-900/30">
+    <div className={`flex flex-wrap items-center border border-brand-400 bg-brand-50 dark:border-brand-500/60 dark:bg-brand-900/30 ${sz.row}`}>
       <button
         type="button"
         disabled={actions.busy}
         onClick={actions.checkIn}
         aria-label={t("Check in at {{name}}", { name: r.place.name })}
         title={t("Check in")}
-        className="flex min-h-[44px] min-w-0 grow basis-56 items-center gap-3 rounded-lg px-1.5 text-left transition-colors duration-150 hover:bg-brand-100 disabled:opacity-50 dark:hover:bg-brand-900/50"
+        className={`flex min-w-0 grow ${compact ? "basis-40" : "basis-56"} items-center rounded-lg text-left transition-colors duration-150 hover:bg-brand-100 disabled:opacity-50 dark:hover:bg-brand-900/50 ${sz.body}`}
       >
         <span
           aria-hidden
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500 text-slate-900"
+          className={`inline-flex shrink-0 items-center justify-center rounded-full bg-brand-500 text-slate-900 ${sz.badge}`}
         >
-          <MapPinCheck className="h-5 w-5" />
+          <MapPinCheck className={sz.badgeIcon} />
         </span>
-        <span className="min-w-0 text-sm text-slate-900 dark:text-slate-100">
+        <span className={`min-w-0 text-slate-900 dark:text-slate-100 ${sz.text}`}>
           <span className="font-semibold">{t("Check in now")}:</span> {r.place.name} · {formatTime(r.start)}–
           {formatTime(r.end)}
           {lateUntil && (
@@ -171,17 +210,17 @@ function BannerRow({
           )}
         </span>
       </button>
-      <div className={`flex flex-wrap items-center gap-1.5 ${actions.late.open ? "basis-full justify-end" : ""}`}>
-        <LateControls actions={actions} />
+      <div className={`flex flex-wrap items-center ${compact ? "gap-1" : "gap-1.5"} ${actions.late.open ? "basis-full justify-end" : ""}`}>
+        <LateControls actions={actions} compact={compact} />
         <button
           type="button"
           disabled={actions.busy}
           aria-label={t("Delete")}
           title={t("Delete")}
           onClick={actions.remove}
-          className={`${btnIcon} bg-white dark:bg-slate-900`}
+          className={`${sz.action} bg-white dark:bg-slate-900`}
         >
-          <Trash2 aria-hidden className="h-5 w-5" />
+          <Trash2 aria-hidden className={sz.actionIcon} />
         </button>
       </div>
     </div>

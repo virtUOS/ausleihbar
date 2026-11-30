@@ -17,6 +17,10 @@ export const btnIcon = `${btn} inline-flex h-11 w-11 items-center justify-center
 export const btnPrimary =
   "min-h-[44px] rounded-full bg-brand-500 px-4 text-sm font-semibold text-slate-900 transition-colors duration-150 hover:bg-brand-400 disabled:opacity-50";
 
+/** Size overrides for the compact status box (mouse-first wide screens). */
+export const compactIcon = "!h-8 !min-h-0 !w-8";
+const compactChip = "!min-h-8 !px-3 !text-xs";
+
 export type Run = (action: () => Promise<unknown>, success: string, after?: () => void) => Promise<void>;
 
 /** What an action did to the reservation (callers may react, e.g. hide it). */
@@ -110,7 +114,16 @@ export function useReservationActions(r: Reservation, now: number, onChanged: (d
 export type ReservationActions = ReturnType<typeof useReservationActions>;
 
 /** "I'll be late": the clock toggle and, when open, the time chips and Save. */
-export function LateControls({ actions, onToggle }: { actions: ReservationActions; onToggle?: (open: boolean) => void }) {
+export function LateControls({
+  actions,
+  onToggle,
+  compact = false,
+}: {
+  actions: ReservationActions;
+  onToggle?: (open: boolean) => void;
+  /** Smaller controls (the status box next to the desk menu). */
+  compact?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const { busy, late } = actions;
   if (late.options.length === 0) return null;
@@ -126,9 +139,9 @@ export function LateControls({ actions, onToggle }: { actions: ReservationAction
           late.setOpen(!late.open);
           onToggle?.(!late.open);
         }}
-        className={btnIcon}
+        className={compact ? `${btnIcon} ${compactIcon}` : btnIcon}
       >
-        <Clock aria-hidden className="h-5 w-5" />
+        <Clock aria-hidden className={compact ? "h-4 w-4" : "h-5 w-5"} />
       </button>
       {late.open && (
         <>
@@ -138,12 +151,12 @@ export function LateControls({ actions, onToggle }: { actions: ReservationAction
               type="button"
               aria-pressed={o.minutes === late.selected}
               onClick={() => late.select(o.minutes)}
-              className={`${btn} ${o.minutes === late.selected ? "!border-brand-500 !bg-brand-100 dark:!bg-brand-900/50" : ""}`}
+              className={`${btn} ${compact ? compactChip : ""} ${o.minutes === late.selected ? "!border-brand-500 !bg-brand-100 dark:!bg-brand-900/50" : ""}`}
             >
               {label(o)}
             </button>
           ))}
-          <button type="button" disabled={busy} onClick={late.save} className={btnPrimary}>
+          <button type="button" disabled={busy} onClick={late.save} className={`${btnPrimary} ${compact ? compactChip : ""}`}>
             {t("Save")}
           </button>
         </>

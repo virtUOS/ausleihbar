@@ -43,12 +43,14 @@ function buildGroups(t: typeof i18n.t, isAdmin: boolean, isAssistant: boolean): 
 export function DeskTabs({
   isAdmin = false,
   isAssistant = false,
+  lead,
   aside,
 }: {
   isAdmin?: boolean;
   isAssistant?: boolean;
+  lead?: ReactNode;
   aside?: ReactNode;
 }) {
   const { t } = useTranslation();
-  return <TabMenu groups={buildGroups(t, isAdmin, isAssistant)} aside={aside} />;
+  return <TabMenu groups={buildGroups(t, isAdmin, isAssistant)} lead={lead} aside={aside} />;
 }
