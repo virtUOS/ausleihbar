@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CircleCheck, LogOut, MapPinCheck, Trash2 } from "lucide-react";
@@ -73,31 +73,74 @@ export function CheckInStrip({
   const { t } = useTranslation();
   const { now, current, changed } = state;
   if (current.length === 0) return null;
-  // One box per colour: the places to check in now, then those checked in.
+  // One box per colour, its state named once: the places to check in now,
+  // then those checked in.
   const due = current.filter((r) => !r.checked_in_at);
   const checkedIn = current.filter((r) => r.checked_in_at);
-  const box = `overflow-hidden border ${compact ? "rounded-lg" : "rounded-xl"}`;
+  const sz = sizes(compact);
   return (
     <section aria-label={t("Current bookings")} className={`${compact ? "space-y-1" : "space-y-2"} print:hidden ${className}`}>
       {due.length > 0 && (
-        <div
-          className={`${box} divide-y divide-brand-300 border-brand-400 bg-brand-50 dark:divide-brand-500/40 dark:border-brand-500/60 dark:bg-brand-900/30`}
+        <StatusBox
+          compact={compact}
+          title={t("Check in now")}
+          icon={<MapPinCheck className={sz.badgeIcon} />}
+          box="border-brand-400 bg-brand-50 dark:border-brand-500/60 dark:bg-brand-900/30"
+          badge="bg-brand-500 text-slate-900"
+          divide="divide-brand-300 dark:divide-brand-500/40"
         >
           {due.map((r) => (
             <BannerRow key={r.id} r={r} now={now} compact={compact} onChanged={changed} />
           ))}
-        </div>
+        </StatusBox>
       )}
       {checkedIn.length > 0 && (
-        <div
-          className={`${box} divide-y divide-emerald-200 border-emerald-300 bg-emerald-50 dark:divide-emerald-700/40 dark:border-emerald-700/60 dark:bg-emerald-900/20`}
+        <StatusBox
+          compact={compact}
+          title={t("Checked in")}
+          icon={<CircleCheck className={sz.badgeIcon} />}
+          box="border-emerald-300 bg-emerald-50 dark:border-emerald-700/60 dark:bg-emerald-900/20"
+          badge="bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-900"
+          divide="divide-emerald-200 dark:divide-emerald-700/40"
         >
           {checkedIn.map((r) => (
             <CheckedInRow key={r.id} r={r} now={now} compact={compact} onChanged={changed} />
           ))}
-        </div>
+        </StatusBox>
       )}
     </section>
+  );
+}
+
+/** One coloured box: the state with its icon once, then a line per place. */
+function StatusBox({
+  compact,
+  title,
+  icon,
+  box,
+  badge,
+  divide,
+  children,
+}: {
+  compact: boolean;
+  title: string;
+  icon: ReactNode;
+  box: string;
+  badge: string;
+  divide: string;
+  children: ReactNode;
+}) {
+  const sz = sizes(compact);
+  return (
+    <div className={`overflow-hidden border ${compact ? "rounded-lg" : "rounded-xl"} ${box}`}>
+      <p className={`flex items-center font-semibold text-slate-900 dark:text-slate-100 ${sz.head}`}>
+        <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full ${sz.badge} ${badge}`}>
+          {icon}
+        </span>
+        {title}
+      </p>
+      <ul className={`divide-y ${divide}`}>{children}</ul>
+    </div>
   );
 }
 
@@ -105,23 +148,28 @@ export function CheckInStrip({
 function sizes(compact: boolean) {
   return compact
     ? {
-        row: "gap-1.5 p-1",
-        body: "min-h-8 gap-2 px-1",
-        badge: "h-6 w-6",
-        badgeIcon: "h-3.5 w-3.5",
+        head: "gap-2 px-2 pt-1.5 text-xs",
+        row: "gap-1 py-0.5 pl-2 pr-1",
+        badge: "h-5 w-5",
+        badgeIcon: "h-3 w-3",
         text: "text-xs",
         action: `${btnIcon} ${compactIcon}`,
         actionIcon: "h-4 w-4",
       }
     : {
-        row: "gap-2 p-1.5",
-        body: "min-h-[44px] gap-3 px-1.5",
-        badge: "h-9 w-9",
-        badgeIcon: "h-5 w-5",
+        head: "gap-2 px-3 pt-2 text-sm",
+        row: "gap-1.5 py-1 pl-3 pr-1.5",
+        badge: "h-7 w-7",
+        badgeIcon: "h-4 w-4",
         text: "text-sm",
         action: btnIcon,
         actionIcon: "h-5 w-5",
       };
+}
+
+/** Place and time of a row (the state is the box's title). */
+function placeTime(r: Reservation) {
+  return `${r.place.name} · ${formatTime(r.start)}–${formatTime(r.end)}`;
 }
 
 function CheckedInRow({
@@ -135,27 +183,16 @@ function CheckedInRow({
   compact: boolean;
   onChanged: (id: number, done: ActionDone) => void;
 }) {
-  const sz = sizes(compact);
   const { t } = useTranslation();
+  const sz = sizes(compact);
   const actions = useReservationActions(r, now, (done) => onChanged(r.id, done));
-
+  // Checked in early (up to 15 min before the start): leaving now cancels
+  // the whole booking, so offer delete instead of check-out.
+  const started = new Date(r.start).getTime() <= now;
   return (
-    <div className={`flex items-center ${sz.row}`}>
-      <div className={`flex min-w-0 flex-1 items-center ${sz.body}`}>
-        <span
-          aria-hidden
-          className={`inline-flex shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-900 ${sz.badge}`}
-        >
-          <CircleCheck className={sz.badgeIcon} />
-        </span>
-        <p className={`min-w-0 text-slate-900 dark:text-slate-100 ${sz.text}`}>
-          <span className="font-semibold">{t("Checked in")}:</span> {r.place.name} · {formatTime(r.start)}–
-          {formatTime(r.end)}
-        </p>
-      </div>
-      {/* Checked in early (up to 15 min before the start): leaving now
-          cancels the whole booking, so offer delete instead of check-out. */}
-      {new Date(r.start).getTime() <= now ? (
+    <li className={`flex items-center ${sz.row}`}>
+      <p className={`min-w-0 flex-1 text-slate-900 dark:text-slate-100 ${sz.text}`}>{placeTime(r)}</p>
+      {started ? (
         <button
           type="button"
           disabled={actions.busy}
@@ -178,7 +215,7 @@ function CheckedInRow({
           <Trash2 aria-hidden className={sz.actionIcon} />
         </button>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -193,39 +230,32 @@ function BannerRow({
   compact: boolean;
   onChanged: (id: number, done: ActionDone) => void;
 }) {
-  const sz = sizes(compact);
   const { t } = useTranslation();
+  const sz = sizes(compact);
   const actions = useReservationActions(r, now, (done) => onChanged(r.id, done));
   const lateUntil = activeLateUntil(r, now);
-
   return (
-    <div className={`flex flex-wrap items-center ${sz.row}`}>
-      <button
-        type="button"
-        disabled={actions.busy}
-        onClick={actions.checkIn}
-        aria-label={t("Check in at {{name}}", { name: r.place.name })}
-        title={t("Check in")}
-        className={`flex min-w-0 grow ${compact ? "basis-40" : "basis-56"} items-center rounded-lg text-left transition-colors duration-150 hover:bg-brand-100 disabled:opacity-50 dark:hover:bg-brand-900/50 ${sz.body}`}
-      >
-        <span
-          aria-hidden
-          className={`inline-flex shrink-0 items-center justify-center rounded-full bg-brand-500 text-slate-900 ${sz.badge}`}
-        >
-          <MapPinCheck className={sz.badgeIcon} />
-        </span>
-        <span className={`min-w-0 text-slate-900 dark:text-slate-100 ${sz.text}`}>
-          <span className="font-semibold">{t("Check in now")}:</span> {r.place.name} · {formatTime(r.start)}–
-          {formatTime(r.end)}
-          {lateUntil && (
-            <span className="text-slate-600 dark:text-slate-300">
-              {" "}
-              · {t("Late until {{time}}", { time: formatTime(lateUntil) })}
-            </span>
-          )}
-        </span>
-      </button>
+    <li className={`flex flex-wrap items-center ${sz.row}`}>
+      <p className={`min-w-0 flex-1 text-slate-900 dark:text-slate-100 ${sz.text}`}>
+        {placeTime(r)}
+        {lateUntil && (
+          <span className="text-slate-600 dark:text-slate-300">
+            {" "}
+            · {t("Late until {{time}}", { time: formatTime(lateUntil) })}
+          </span>
+        )}
+      </p>
       <div className={`flex flex-wrap items-center ${compact ? "gap-1" : "gap-1.5"} ${actions.late.open ? "basis-full justify-end" : ""}`}>
+        <button
+          type="button"
+          disabled={actions.busy}
+          onClick={actions.checkIn}
+          aria-label={t("Check in at {{name}}", { name: r.place.name })}
+          title={t("Check in")}
+          className={`${sz.action} !border-brand-500 !bg-brand-500 text-slate-900 hover:!bg-brand-400`}
+        >
+          <MapPinCheck aria-hidden className={sz.actionIcon} />
+        </button>
         <LateControls actions={actions} compact={compact} />
         <button
           type="button"
@@ -238,6 +268,6 @@ function BannerRow({
           <Trash2 aria-hidden className={sz.actionIcon} />
         </button>
       </div>
-    </div>
+    </li>
   );
 }
