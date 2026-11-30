@@ -7,6 +7,7 @@ import { Clock } from "lucide-react";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { useToast } from "../../components/Toast";
 import { desksApi } from "../api";
+import { notifyReservationsChanged } from "../checkIn";
 import type { Reservation } from "../types";
 import { lateOptionLabel, lateOptions, pickLate, type LateOption } from "../late";
 
@@ -15,6 +16,10 @@ export const btn =
 export const btnIcon = `${btn} inline-flex h-11 w-11 items-center justify-center !px-0`;
 export const btnPrimary =
   "min-h-[44px] rounded-full bg-brand-500 px-4 text-sm font-semibold text-slate-900 transition-colors duration-150 hover:bg-brand-400 disabled:opacity-50";
+
+/** Size overrides for the compact status box (mouse-first wide screens). */
+export const compactIcon = "!h-7 !min-h-0 !w-7";
+const compactChip = "!min-h-7 !px-2.5 !text-xs";
 
 export type Run = (action: () => Promise<unknown>, success: string, after?: () => void) => Promise<void>;
 
@@ -47,6 +52,7 @@ export function useReservationActions(r: Reservation, now: number, onChanged: (d
       setLateOpen(false);
       after?.();
       onChanged(done);
+      notifyReservationsChanged();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("The request failed."));
     } finally {
@@ -69,6 +75,21 @@ export function useReservationActions(r: Reservation, now: number, onChanged: (d
     await runAs("deleted", () => desksApi.cancelReservation(r.id), t("Booking deleted."));
   }
 
+  /** Hand back the rest of a checked-in reservation: the holder cancel,
+   *  which releases a started reservation from the current full hour. */
+  async function checkOut() {
+    const ok = await confirm({
+      title: t("Check out?"),
+      message: t("Check out of {{place}}? The rest of your booking becomes free for others.", {
+        place: r.place.name,
+      }),
+      confirmLabel: t("Check out"),
+      cancelLabel: t("Stay checked in"),
+    });
+    if (!ok) return;
+    await runAs("deleted", () => desksApi.cancelReservation(r.id), t("Checked out."));
+  }
+
   function saveLate() {
     // Recompute at click time: the options are relative to "now", which may
     // have moved since the panel was rendered.
@@ -84,6 +105,7 @@ export function useReservationActions(r: Reservation, now: number, onChanged: (d
     busy,
     run,
     checkIn,
+    checkOut,
     remove,
     late: { open: lateOpen, setOpen: setLateOpen, options, selected: selectedLate, select: setLateMinutes, save: saveLate },
   };
@@ -92,7 +114,16 @@ export function useReservationActions(r: Reservation, now: number, onChanged: (d
 export type ReservationActions = ReturnType<typeof useReservationActions>;
 
 /** "I'll be late": the clock toggle and, when open, the time chips and Save. */
-export function LateControls({ actions, onToggle }: { actions: ReservationActions; onToggle?: (open: boolean) => void }) {
+export function LateControls({
+  actions,
+  onToggle,
+  compact = false,
+}: {
+  actions: ReservationActions;
+  onToggle?: (open: boolean) => void;
+  /** Smaller controls (the status box next to the desk menu). */
+  compact?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const { busy, late } = actions;
   if (late.options.length === 0) return null;
@@ -108,9 +139,9 @@ export function LateControls({ actions, onToggle }: { actions: ReservationAction
           late.setOpen(!late.open);
           onToggle?.(!late.open);
         }}
-        className={btnIcon}
+        className={compact ? `${btnIcon} ${compactIcon}` : btnIcon}
       >
-        <Clock aria-hidden className="h-5 w-5" />
+        <Clock aria-hidden className={compact ? "h-3.5 w-3.5" : "h-5 w-5"} />
       </button>
       {late.open && (
         <>
@@ -120,12 +151,12 @@ export function LateControls({ actions, onToggle }: { actions: ReservationAction
               type="button"
               aria-pressed={o.minutes === late.selected}
               onClick={() => late.select(o.minutes)}
-              className={`${btn} ${o.minutes === late.selected ? "!border-brand-500 !bg-brand-100 dark:!bg-brand-900/50" : ""}`}
+              className={`${btn} ${compact ? compactChip : ""} ${o.minutes === late.selected ? "!border-brand-500 !bg-brand-100 dark:!bg-brand-900/50" : ""}`}
             >
               {label(o)}
             </button>
           ))}
-          <button type="button" disabled={busy} onClick={late.save} className={btnPrimary}>
+          <button type="button" disabled={busy} onClick={late.save} className={`${btnPrimary} ${compact ? compactChip : ""}`}>
             {t("Save")}
           </button>
         </>

@@ -31,3 +31,39 @@ export function useMinuteNow(): number {
   }, []);
   return now;
 }
+
+/** Checked in and not yet over. */
+export function isCheckedInNow(r: Pick<Reservation, "end" | "checked_in_at">, now: number): boolean {
+  return !!r.checked_in_at && now < new Date(r.end).getTime();
+}
+
+/** The reservation's current state for check-in/out: "due" (can check in
+ *  now), "checked_in" (checked in, not over) or null. */
+export function currentState(r: Reservation, now: number): "due" | "checked_in" | null {
+  if (r.status !== "active") return null;
+  if (isCheckedInNow(r, now)) return "checked_in";
+  return canCheckIn(r, now) ? "due" : null;
+}
+
+const CHANGED_EVENT = "desks:reservations-changed";
+
+/** Tell every open desk view that an own reservation changed (check-in,
+ *  check-out, delete …), so the check-in strip and the lists stay in step. */
+export function notifyReservationsChanged(): void {
+  // Several calls in one task (an action plus its caller) fire once.
+  if (pending) return;
+  pending = true;
+  queueMicrotask(() => {
+    pending = false;
+    window.dispatchEvent(new Event(CHANGED_EVENT));
+  });
+}
+let pending = false;
+
+/** Run `onChange` whenever `notifyReservationsChanged` fires. */
+export function useOnReservationsChanged(onChange: () => void): void {
+  useEffect(() => {
+    window.addEventListener(CHANGED_EVENT, onChange);
+    return () => window.removeEventListener(CHANGED_EVENT, onChange);
+  }, [onChange]);
+}

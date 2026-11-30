@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useOnReservationsChanged } from "./checkIn";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { SegmentedControl } from "@basicbar/ui";
@@ -115,6 +116,9 @@ export function OverviewPage() {
     setOpenId(id);
   };
   const [reload, setReload] = useState(0);
+  // Check-out in the strip frees a place: show it on the plan.
+  const bumpReload = useCallback(() => setReload((n) => n + 1), []);
+  useOnReservationsChanged(bumpReload);
   const favorites = useFavorites();
   const features = useFetch(() => desksApi.poolFeatures(pool), [pool]);
   const [query, setQuery] = useState("");

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CalendarCheck } from "lucide-react";
@@ -14,6 +14,7 @@ import { MyRequests } from "./components/MyRequests";
 import { ReservationCard } from "./components/ReservationCard";
 import { SeriesGroup } from "./components/SeriesGroup";
 import { pad2 } from "./weekdays";
+import { notifyReservationsChanged, useOnReservationsChanged } from "./checkIn";
 import type { BookedState } from "./bookNow";
 import type { Reservation, Series } from "./types";
 
@@ -31,7 +32,11 @@ export function MyReservationsPage() {
   const mine = useFetch(() => desksApi.myReservations(), [reload]);
   const series = useFetch(() => desksApi.mySeries(), [reload]);
   const requests = useFetch(() => desksApi.myRequests(), [reload]);
-  const changed = () => setReload((n) => n + 1);
+  // Every change here is announced, so the check-in strip follows; the
+  // announcement (also from the strip or elsewhere) reloads the lists.
+  const reloadLists = useCallback(() => setReload((n) => n + 1), []);
+  useOnReservationsChanged(reloadLists);
+  const changed = notifyReservationsChanged;
 
   // Coming from a booking: highlight the reservations just made (this visit
   // only — the state is dropped so a reload shows the plain list).
