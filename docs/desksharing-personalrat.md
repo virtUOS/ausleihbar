@@ -30,6 +30,7 @@ nie eine ganze Abteilung.
 | Serie (wiederkehrende Buchung, bis zum Ende des offenen Buchungsfensters) | Wiederkehrende Buchungen | Inhaber/in, Abteilungsadmins | Wie Buchungen (nach Ende der Serie + Aufbewahrungsfrist anonymisiert) |
 | Abwesenheit (Zeitraum, wer sie eingetragen hat; **ohne Grund und ohne Art**) | Buchungen freigeben, feste Plätze für andere öffnen | Nur die Person selbst, Abteilungsadmins und Assistenz – nie Kolleg/innen. Die Seite „Abwesenheiten" zeigt Admins und Assistenz nur laufende und künftige; vergangene sind bis zur Löschung über die Schnittstelle (API) abrufbar | Bis zum Ende + Aufbewahrungsfrist (bei mehreren Abteilungen die kürzeste), dann gelöscht |
 | Tausch- und Freigabeanfragen (wer fragt, ob der eigene Name gezeigt werden darf, Status; bei Freigabeanfragen zusätzlich die gewünschten Stunden und die daraus entstandene Buchung) | Tauschen/Freigeben | Beteiligte; wer ohne Namen fragt, bleibt anonym; Anfragen an Opt-out-Personen verraten diese nicht | Gelöscht, sobald die zugrunde liegende Buchung länger als die Aufbewahrungsfrist beendet ist |
+| Freiwilliger Status (ein kurzer Text, z. B. „In der Mensa“, mit Ende; siehe 11.) | Kolleg/innen mitteilen, dass man gleich zurück ist | Wie der Name der Person (außer Opt-out: nur die Person selbst) | Bis zum gewählten Ende, spätestens Tagesende; danach gelöscht |
 | Opt-out-Einstellung | Namen verbergen | Nur die Person selbst (Betreiber siehe 4.) | Solange das Konto besteht |
 | Benachrichtigungseinstellungen | Mails je Ereignis steuern | Nur die Person selbst | Solange das Konto besteht |
 | Datum der letzten täglichen Übersicht | Die Übersicht nicht doppelt senden | Niemand in der App (Betreiber siehe 4.) | Solange das Konto besteht |
@@ -139,7 +140,7 @@ Buchende/r, Kommentar entfernt); bei Opt-out-Arbeitsplätzen sofort nach
 Ende. Abwesenheiten werden nach Ende + Aufbewahrungsfrist gelöscht,
 Tausch- und Freigabeanfragen, sobald ihre Buchung länger als die
 Aufbewahrungsfrist beendet ist. Statistik-
-Summen bleiben, ohne Personenbezug. Verlässt eine Person das System, gelten
+Summen bleiben, ohne Personenbezug. Ein Status wird bei Ablauf gelöscht (siehe 11.). Verlässt eine Person das System, gelten
 zusätzlich die allgemeinen Löschregeln von Ausleihbar.
 
 ## 10. Türschilder (E-Ink-Displays an den Räumen)
@@ -170,3 +171,33 @@ anonym belegt werden.
   personenbezogenen Daten gespeichert**.
 - Abteilungsadmins und App-Admins koppeln, benennen und entfernen Schilder;
   das Entfernen sperrt das Gerät sofort. Siehe `docs/door-displays.md`.
+
+## 11. Freiwilliger Status
+Personen können einen kurzen **Status** setzen, z. B. „Gleich zurück“,
+„Mittagspause“ oder „In der Mensa“. Er ist **freiwillig**; es gibt weder
+Pflicht noch automatische Statusmeldungen, keine Benachrichtigungen und
+keine Auswertung.
+
+- **Voraussetzung:** Ein Status kann nur setzen, wer heute einen Platz nutzt
+  (eine Buchung, die noch nicht beendet ist, oder ein fester Platz ohne
+  Abwesenheit). Danach zählt er nicht mehr und wird nicht mehr angezeigt.
+- **Inhalt:** Auswahl aus der Liste der Abteilung (von Abteilungsadmins
+  gepflegt) oder eigener Freitext, höchstens 30 Zeichen, nur Text. Eigene
+  Texte kann sich die Person merken (höchstens 5).
+- **Genau ein aktueller Status**, kein Verlauf. Er endet zum gewählten
+  Zeitpunkt, spätestens am Ende des Tages, oder sobald die Person ihn
+  entfernt. „Im Besprechungsraum“ erhält den Zusatz des Raums.
+- **Sichtbarkeit:** nur dort, wo auch der Name der Person gezeigt wird
+  (Übersicht, Platzansicht, Verwaltung des Tages), mit denselben Regeln wie
+  in 1. und 4. – wer nur die Belegung sieht, sieht keinen Status. Auf dem
+  **Türschild** erscheint er als eine Zeile unter dem Namen (nicht auf der
+  Sammelanzeige des kleinen Schilds, die keine Namen zeigt). Der Status ist
+  nie ein Anwesenheitsnachweis, sondern nur der Text, den die Person
+  gewählt hat.
+- **Opt-out:** Wer den Namen verbirgt (siehe 4.), dessen Status sieht nur die
+  Person selbst; er erscheint auch in Besprechungsräumen nicht.
+- **Abteilungsadmins** können den Status einer Person ihrer Abteilung
+  entfernen (ohne Begründung); die Person sieht, dass er entfernt ist.
+- **Löschung:** Abgelaufene Status werden vom regelmäßigen Job (alle 5
+  Minuten) gelöscht; beim Anonymisieren des Kontos werden aktueller Status
+  und gemerkte eigene Texte gelöscht.

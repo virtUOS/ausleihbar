@@ -92,6 +92,14 @@ shows "Außer Betrieb"; retiring the item unpairs the display. The buttons only
 refresh the image. Check-in happens on the phone via the item's QR sticker
 (`/r/<qr_id>`).
 
+### 4b. Personal status line
+If a person has set a voluntary personal status (`desksharing.personal_status`,
+max. 30 characters), the sign shows it as **one line**: on the 2.1" single-office
+layout under the name (the name then gets one line), on the 5.79" office tiles
+in the tile under the name. The 2.1" multi-desk summary shows no names and no
+status. Opt-out holders stay "belegt" without a status. A status change changes
+the frame (and its ETag), so it appears on the next refresh.
+
 ## 5. Mounting
 - Mount the sign at the door so the **USB port is not reachable** (housing,
   adhesive cover). The device secret sits unencrypted in NVS: whoever reads
