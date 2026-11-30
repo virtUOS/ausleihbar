@@ -1509,15 +1509,19 @@ class ProfileView(APIView):
         return Response({"hide_name": value})
 
 
-def _status_payload(user, now):
+def _status_payload(user, now, pool_ids=None):
+    """``pool_ids``: the person's ``eligible_pool_ids`` if already known —
+    computed once per request either way."""
+    if pool_ids is None:
+        pool_ids = personal_status.eligible_pool_ids(user, now)
     return {
-        "may_set": personal_status.is_eligible(user, now),
-        "presets": personal_status.presets_for(user, now),
+        "may_set": personal_status.is_eligible(user, now, pool_ids),
+        "presets": personal_status.presets_for(user, now, pool_ids),
         "own": (
             list(DeskProfile.objects.filter(user=user)
                  .values_list("own_statuses", flat=True).first() or [])
         ),
-        "current": personal_status.current_for(user, now),
+        "current": personal_status.current_for(user, now, pool_ids),
     }
 
 
@@ -1558,8 +1562,11 @@ class StatusView(APIView):
             except ValueError as exc:
                 return _status_error(str(exc))
             return _status_error("invalid_until")
+        pool_ids = personal_status.eligible_pool_ids(request.user, now)
         try:
-            personal_status.set_status(request.user, data.get("text"), parsed, now)
+            personal_status.set_status(
+                request.user, data.get("text"), parsed, now, pool_ids=pool_ids
+            )
         except ValueError as exc:
             code = str(exc)
             if code not in STATUS_ERRORS:
@@ -1567,7 +1574,7 @@ class StatusView(APIView):
             return _status_error(code)
         if data.get("remember") is True:
             personal_status.remember(request.user, data.get("text"))
-        return Response(_status_payload(request.user, now))
+        return Response(_status_payload(request.user, now, pool_ids))
 
     def delete(self, request):
         personal_status.clear_status(request.user)
@@ -1592,14 +1599,16 @@ class OwnStatusesView(APIView):
 
 
 class ManageStatusView(APIView):
-    """Department admins clear a person's status (inappropriate text)."""
+    """Department admins clear a person's status (inappropriate text). Only
+    a status they could see: the same 404 outside their departments and for
+    opted-out persons, so the answer reveals nothing about hidden rows."""
 
     permission_classes = [permissions.IsAuthenticated]
 
     def delete(self, request, user_id):
         target = get_object_or_404(get_user_model(), pk=user_id)
-        pools = set(personal_status.eligible_pool_ids(target, timezone.now()))
-        if not pools & rights.admin_pool_ids(request.user):
+        pools = personal_status.eligible_pool_ids(target, timezone.now())
+        if not privacy.status_removable_by(request.user, target, pools):
             raise Http404
         personal_status.clear_status(target)
         return Response(status=status.HTTP_204_NO_CONTENT)

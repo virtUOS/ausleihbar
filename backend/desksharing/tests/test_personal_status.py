@@ -43,9 +43,19 @@ class PersonalStatusTests(TestCase):
 
     def test_clean_text_rules(self):
         self.assertEqual(ps.clean_text("  In der Mensa "), "In der Mensa")
-        for bad in ("x" * 31, "", "   ", "a\nb", "a\rb", 5):
+        for bad in (
+            "x" * 31, "", "   ", "a\nb", "a\rb", 5,
+            # Any control or line/paragraph separator, not only \n and \r.
+            "a\tb", "a\vb", "a\x00b", "a\x1bb", "a\u2028b", "a\u2029b", "a\x85b",
+        ):
             with self.assertRaises(ValueError):
                 ps.clean_text(bad)
+
+    def test_own_texts_and_presets_refuse_control_chars(self):
+        with self.assertRaises(ValueError):
+            ps.set_own(self.member, ["ok", "tab\there"])
+        with self.assertRaises(ValueError):
+            ps.remember(self.member, "line\u2028break")
 
     def test_not_eligible_without_booking_today(self):
         with self.assertRaises(ValueError) as cm:
@@ -193,3 +203,31 @@ class PersonalStatusTests(TestCase):
         settings_ = DeskSettings.objects.create(pool=pool)
         self.assertEqual(settings_.status_presets, default_status_presets())
         self.assertEqual(len(default_status_presets()), 6)
+
+
+class PersonalStatusAdminTests(TestCase):
+    def setUp(self):
+        setup_department(self)
+        until = at(23)
+        PersonalStatus.objects.create(user=self.member, text="Mittagspause", until=until)
+        PersonalStatus.objects.create(user=self.other, text="In der Mensa", until=until)
+        DeskProfile.objects.create(user=self.member, hide_name=True)
+
+    def test_hidden_user_masked_and_not_searchable(self):
+        from django.contrib import admin as django_admin
+        from django.test import RequestFactory
+
+        from desksharing.admin import HIDDEN_LABEL, PersonalStatusAdmin
+
+        model_admin = PersonalStatusAdmin(PersonalStatus, django_admin.site)
+        request = RequestFactory().get("/")
+        rows = {s.user_id: s for s in model_admin.get_queryset(request)}
+        self.assertEqual(model_admin.user_display(rows[self.member.pk]), HIDDEN_LABEL)
+        self.assertEqual(model_admin.user_display(rows[self.other.pk]), str(self.other))
+        qs = model_admin.get_queryset(request)
+        found, _ = model_admin.get_search_results(request, qs, "member")
+        self.assertEqual(list(found), [])
+        found, _ = model_admin.get_search_results(request, qs, "other")
+        self.assertEqual([s.user_id for s in found], [self.other.pk])
+        found, _ = model_admin.get_search_results(request, qs, "")
+        self.assertEqual(len(found), 2)

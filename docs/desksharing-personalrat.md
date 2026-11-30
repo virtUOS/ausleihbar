@@ -139,9 +139,10 @@ Aufbewahrungsfrist (je Abteilung, Standard 90 Tage) anonymisiert (Person,
 Buchende/r, Kommentar entfernt); bei Opt-out-Arbeitsplätzen sofort nach
 Ende. Abwesenheiten werden nach Ende + Aufbewahrungsfrist gelöscht,
 Tausch- und Freigabeanfragen, sobald ihre Buchung länger als die
-Aufbewahrungsfrist beendet ist. Statistik-
-Summen bleiben, ohne Personenbezug. Ein Status wird bei Ablauf gelöscht (siehe 11.). Verlässt eine Person das System, gelten
-zusätzlich die allgemeinen Löschregeln von Ausleihbar.
+Aufbewahrungsfrist beendet ist. Statistik-Summen bleiben, ohne
+Personenbezug. Ein Status wird bei Ablauf gelöscht (siehe 11.). Verlässt
+eine Person das System, gelten zusätzlich die allgemeinen Löschregeln von
+Ausleihbar.
 
 ## 10. Türschilder (E-Ink-Displays an den Räumen)
 Räume können ein batteriebetriebenes E-Ink-Türschild erhalten, das im Flur
@@ -182,7 +183,7 @@ keine Auswertung.
   (eine Buchung, die noch nicht beendet ist, oder ein fester Platz ohne
   Abwesenheit). Danach zählt er nicht mehr und wird nicht mehr angezeigt.
 - **Inhalt:** Auswahl aus der Liste der Abteilung (von Abteilungsadmins
-  gepflegt) oder eigener Freitext, höchstens 30 Zeichen, nur Text. Eigene
+  gepflegt, höchstens 20 Texte) oder eigener Freitext, höchstens 30 Zeichen, nur Text. Eigene
   Texte kann sich die Person merken (höchstens 5).
 - **Genau ein aktueller Status**, kein Verlauf. Er endet zum gewählten
   Zeitpunkt, spätestens am Ende des Tages, oder sobald die Person ihn
@@ -197,7 +198,9 @@ keine Auswertung.
 - **Opt-out:** Wer den Namen verbirgt (siehe 4.), dessen Status sieht nur die
   Person selbst; er erscheint auch in Besprechungsräumen nicht.
 - **Abteilungsadmins** können den Status einer Person ihrer Abteilung
-  entfernen (ohne Begründung); die Person sieht, dass er entfernt ist.
+  entfernen (ohne Begründung und ohne Benachrichtigung; die Person sieht
+  ihn dann nicht mehr). Den Status von Personen mit Opt-out sehen sie nicht
+  und können ihn daher auch nicht entfernen.
 - **Löschung:** Abgelaufene Status werden vom regelmäßigen Job (alle 5
   Minuten) gelöscht; beim Anonymisieren des Kontos werden aktueller Status
   und gemerkte eigene Texte gelöscht.

@@ -24,7 +24,8 @@
 
 - The voluntary personal status ("Gleich zurück") follows the name: shown
   exactly where the holder's name is (``holder_status`` /
-  ``fixed_owner_status``), so never for hidden holders but to themselves.
+  ``fixed_owner_status``), so never for hidden holders but to themselves;
+  admins may remove only a status they could see (``status_removable_by``).
 
 Viewer ``None`` means the public (displays): never a hidden name.
 """
@@ -200,6 +201,17 @@ def fixed_owner_status(place, texts, *, viewer, hidden_ids) -> str | None:
         fixed_owner_label(place, viewer=viewer, hidden_ids=hidden_ids), texts, hidden_ids,
         viewer,
     )
+
+
+def status_removable_by(admin, target, eligible_pool_ids) -> bool:
+    """May ``admin`` remove ``target``'s status? Only as a department admin
+    of a department where the target may hold a status now
+    (``personal_status.eligible_pool_ids``), and never for an opted-out
+    target: their status is never shown to admins, so there is nothing to
+    remove — and a different answer would reveal who a hidden row is."""
+    if admin is None or target is None or hides_name(target):
+        return False
+    return bool(set(eligible_pool_ids) & rights.admin_pool_ids(admin))
 
 
 def get_hide_name(user) -> bool:

@@ -9,6 +9,7 @@ fully absent from. Visibility to others is decided by the callers (privacy
 rules); here a status merely stops counting once its owner is no longer
 eligible or it has expired.
 """
+import unicodedata
 from datetime import datetime
 
 from . import absences, hours
@@ -20,12 +21,20 @@ MAX_PRESETS = 20
 MEETING_TEXT = "Im Besprechungsraum"
 
 
+# Control characters (incl. \t, \n, \r, \v, NEL) and line/paragraph
+# separators: a status is one plain line.
+_FORBIDDEN_CATEGORIES = {"Cc", "Zl", "Zp"}
+
+
 def clean_text(value) -> str:
-    """Plain, trimmed text of 1-30 characters without line breaks."""
+    """Plain, trimmed text of 1-30 characters without line breaks or other
+    control characters."""
     if not isinstance(value, str):
         raise ValueError("invalid_text")
     text = value.strip()
-    if not text or len(text) > MAX_LEN or "\n" in text or "\r" in text:
+    if not text or len(text) > MAX_LEN or any(
+        unicodedata.category(ch) in _FORBIDDEN_CATEGORIES for ch in text
+    ):
         raise ValueError("invalid_text")
     return text
 
@@ -87,13 +96,19 @@ def eligible_pool_ids(user, now) -> list[int]:
     return result
 
 
-def is_eligible(user, now) -> bool:
-    return bool(eligible_pool_ids(user, now))
+def _pool_ids(user, now, pool_ids):
+    """``pool_ids`` if the caller computed ``eligible_pool_ids`` already
+    (once per request), else computed here."""
+    return eligible_pool_ids(user, now) if pool_ids is None else pool_ids
 
 
-def presets_for(user, now) -> list[str]:
+def is_eligible(user, now, pool_ids=None) -> bool:
+    return bool(_pool_ids(user, now, pool_ids))
+
+
+def presets_for(user, now, pool_ids=None) -> list[str]:
     """Union of the eligible departments' preset lists (order kept)."""
-    pool_ids = eligible_pool_ids(user, now)
+    pool_ids = _pool_ids(user, now, pool_ids)
     by_pool = {
         s.pool_id: s.status_presets or []
         for s in DeskSettings.objects.filter(pool_id__in=pool_ids)
@@ -106,9 +121,9 @@ def presets_for(user, now) -> list[str]:
     return result
 
 
-def set_status(user, text, until, now) -> PersonalStatus:
+def set_status(user, text, until, now, pool_ids=None) -> PersonalStatus:
     text = clean_text(text)
-    if not is_eligible(user, now):
+    if not is_eligible(user, now, pool_ids):
         raise ValueError("not_eligible")
     if until <= now or until > end_of_day(now):
         raise ValueError("invalid_until")
@@ -184,10 +199,10 @@ def shown_texts(user_ids, now) -> dict[int, str]:
     return texts
 
 
-def current_for(user, now) -> dict | None:
+def current_for(user, now, pool_ids=None) -> dict | None:
     """``{"text", "shown_text", "until"}`` while unexpired and eligible."""
     status = PersonalStatus.objects.filter(user=user, until__gt=now).first()
-    if status is None or not is_eligible(user, now):
+    if status is None or not is_eligible(user, now, pool_ids):
         return None
     return {
         "text": status.text,
