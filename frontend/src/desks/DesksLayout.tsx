@@ -113,7 +113,7 @@ function DeskMenu({
           isAdmin={isAdmin}
           isAssistant={isAssistant}
           lead={department}
-          aside={<CheckInStrip state={checkIn} compact className="hidden w-96 max-w-[50%] shrink-0 lg:block" />}
+          aside={<CheckInStrip state={checkIn} compact className="mb-2 hidden w-96 max-w-[50%] shrink-0 self-start lg:block" />}
         />
       </div>
       <CheckInStrip state={checkIn} className="mb-4 lg:hidden" />

@@ -65,18 +65,20 @@ function groupForPath(groups: TabGroup[], pathname: string): number {
  * The second row are underline tabs for the views within the active group, with
  * a honey active indicator that ties the menu into the design system. A view may
  * carry a red count badge. `lead` sits above the group row and `aside` to the
- * right of both (e.g. the desk area's department and check-in status).
+ * right of all of them, down to the tab row (e.g. the desk area's department and check-in status).
  */
 export function TabMenu({ groups, lead, aside }: { groups: TabGroup[]; lead?: ReactNode; aside?: ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const activeGroup = groupForPath(groups, pathname);
 
+  // The bottom border spans the whole width; the tab row sits on it. `lead`
+  // and `aside` stay outside the navigation landmark.
   return (
-    <nav className="mb-6">
-      <div className="flex items-start gap-4">
-        <div className="min-w-0 flex-1">
-          {lead}
+    <div className="mb-6 flex gap-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex min-w-0 flex-1 flex-col">
+        {lead}
+        <nav className="flex flex-1 flex-col">
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
             {groups.map((group, groupIndex) => {
               const active = groupIndex === activeGroup;
@@ -99,48 +101,48 @@ export function TabMenu({ groups, lead, aside }: { groups: TabGroup[]; lead?: Re
               );
             })}
           </div>
-        </div>
-        {aside}
+          <div className="mt-auto flex flex-wrap gap-x-5 pt-2.5">
+            {groups[activeGroup].items.map((item) => {
+              const content = (
+                <>
+                  {item.label}
+                  {item.icon && (
+                    <span title={item.areaHint} className="inline-flex">
+                      <item.icon aria-hidden className="h-4 w-4" />
+                      {item.areaHint && <span className="sr-only">({item.areaHint})</span>}
+                    </span>
+                  )}
+                  {item.badge ? (
+                    <span className="inline-flex min-w-[1.25rem] justify-center rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </>
+              );
+              // A path owned via `alsoMatch` (e.g. a detail page) is not NavLink's
+              // own match, so mark it current explicitly.
+              if (matchesAlso(item, pathname)) {
+                return (
+                  <Link key={item.to} to={item.to} aria-current="page" className={tabClass(true)}>
+                    {content}
+                  </Link>
+                );
+              }
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) => tabClass(isActive)}
+                >
+                  {content}
+                </NavLink>
+              );
+            })}
+          </div>
+        </nav>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-x-5 border-b border-slate-200 dark:border-slate-800">
-        {groups[activeGroup].items.map((item) => {
-          const content = (
-            <>
-              {item.label}
-              {item.icon && (
-                <span title={item.areaHint} className="inline-flex">
-                  <item.icon aria-hidden className="h-4 w-4" />
-                  {item.areaHint && <span className="sr-only">({item.areaHint})</span>}
-                </span>
-              )}
-              {item.badge ? (
-                <span className="inline-flex min-w-[1.25rem] justify-center rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">
-                  {item.badge}
-                </span>
-              ) : null}
-            </>
-          );
-          // A path owned via `alsoMatch` (e.g. a detail page) is not NavLink's
-          // own match, so mark it current explicitly.
-          if (matchesAlso(item, pathname)) {
-            return (
-              <Link key={item.to} to={item.to} aria-current="page" className={tabClass(true)}>
-                {content}
-              </Link>
-            );
-          }
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) => tabClass(isActive)}
-            >
-              {content}
-            </NavLink>
-          );
-        })}
-      </div>
-    </nav>
+      {aside}
+    </div>
   );
 }
