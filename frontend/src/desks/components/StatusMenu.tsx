@@ -18,6 +18,8 @@ export const STATUS_MAX_LEN = 30;
 
 /** The next local midnight after `now` (ms): the latest end of a status. */
 export function nextMidnight(now: number): number {
+  // Browser timezone; the server checks against its own (Europe/Berlin).
+  // Campus users are assumed to be in that zone.
   const d = new Date(now);
   d.setHours(24, 0, 0, 0);
   return d.getTime();
@@ -59,12 +61,15 @@ function untilFor(duration: Duration, time: string, now: number): number | null 
 export function StatusMenu({
   status,
   onDone,
+  onOwnChanged,
   compact = false,
 }: {
   status: MyStatus;
   /** Called when the menu closes: with the new status after a change,
    *  without one on cancel. */
   onDone: (next?: MyStatus) => void;
+  /** Called after an own text was removed, with the saved own list. */
+  onOwnChanged?: (own: string[]) => void;
   /** Smaller controls (the status box next to the desk menu). */
   compact?: boolean;
 }) {
@@ -77,6 +82,8 @@ export function StatusMenu({
   const [duration, setDuration] = useState<Duration>("end");
   const [time, setTime] = useState(() => hhmm(Math.min(Date.now() + 60 * 60_000, nextMidnight(Date.now()) - 60_000)));
   const [busy, setBusy] = useState(false);
+  // Re-render on Save so a "bis …" time that passed meanwhile shows its error.
+  const [, recheck] = useState(0);
 
   const presets = [...new Set(status.presets)];
   const owns = [...new Set(own)].filter((o) => !presets.includes(o));
@@ -101,6 +108,7 @@ export function StatusMenu({
     try {
       const res = await desksApi.setOwnStatuses(own.filter((x) => x !== o));
       setOwn(res.own);
+      onOwnChanged?.(res.own);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("The request failed."));
     } finally {
@@ -111,7 +119,11 @@ export function StatusMenu({
   const save = async () => {
     const now = Date.now();
     const until = untilFor(duration, time, now);
-    if (!trimmed || until === null) return;
+    if (!trimmed) return;
+    if (until === null) {
+      recheck((n) => n + 1);
+      return;
+    }
     setBusy(true);
     try {
       const next = await desksApi.setStatus({

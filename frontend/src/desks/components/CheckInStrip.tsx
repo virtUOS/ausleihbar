@@ -207,6 +207,7 @@ function PersonalStatusBox({ state, status, compact }: { state: CheckInState; st
           <StatusMenu
             status={status}
             compact={compact}
+            onOwnChanged={(own) => state.reloadStatus({ ...status, own })}
             onDone={(next) => {
               setOpen(false);
               if (next) state.reloadStatus(next);
