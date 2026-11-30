@@ -167,6 +167,10 @@ function sizes(compact: boolean) {
       };
 }
 
+/** Stretches a row's main action over the whole row (the other buttons
+ *  sit above it with `relative z-10`). */
+const stretched = "before:absolute before:inset-0 before:content-['']";
+
 /** Place and time of a row (the state is the box's title). */
 function placeTime(r: Reservation) {
   return `${r.place.name} · ${formatTime(r.start)}–${formatTime(r.end)}`;
@@ -190,7 +194,11 @@ function CheckedInRow({
   // the whole booking, so offer delete instead of check-out.
   const started = new Date(r.start).getTime() <= now;
   return (
-    <li className={`flex items-center ${sz.row}`}>
+    <li
+      className={`relative flex items-center ${sz.row} ${
+        started ? "transition-colors duration-150 hover:bg-emerald-100 dark:hover:bg-emerald-900/40" : ""
+      }`}
+    >
       <p className={`min-w-0 flex-1 text-slate-900 dark:text-slate-100 ${sz.text}`}>{placeTime(r)}</p>
       {started ? (
         <button
@@ -199,7 +207,7 @@ function CheckedInRow({
           onClick={actions.checkOut}
           aria-label={t("Check out of {{name}}", { name: r.place.name })}
           title={t("Check out")}
-          className={`${sz.action} shrink-0 bg-white dark:bg-slate-900`}
+          className={`${sz.action} ${stretched} shrink-0 bg-white dark:bg-slate-900`}
         >
           <LogOut aria-hidden className={sz.actionIcon} />
         </button>
@@ -235,7 +243,9 @@ function BannerRow({
   const actions = useReservationActions(r, now, (done) => onChanged(r.id, done));
   const lateUntil = activeLateUntil(r, now);
   return (
-    <li className={`flex flex-wrap items-center ${sz.row}`}>
+    <li
+      className={`relative flex flex-wrap items-center transition-colors duration-150 hover:bg-brand-100 dark:hover:bg-brand-900/50 ${sz.row}`}
+    >
       <p className={`min-w-0 flex-1 text-slate-900 dark:text-slate-100 ${sz.text}`}>
         {placeTime(r)}
         {lateUntil && (
@@ -252,18 +262,20 @@ function BannerRow({
           onClick={actions.checkIn}
           aria-label={t("Check in at {{name}}", { name: r.place.name })}
           title={t("Check in")}
-          className={`${sz.action} !border-brand-500 !bg-brand-500 text-slate-900 hover:!bg-brand-400`}
+          className={`${sz.action} ${stretched} !border-brand-500 !bg-brand-500 text-slate-900 hover:!bg-brand-400`}
         >
           <MapPinCheck aria-hidden className={sz.actionIcon} />
         </button>
-        <LateControls actions={actions} compact={compact} />
+        <span className="relative z-10 flex flex-wrap items-center gap-1">
+          <LateControls actions={actions} compact={compact} />
+        </span>
         <button
           type="button"
           disabled={actions.busy}
           aria-label={t("Delete")}
           title={t("Delete")}
           onClick={actions.remove}
-          className={`${sz.action} bg-white dark:bg-slate-900`}
+          className={`${sz.action} relative z-10 bg-white dark:bg-slate-900`}
         >
           <Trash2 aria-hidden className={sz.actionIcon} />
         </button>
