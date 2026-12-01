@@ -19,7 +19,7 @@ export const btnPrimary =
 
 /** Size overrides for the compact status box (mouse-first wide screens). */
 export const compactIcon = "!h-7 !min-h-0 !w-7";
-const compactChip = "!min-h-7 !px-2.5 !text-xs";
+export const compactChip = "!min-h-7 !px-2.5 !text-xs";
 
 export type Run = (action: () => Promise<unknown>, success: string, after?: () => void) => Promise<void>;
 

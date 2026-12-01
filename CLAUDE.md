@@ -389,6 +389,7 @@ Catalog models live in `backend/catalog/models.py`; users in `backend/accounts/m
   (shortest among the person's departments), ended requests' user links
   cleared then deleted; `owner_use` survives anonymization. Past overview days
   only for department admins.
+  **Personal status:** voluntary one-line `PersonalStatus` (rules in `desksharing.personal_status`; `GET|PUT|DELETE /api/desks/status/`, `PUT …/status/own/`, admin `DELETE /api/desks/manage/status/<user_id>/`) shown wherever the name is (`privacy.holder_status`; opt-out → only the person) and on door signs; purged by `desks_tick` and on anonymization.
   **Release/stats:** `desks_tick` (cron, 5 min) releases or marks "potentially
   free" per scarcity; unchecked ended reservations count as no-show once.
   Statistics (`desksharing.stats`) only for department/app admins, never read

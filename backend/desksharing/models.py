@@ -22,6 +22,18 @@ def default_business_hours():
     return {str(d): ([6, 20] if d < 5 else None) for d in range(7)}
 
 
+def default_status_presets():
+    """Default department list of the voluntary personal status."""
+    return [
+        "Gleich zurück",
+        "Mittagspause",
+        "In der Mensa",
+        "Im Besprechungsraum",
+        "Im Homeoffice",
+        "Unterwegs",
+    ]
+
+
 def window_errors(cycle_months, transition_weeks, advance_months) -> dict:
     """Field -> message for inconsistent booking-window settings."""
     errors = {}
@@ -78,6 +90,8 @@ class DeskSettings(TimeStampedModel):
     advance_places = models.PositiveSmallIntegerField(
         default=10, validators=[MinValueValidator(1), MaxValueValidator(50)]
     )
+    # Ordered short texts offered for the voluntary personal status.
+    status_presets = models.JSONField(default=default_status_presets, blank=True)
 
     class Meta:
         verbose_name = "desksharing settings"
@@ -711,6 +725,8 @@ class DeskProfile(models.Model):
     hide_name = models.BooleanField(default=False)
     # Local day of the last daily summary mail (so re-runs never duplicate it).
     last_summary_date = models.DateField(null=True, blank=True)
+    # The person's own saved status texts (at most 5, newest first).
+    own_statuses = models.JSONField(default=list, blank=True)
 
     def __str__(self):
         return f"Desk profile {self.user}"
@@ -760,3 +776,21 @@ class FavoritePlace(models.Model):
 
     def __str__(self):
         return f"{self.user_id} ★ {self.place_id}"
+
+
+class PersonalStatus(models.Model):
+    """The voluntary status a person shows next to their name ("Gleich
+    zurück"): one row per person, no history; expired rows are purged."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="desk_status"
+    )
+    text = models.CharField(max_length=30)
+    until = models.DateTimeField()
+    set_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "personal statuses"
+
+    def __str__(self):
+        return f"{self.user}: {self.text}"

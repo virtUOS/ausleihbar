@@ -25,6 +25,7 @@ import {
 import { PlaceSheet } from "./components/PlaceSheet";
 import {
   AdminReservationActions,
+  HolderStatusLine,
   isManageable,
   useHolderText,
 } from "./components/AdminReservationActions";
@@ -390,6 +391,7 @@ export function OverviewPage() {
               ) : (
                 <PlaceList
                   floors={listFloors}
+                  isToday={isToday}
                   pool={pool}
                   open={data.open_hours}
                   booking={timelineBooking}
@@ -504,6 +506,12 @@ function AdminReservationList({
                   className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-150 ${expanded ? "rotate-90" : ""}`}
                 />
               </button>
+              {/* Outside the row button: the ✕ is a button of its own. */}
+              {r.holder_status && (
+                <div className="-mt-2 px-3 pb-1">
+                  <HolderStatusLine reservation={r} onChanged={onChanged} />
+                </div>
+              )}
               {expanded && (
                 <div className="border-t border-slate-200 p-3 dark:border-slate-700">
                   <AdminReservationActions
@@ -590,6 +598,7 @@ function storedSort(): RoomSort {
 
 function PlaceList({
   floors,
+  isToday,
   pool,
   open,
   booking,
@@ -599,6 +608,8 @@ function PlaceList({
 }: {
   /** The floors to show with their (already filtered) places. */
   floors: { floor: OverviewFloor; places: OverviewPlace[] }[];
+  /** The shown day is today: rows show the holders' current status. */
+  isToday: boolean;
   pool: number;
   open: [number, number] | null;
   booking?: TimelineBooking;
@@ -669,7 +680,7 @@ function PlaceList({
         {g.places.map((p) => (
           <PlaceTimeline
             key={p.id}
-            entry={placeEntry(p)}
+            entry={{ ...placeEntry(p), status: isToday ? p.now?.status : null }}
             open={open}
             booking={booking}
             compact

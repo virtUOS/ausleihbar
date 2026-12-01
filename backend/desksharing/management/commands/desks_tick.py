@@ -12,6 +12,7 @@ Usage: python manage.py desks_tick
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from desksharing import personal_status
 from desksharing.release import tick
 from desksharing.requests import expire_requests
 
@@ -23,6 +24,7 @@ class Command(BaseCommand):
         now = timezone.now()
         result = tick(now)
         expired = expire_requests(now)
+        personal_status.purge_expired(now)
         self.stdout.write(
             self.style.SUCCESS(
                 f"Released {result.released} reservation(s), "

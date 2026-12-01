@@ -7,11 +7,12 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework import serializers
 
 from catalog.serializers import TranslatedFieldsMixin
 
-from . import hours, place_groups, privacy, rights
+from . import hours, personal_status, place_groups, privacy, rights
 from .models import (
     window_errors,
     Absence, Building, DeskSettings, Display, Feature, FeatureImage, Floor, FloorTemplate, Place, Reservation,
@@ -483,9 +484,26 @@ class DeskSettingsSerializer(serializers.ModelSerializer):
             "room_grace_normal_min", "room_grace_short_min", "room_scarcity_free_below",
             "retention_days",
             "cycle_months", "transition_weeks", "advance_months", "advance_days",
-            "advance_places",
+            "advance_places", "status_presets",
         ]
         read_only_fields = ["pool"]
+
+    def validate_status_presets(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("A list of texts is required.")
+        texts = []
+        for item in value:
+            try:
+                text = personal_status.clean_text(item)
+            except ValueError:
+                raise serializers.ValidationError(
+                    "Each text needs 1 to 30 characters without line breaks."
+                )
+            if text not in texts:
+                texts.append(text)
+        if len(texts) > personal_status.MAX_PRESETS:
+            raise serializers.ValidationError("At most 20 texts are allowed.")
+        return texts
 
     def validate_business_hours(self, value):
         return validate_business_hours(value)
@@ -626,9 +644,14 @@ class ManageReservationSerializer(ReservationSerializer):
     # Booked anonymously at a door sign: the UI labels it instead of
     # "Person (verborgen)".
     door_booking = serializers.SerializerMethodField()
+    # The holder's voluntary status while the reservation runs (where the
+    # name is shown). ``context["now"]`` defaults to the current time.
+    holder_status = serializers.SerializerMethodField()
 
     class Meta(ReservationSerializer.Meta):
-        fields = ReservationSerializer.Meta.fields + ["holder_name", "mine", "door_booking"]
+        fields = ReservationSerializer.Meta.fields + [
+            "holder_name", "mine", "door_booking", "holder_status",
+        ]
 
     def get_holder_name(self, obj):
         return privacy.holder_label(obj, viewer=self.viewer)
@@ -638,6 +661,32 @@ class ManageReservationSerializer(ReservationSerializer):
 
     def get_door_booking(self, obj) -> bool:
         return privacy.is_door_booking(obj)
+
+    @staticmethod
+    def _runs(obj, now) -> bool:
+        return (
+            obj.status == Reservation.Status.ACTIVE and obj.holder_id is not None
+            and obj.period.lower <= now < obj.period.upper
+        )
+
+    def _now_and_statuses(self, obj):
+        """The moment and the shown texts of every running row of the list,
+        loaded once: a list serializer reuses one child for all rows."""
+        if getattr(self, "_holder_statuses", None) is None:
+            now = self.context.get("now") or timezone.now()
+            parent = self.parent
+            rows = parent.instance if isinstance(parent, serializers.ListSerializer) else [obj]
+            texts = personal_status.shown_texts(
+                [r.holder_id for r in rows if self._runs(r, now)], now
+            )
+            self._holder_statuses = (now, texts, privacy.status_hidden_ids(texts))
+        return self._holder_statuses
+
+    def get_holder_status(self, obj):
+        now, texts, hidden = self._now_and_statuses(obj)
+        if not self._runs(obj, now):
+            return None
+        return privacy.holder_status(obj, texts, viewer=self.viewer, hidden_ids=hidden)
 
 
 class BookRequestSerializer(serializers.Serializer):

@@ -22,6 +22,11 @@
   or fixed owners (same payload shape as a hidden holder). The holder always
   sees their own data.
 
+- The voluntary personal status ("Gleich zurück") follows the name: shown
+  exactly where the holder's name is (``holder_status`` /
+  ``fixed_owner_status``), so never for hidden holders but to themselves;
+  admins may remove only a status they could see (``status_removable_by``).
+
 Viewer ``None`` means the public (displays): never a hidden name.
 """
 from datetime import timedelta
@@ -160,6 +165,53 @@ def fixed_owner_label(place, *, viewer, hidden_ids=None) -> str | None:
         if hidden:
             return None
     return display_name(owner) or None
+
+
+def status_hidden_ids(texts) -> set[int]:
+    """Of the people in ``texts`` (``personal_status.shown_texts``), those
+    who opted out (one query): their status is shown only to themselves,
+    meeting rooms included."""
+    return hidden_user_ids(texts)
+
+
+def _status_for(user_id, label, texts, hidden_ids, viewer) -> str | None:
+    if label is None:
+        return None
+    if user_id in hidden_ids and not _is_self(viewer, user_id):
+        return None
+    return texts.get(user_id)
+
+
+def holder_status(reservation, texts, *, viewer, hidden_ids) -> str | None:
+    """The holder's voluntary status (``texts`` from
+    ``personal_status.shown_texts``), shown where the name is — but never for
+    an opted-out holder (``hidden_ids`` from ``status_hidden_ids``), not even
+    in meeting rooms, whose names are always shown; only to themselves."""
+    return _status_for(
+        reservation.holder_id, holder_label(reservation, viewer=viewer), texts, hidden_ids,
+        viewer,
+    )
+
+
+def fixed_owner_status(place, texts, *, viewer, hidden_ids) -> str | None:
+    """A fixed place owner's voluntary status, under the rules of
+    ``holder_status``."""
+    return _status_for(
+        place.fixed_owner_id,
+        fixed_owner_label(place, viewer=viewer, hidden_ids=hidden_ids), texts, hidden_ids,
+        viewer,
+    )
+
+
+def status_removable_by(admin, target, eligible_pool_ids) -> bool:
+    """May ``admin`` remove ``target``'s status? Only as a department admin
+    of a department where the target may hold a status now
+    (``personal_status.eligible_pool_ids``), and never for an opted-out
+    target: their status is never shown to admins, so there is nothing to
+    remove — and a different answer would reveal who a hidden row is."""
+    if admin is None or target is None or hides_name(target):
+        return False
+    return bool(set(eligible_pool_ids) & rights.admin_pool_ids(admin))
 
 
 def get_hide_name(user) -> bool:

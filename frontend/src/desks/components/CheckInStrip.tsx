@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, LogOut, MapPinCheck, Trash2 } from "lucide-react";
+import { CircleCheck, LogOut, MapPinCheck, MessageCircle, Trash2, X } from "lucide-react";
+import { useToast } from "../../components/Toast";
 import { useFetch } from "../../useFetch";
 import { formatTime } from "../../dates";
 import { desksApi } from "../api";
-import { currentState, useMinuteNow, useOnReservationsChanged } from "../checkIn";
-import type { Reservation } from "../types";
+import { currentState, notifyReservationsChanged, useMinuteNow, useOnReservationsChanged } from "../checkIn";
+import type { MyStatus, Reservation } from "../types";
 import { activeLateUntil, btnIcon, compactIcon, LateControls, useReservationActions, type ActionDone } from "./reservationActions";
+import { StatusMenu, statusUntilLabel } from "./StatusMenu";
 
 export interface CheckInState {
   now: number;
@@ -18,6 +20,12 @@ export interface CheckInState {
   current: Reservation[];
   /** After a row's action: switch it at once, then reload. */
   changed: (id: number, done: ActionDone) => void;
+  /** The own personal status and whether one may be set (null while
+   *  loading); an expired current status is already dropped. */
+  status: MyStatus | null;
+  /** Reload the status, or show `next` (an API answer) at once (the
+   *  change event that follows reloads it anyway). */
+  reloadStatus: (next?: MyStatus) => void;
 }
 
 /** The own current reservations for the check-in strip (#281). Reloads on
@@ -37,6 +45,20 @@ export function useCheckInState(): CheckInState {
   }, [data]);
   const bump = useCallback(() => setReload((n) => n + 1), []);
   useOnReservationsChanged(bump);
+  // The own personal status, reloaded with the list.
+  const [statusReload, setStatusReload] = useState(0);
+  const { data: statusData } = useFetch(() => desksApi.myStatus(), [pathname, slot, reload, statusReload]);
+  const [status, setStatus] = useState(statusData);
+  useEffect(() => {
+    if (statusData) setStatus(statusData);
+  }, [statusData]);
+  const reloadStatus = useCallback((next?: MyStatus) => {
+    if (next) setStatus(next);
+    else setStatusReload((n) => n + 1);
+  }, []);
+  // Hide an expired status at once (the server drops it on the next load).
+  const shownStatus =
+    status?.current && new Date(status.current.until).getTime() <= now ? { ...status, current: null } : (status ?? null);
 
   const current = (rows ?? [])
     .filter((r) => currentState(r, now) !== null)
@@ -51,7 +73,7 @@ export function useCheckInState(): CheckInState {
       setRows((cur) => cur?.map((r) => (r.id === id ? { ...r, checked_in_at: r.checked_in_at ?? at } : r)) ?? cur);
     }
   };
-  return { now, current, changed };
+  return { now, current, changed, status: shownStatus, reloadStatus };
 }
 
 /** The own current reservations as a strip: those that can be checked in
@@ -71,8 +93,8 @@ export function CheckInStrip({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const { now, current, changed } = state;
-  if (current.length === 0) return null;
+  const { now, current, changed, status } = state;
+  if (current.length === 0 && !status?.may_set) return null;
   // One box per colour, its state named once: the places to check in now,
   // then those checked in.
   const due = current.filter((r) => !r.checked_in_at);
@@ -108,7 +130,92 @@ export function CheckInStrip({
           ))}
         </StatusBox>
       )}
+      {status?.may_set && <PersonalStatusBox state={state} status={status} compact={compact} />}
     </section>
+  );
+}
+
+/** The own personal status ("Status: In der Mensa · bis 13:30") with a
+ *  clear button, or a "Set status" button; both open the menu inline. */
+function PersonalStatusBox({ state, status, compact }: { state: CheckInState; status: MyStatus; compact: boolean }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const sz = sizes(compact);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const cur = status.current;
+  const menuId = useId();
+
+  const clear = async () => {
+    setBusy(true);
+    try {
+      await desksApi.clearStatus();
+      toast.success(t("Status cleared."));
+      state.reloadStatus({ ...status, current: null });
+      notifyReservationsChanged();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("The request failed."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      className={`overflow-hidden border ${compact ? "rounded-lg" : "rounded-xl"} border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800/60`}
+    >
+      <div className={`relative flex items-center ${sz.row} transition-colors duration-150 hover:bg-slate-100 dark:hover:bg-slate-800`}>
+        <span
+          aria-hidden
+          className={`mr-1 inline-flex shrink-0 items-center justify-center rounded-full ${sz.badge} bg-slate-600 text-white dark:bg-slate-400 dark:text-slate-900`}
+        >
+          <MessageCircle className={sz.badgeIcon} />
+        </span>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={() => setOpen((o) => !o)}
+          className={`${stretched} min-w-0 flex-1 truncate text-left text-slate-900 dark:text-slate-100 ${sz.text} ${
+            compact ? "" : "min-h-[44px]"
+          }`}
+        >
+          {cur ? (
+            <>
+              <span className="font-semibold">{t("Status: {{status}}", { status: cur.shown_text })}</span>
+              <span className="text-slate-600 dark:text-slate-300"> · {statusUntilLabel(cur.until, t)}</span>
+            </>
+          ) : (
+            <span className="font-semibold">{t("Set status")}</span>
+          )}
+        </button>
+        {cur && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void clear()}
+            aria-label={t("Clear status")}
+            title={t("Clear status")}
+            className={`${sz.action} relative z-10 shrink-0 bg-white dark:bg-slate-900`}
+          >
+            <X aria-hidden className={sz.actionIcon} />
+          </button>
+        )}
+      </div>
+      {open && (
+        <div id={menuId} className="border-t border-slate-200 dark:border-slate-700">
+          <StatusMenu
+            status={status}
+            compact={compact}
+            onOwnChanged={(own) => state.reloadStatus({ ...status, own })}
+            onDone={(next) => {
+              setOpen(false);
+              if (next) state.reloadStatus(next);
+            }}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 

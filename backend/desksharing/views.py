@@ -28,11 +28,11 @@ from catalog.models import ResourcePool
 
 from . import (
     absences, actions, assignment, booking, checkin, cycles, favorites, hours, notify, overview, privacy,
-    requests as requests_svc, rights, series as series_svc, stats as stats_svc,
+    personal_status, requests as requests_svc, rights, series as series_svc, stats as stats_svc,
 )
 from . import qr as qr_svc
 from .models import (
-    Absence, Building, DeskSettings, Feature, FeatureImage, Floor, FloorTemplate, Place, ReleaseRequest,
+    Absence, Building, DeskProfile, DeskSettings, Feature, FeatureImage, Floor, FloorTemplate, Place, ReleaseRequest,
     Reservation, Room, Series, SwapRequest, new_qr_token,
 )
 from .serializers import (
@@ -1507,6 +1507,111 @@ class ProfileView(APIView):
             raise serializers.ValidationError({"hide_name": "true or false is required."})
         privacy.set_hide_name(request.user, value)
         return Response({"hide_name": value})
+
+
+def _status_payload(user, now, pool_ids=None):
+    """``pool_ids``: the person's ``eligible_pool_ids`` if already known —
+    computed once per request either way."""
+    if pool_ids is None:
+        pool_ids = personal_status.eligible_pool_ids(user, now)
+    return {
+        "may_set": personal_status.is_eligible(user, now, pool_ids),
+        "presets": personal_status.presets_for(user, now, pool_ids),
+        "own": (
+            list(DeskProfile.objects.filter(user=user)
+                 .values_list("own_statuses", flat=True).first() or [])
+        ),
+        "current": personal_status.current_for(user, now, pool_ids),
+    }
+
+
+STATUS_ERRORS = {
+    "invalid_text": "Enter 1 to 30 characters without line breaks.",
+    "invalid_until": "The end time must be later today.",
+    "not_eligible": "You have no booking today.",
+}
+
+
+def _status_error(code):
+    http = status.HTTP_409_CONFLICT if code == "not_eligible" else status.HTTP_400_BAD_REQUEST
+    return Response({"detail": STATUS_ERRORS[code], "code": code}, status=http)
+
+
+class StatusView(APIView):
+    """Own voluntary status ("Gleich zurück") while using a place today."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response(_status_payload(request.user, timezone.now()))
+
+    def put(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        now = timezone.now()
+        until = data.get("until")
+        parsed = None
+        if isinstance(until, str):
+            try:
+                parsed = parse_datetime(until)
+            except ValueError:
+                parsed = None
+        if parsed is None or parsed.tzinfo is None:
+            # Check the text first so its error wins over a bad time.
+            try:
+                personal_status.clean_text(data.get("text"))
+            except ValueError as exc:
+                return _status_error(str(exc))
+            return _status_error("invalid_until")
+        pool_ids = personal_status.eligible_pool_ids(request.user, now)
+        try:
+            personal_status.set_status(
+                request.user, data.get("text"), parsed, now, pool_ids=pool_ids
+            )
+        except ValueError as exc:
+            code = str(exc)
+            if code not in STATUS_ERRORS:
+                raise
+            return _status_error(code)
+        if data.get("remember") is True:
+            personal_status.remember(request.user, data.get("text"))
+        return Response(_status_payload(request.user, now, pool_ids))
+
+    def delete(self, request):
+        personal_status.clear_status(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class OwnStatusesView(APIView):
+    """The person's own saved status texts (at most five)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def put(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        texts = data.get("texts")
+        if not isinstance(texts, list) or len(texts) > personal_status.MAX_OWN:
+            return _status_error("invalid_text")
+        try:
+            own = personal_status.set_own(request.user, texts)
+        except ValueError:
+            return _status_error("invalid_text")
+        return Response({"own": own})
+
+
+class ManageStatusView(APIView):
+    """Department admins clear a person's status (inappropriate text). Only
+    a status they could see: the same 404 outside their departments and for
+    opted-out persons, so the answer reveals nothing about hidden rows."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, user_id):
+        target = get_object_or_404(get_user_model(), pk=user_id)
+        pools = personal_status.eligible_pool_ids(target, timezone.now())
+        if not privacy.status_removable_by(request.user, target, pools):
+            raise Http404
+        personal_status.clear_status(target)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class NotificationPreferencesView(APIView):

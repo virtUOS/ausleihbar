@@ -2,6 +2,7 @@
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth";
@@ -10,11 +11,13 @@ import { ErrorBox, Loading } from "../components/Status";
 import { ApiError } from "../api";
 import { useToast } from "../components/Toast";
 import { WarningNotice } from "../components/WarningNotice";
+import { ReorderControls } from "../components/ReorderControls";
 import { desksApi } from "./api";
 import { useDesks } from "./DesksLayout";
 import { FeaturesList } from "./admin/FeaturesList";
 import { NamePatternSection } from "./admin/NamePatternSection";
-import { inputCls, labelCls, primaryBtn, sectionTitleCls } from "./components/formStyles";
+import { inputCls, labelCls, primaryBtn, secondaryBtn, sectionTitleCls } from "./components/formStyles";
+import { btnIcon } from "./components/reservationActions";
 import { pad2, weekdayName } from "./weekdays";
 import type { BusinessHours, DeskSettings } from "./types";
 
@@ -28,6 +31,106 @@ const WINDOW_FIELDS = [
   "cycle_months", "transition_weeks", "advance_months", "advance_days", "advance_places",
 ] as const;
 type WindowField = (typeof WINDOW_FIELDS)[number];
+const MAX_PRESETS = 20;
+const MAX_STATUS_LENGTH = 30;
+
+/** The department's status texts members pick from (ordered): add, remove,
+ *  reorder. Saved with the settings form. Texts are shown raw (never
+ *  translated). */
+function StatusPresetsField({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState("");
+  const text = draft.trim();
+  const duplicate = value.includes(text);
+  const full = value.length >= MAX_PRESETS;
+  const canAdd = !!text && !duplicate && !full;
+
+  function add() {
+    if (!canAdd) return;
+    onChange([...value, text]);
+    setDraft("");
+  }
+  function move(index: number, delta: number) {
+    const to = index + delta;
+    if (to < 0 || to >= value.length) return;
+    const next = [...value];
+    [next[index], next[to]] = [next[to], next[index]];
+    onChange(next);
+  }
+
+  return (
+    <section aria-labelledby="set-status">
+      <h2 id="set-status" className={sectionTitleCls}>
+        {t("Status texts")}
+      </h2>
+      <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+        {t(
+          "Members with a booking today can show a short status to colleagues (e.g. “At lunch”). They pick one of these texts or type their own.",
+        )}
+      </p>
+      {value.length > 0 ? (
+        <ul className="mb-3 divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
+          {value.map((p, i) => (
+            <li key={p} className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
+              <span className="min-w-0 break-words text-slate-800 dark:text-slate-100">{p}</span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                <ReorderControls
+                  label={p}
+                  isFirst={i === 0}
+                  isLast={i === value.length - 1}
+                  onUp={() => move(i, -1)}
+                  onDown={() => move(i, 1)}
+                />
+                <button
+                  type="button"
+                  onClick={() => onChange(value.filter((x) => x !== p))}
+                  aria-label={t("Remove status text {{text}}", { text: p })}
+                  className={btnIcon}
+                >
+                  <X aria-hidden className="h-4 w-4" />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">{t("No status texts yet.")}</p>
+      )}
+      <label htmlFor="set-status-new" className={labelCls}>
+        {t("New status text")}
+      </label>
+      <div className="flex flex-wrap items-start gap-2">
+        <input
+          id="set-status-new"
+          type="text"
+          value={draft}
+          maxLength={MAX_STATUS_LENGTH}
+          disabled={full}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter adds the text instead of submitting the whole settings form.
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+          aria-describedby="set-status-hint"
+          className={`${inputCls} min-w-0 flex-1 basis-48`}
+        />
+        <button type="button" onClick={add} disabled={!canAdd} className={secondaryBtn}>
+          {t("Add")}
+        </button>
+      </div>
+      <p id="set-status-hint" className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+        {full
+          ? t("At most 20 texts are allowed.")
+          : text && duplicate
+            ? t("This text is already in the list.")
+            : t("Up to 30 characters. Changes take effect when you save the settings.")}
+      </p>
+    </section>
+  );
+}
 
 function NumberField({
   id,
@@ -425,6 +528,8 @@ export function SettingsForm({ pool, onSaved }: { pool: number; onSaved?: (s: De
           />
         </div>
       </section>
+
+      <StatusPresetsField value={form.status_presets ?? []} onChange={(v) => set("status_presets", v)} />
 
       {fieldError && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">

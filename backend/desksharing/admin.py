@@ -2,6 +2,7 @@
 # Copyright 2026 Universität Osnabrück (virtUOS)
 
 from django.contrib import admin
+from django.db.models import Exists, OuterRef
 
 from . import privacy
 
@@ -19,6 +20,7 @@ from .models import (
     Floor,
     FloorTemplate,
     NotificationPreference,
+    PersonalStatus,
     Place,
     ReleaseRequest,
     Reservation,
@@ -224,3 +226,34 @@ class DisplayEventAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(PersonalStatus)
+class PersonalStatusAdmin(admin.ModelAdmin):
+    list_display = ("user_display", "text", "until")
+    list_select_related = ("user",)
+    search_fields = ("user__username",)
+    raw_id_fields = ("user",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            user_hidden=Exists(
+                DeskProfile.objects.filter(user_id=OuterRef("user_id"), hide_name=True)
+            )
+        )
+
+    @admin.display(description="user")
+    def user_display(self, obj):
+        hidden = getattr(obj, "user_hidden", None)
+        if hidden is None:
+            hidden = privacy.hides_name(obj.user)
+        return HIDDEN_LABEL if hidden else str(obj.user)
+
+    def get_search_results(self, request, queryset, search_term):
+        # A username search must not single out opted-out people either.
+        queryset, may_have_duplicates = super().get_search_results(
+            request, queryset, search_term
+        )
+        if search_term:
+            queryset = queryset.filter(user_hidden=False)
+        return queryset, may_have_duplicates

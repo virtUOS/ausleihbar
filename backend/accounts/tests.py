@@ -1321,6 +1321,23 @@ class DataRetentionTests(APITestCase):
             BookingReminder.objects.get(booking=booking).recipient, ""
         )
 
+    def test_anonymize_removes_status_and_own_texts(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from accounts import retention
+        from desksharing.models import DeskProfile, PersonalStatus
+
+        user = self._inactive("bob")
+        PersonalStatus.objects.create(
+            user=user, text="Bei Prof. X", until=timezone.now() + timedelta(hours=1)
+        )
+        DeskProfile.objects.create(user=user, own_statuses=["Bei Prof. X"])
+        retention.anonymize_user(user)
+        self.assertFalse(PersonalStatus.objects.filter(user=user).exists())
+        self.assertEqual(DeskProfile.objects.get(user=user).own_statuses, [])
+
     def test_anonymize_scrubs_free_texts_of_the_person_only(self):
         # Free texts can name people, so they go with the account (#38).
         from accounts import retention

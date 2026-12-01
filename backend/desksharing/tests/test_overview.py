@@ -552,3 +552,105 @@ class GuestViewTests(OverviewBase):
         self.assertEqual(overview.room_neighbours_bulk([mine], viewer=self.guest), {mine.pk: []})
         r = self.client.get(f"{API}/reservations/mine/")
         self.assertEqual(r.json()[0]["neighbours"], [])
+
+
+class PersonalStatusShownTests(OverviewBase):
+    """The voluntary status rides next to the holder's name in ``now``,
+    with exactly the name rules of ``privacy``."""
+
+    def set_status(self, user, text, until_hour=13):
+        from desksharing.models import PersonalStatus
+
+        return PersonalStatus.objects.update_or_create(
+            user=user, defaults={"text": text, "until": self.at(until_hour)}
+        )[0]
+
+    def now_of(self, place, viewer, at=None):
+        data = overview.department_day(self.pool, self.day, viewer=viewer, now=at or self.at(10))
+        return next(p for f in data["floors"] for p in f["places"] if p["id"] == place.pk)["now"]
+
+    def test_now_status_text_for_colleague(self):
+        self.reserve(self.d1, self.member, 9, 12)
+        self.reserve(self.d2, self.other, 9, 12)
+        self.set_status(self.member, "In der Mensa")
+        now = self.now_of(self.d1, self.other)
+        self.assertEqual((now["holder"], now["status"]), ("Max", "In der Mensa"))
+        self.assertIsNone(self.now_of(self.d2, self.member)["status"])
+        # Expired: gone.
+        self.set_status(self.member, "In der Mensa", until_hour=10)
+        self.assertIsNone(self.now_of(self.d1, self.other)["status"])
+        # Public place status (displays) carries it, too.
+        self.set_status(self.member, "Gleich zurück")
+        st = overview.place_status(self.d1, at=self.at(10), anonymous=False)
+        self.assertEqual(st["status"], "Gleich zurück")
+        self.assertIsNone(overview.place_status(self.d1, at=self.at(10), anonymous=True)["status"])
+        # Free place: no status, even if the person has one.
+        self.assertIsNone(self.now_of(self.d3, self.other)["status"])
+        # Meeting room preset gets the room's name.
+        self.reserve(self.m1, self.other, 9, 12)
+        self.set_status(self.other, "Im Besprechungsraum")
+        self.assertEqual(self.now_of(self.m1, self.member)["status"], "Im Besprechungsraum M1")
+
+    def test_now_status_hidden_for_opt_out_even_admin(self):
+        privacy.set_hide_name(self.member, True)
+        self.reserve(self.d1, self.member, 9, 12, holder_hidden=True)
+        self.set_status(self.member, "In der Mensa")
+        for viewer in (self.lender, self.other):
+            now = self.now_of(self.d1, viewer)
+            self.assertEqual((now["holder"], now["status"]), (None, None))
+        self.assertIsNone(overview.place_status(self.d1, at=self.at(10), anonymous=False)["status"])
+
+    def test_meeting_room_status_hidden_for_opt_out(self):
+        from desksharing.serializers import ManageReservationSerializer
+
+        privacy.set_hide_name(self.member, True)
+        res = self.reserve(self.m1, self.member, 9, 12)
+        self.set_status(self.member, "Gleich zurück")
+        for viewer in (self.other, self.lender):
+            now = self.now_of(self.m1, viewer)
+            # Meeting room names stay visible, the status never.
+            self.assertEqual((now["holder"], now["status"]), ("Max", None))
+        st = overview.place_status(self.m1, at=self.at(10), anonymous=False)
+        self.assertEqual((st["holder"], st["status"]), ("Max", None))
+        self.assertEqual(self.now_of(self.m1, self.member)["status"], "Gleich zurück")
+
+        def admin_status(viewer):
+            [row] = ManageReservationSerializer(
+                [res], many=True, context={"viewer": viewer, "now": self.at(10)}
+            ).data
+            return row["holder_status"]
+        self.assertIsNone(admin_status(self.lender))
+        self.assertEqual(admin_status(self.member), "Gleich zurück")
+
+    def test_now_status_hidden_for_guest(self):
+        from accounts.roles import all_users_group
+
+        self.d1.access_groups.set([all_users_group()])
+        self.reserve(self.d1, self.member, 9, 12)
+        self.set_status(self.member, "In der Mensa")
+        outsider = User.objects.create_user("zoe", password="x", first_name="Zoe")
+        now = self.now_of(self.d1, outsider)
+        self.assertEqual(now["state"], "booked")
+        self.assertEqual((now["holder"], now["status"]), (None, None))
+
+    def test_now_status_self_sees_own_opt_out(self):
+        privacy.set_hide_name(self.member, True)
+        self.reserve(self.d1, self.member, 9, 12, holder_hidden=True)
+        self.set_status(self.member, "In der Mensa")
+        now = self.now_of(self.d1, self.member)
+        self.assertEqual((now["holder"], now["status"]), ("Max", "In der Mensa"))
+
+    def test_fixed_owner_status_shown(self):
+        self.d3.fixed_owner = self.other
+        self.d3.save()
+        self.set_status(self.other, "Im Homeoffice")
+        now = self.now_of(self.d3, self.member)
+        self.assertEqual((now["state"], now["holder"], now["status"]),
+                         ("booked", "Ola", "Im Homeoffice"))
+        privacy.set_hide_name(self.other, True)
+        self.assertEqual(self.now_of(self.d3, self.lender)["status"], None)
+        self.assertEqual(self.now_of(self.d3, self.other)["status"], "Im Homeoffice")
+        privacy.set_hide_name(self.other, False)
+        # Absent all day: the place is free, no status.
+        Absence.objects.create(user=self.other, start_date=self.day, end_date=self.day)
+        self.assertIsNone(self.now_of(self.d3, self.member)["status"])

@@ -291,7 +291,12 @@ def _tile_parts(draw, tile, box):
         foot, _ = fit_text(draw, foot, inner_w, (small_f.size,), bold=False)
     top = y0 + pad - 2 + text_height(small_f) + 2
     bottom = y1 - pad + 2 - ((text_height(small_f) + 2) if foot else 0)
-    return head, foot, small_f, inner_w, top, bottom
+    status = None
+    if tile.status and tile.state not in ("free", "closed"):
+        # One line under the name; the name keeps what height is left.
+        status = fit_text(draw, tile.status, inner_w, (small_f.size, 11, 9), bold=False)
+        bottom -= text_height(status[1]) + 2
+    return head, foot, small_f, inner_w, top, bottom, status
 
 
 def _tile_main(draw, tile, inner_w, height, cap=None):
@@ -318,13 +323,17 @@ def _tile(draw, tile, box, selected, cap):
     if selected:
         draw.rectangle((x0 - 7, y0 - 7, x1 + 7, y1 + 7), outline=BLACK, width=4)
     pad = 9
-    head, foot, small_f, inner_w, top, bottom = _tile_parts(draw, tile, box)
+    head, foot, small_f, inner_w, top, bottom, status = _tile_parts(draw, tile, box)
     draw.text((x0 + pad, y0 + pad - 2), head, font=small_f, fill=fg)
     if foot:
         draw.text((x0 + pad, y1 - pad + 2), foot, font=small_f, fill=fg, anchor="ld")
     lines, f = _tile_main(draw, tile, inner_w, bottom - top, cap)
-    y = top + max(0, (bottom - top - block_height(f, len(lines))) // 2)
+    block = block_height(f, len(lines))
+    # Centred in the space above the reserved status line.
+    y = top + max(0, (bottom - top - block) // 2)
     draw_lines(draw, x0 + pad, y, lines, f, fg)
+    if status:
+        draw.text((x0 + pad, y + block + 2), status[0], font=status[1], fill=fg)
 
 
 def _grid(count, side):
@@ -547,9 +556,17 @@ def single(image, draw, screen, panel):
     elif tile.actionable == "check_out":
         footer = (SINGLE_PRESS_CHECK_OUT, f11)
     name_bottom = bottom_y - (text_height(f11) + 4 if footer else 0)
-    lines, f = fit_lines(draw, tile.label or HIDDEN, box_w, name_bottom - y,
-                         (22, 20, 18, 16, 14), name=True, max_lines=2)
+    status = None
+    if tile.status:
+        # The voluntary status: one line under the name, which then gets one.
+        status, status_f = fit_text(draw, tile.status, box_w, (11, 9), bold=False)
+        status_h = text_height(status_f) + 2
+    lines, f = fit_lines(draw, tile.label or HIDDEN, box_w,
+                         name_bottom - y - (status_h if status else 0),
+                         (22, 20, 18, 16, 14), name=True, max_lines=1 if status else 2)
     draw_lines(draw, x0, y, lines, f, fg)
+    if status:
+        draw.text((x0, y + block_height(f, len(lines)) + 2), status, font=status_f, fill=fg)
     if footer:
         draw.text((x0, bottom_y), footer[0], font=footer[1], fill=fg, anchor="ld")
     draw_hints(image, panel, SINGLE_HINT.get(tile.actionable, HINT_REFRESH))
