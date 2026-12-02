@@ -505,7 +505,11 @@ until an admin registers the LMS.
    External tool → Manage tools* as the tool URL ("Add LTI Advantage"), then
    **activates** the tool and sets its default launch container to **New
    window** (Moodle fixes it to "Embedded" on dynamic registration; see step
-   4). The platform entry (issuer, client ID, deployment ID, endpoints) is
+   4). Under the tool's *Privacy* settings, share the launcher's **name and
+   e-mail** ("Always"). To offer the tool in *Add an activity or resource*,
+   set *Tool configuration usage* to "Show in activity chooser and as a
+   preconfigured tool"; since Moodle 4.3 each course must also switch it on
+   under *More → LTI External tools* ("Show in activity chooser"). The platform entry (issuer, client ID, deployment ID, endpoints) is
    created automatically, so step 5 is not needed. This works for **new**
    course links only: registering again creates a new platform with a new
    client ID; courses already linked through an existing platform stay with
@@ -540,10 +544,14 @@ until an admin registers the LMS.
 4. **Open in a new window.** Set the tool's default launch container to
    **new window** (embedding is not recommended): the booking
    UI is not meant for an LMS iframe. A launch that does happen inside a frame
-   shows a button "In Ausleihbar öffnen" that continues in a new tab through a
-   one-time link (valid 120 seconds): the tab asks "Weiter als ‹Name›" and
-   signs in only after that confirmation, so it works even when the browser
-   blocks third-party cookies.
+   shows a button "In Ausleihbar öffnen" that opens a new tab and signs in
+   there directly through a one-time token (valid 120 seconds), so it works
+   even when the browser blocks third-party cookies. Only if the request
+   can't be verified as coming from Ausleihbar itself, or someone else is
+   already signed in in that browser, the tab asks "Weiter als ‹Name›" first.
+   Lecturers land on "Kurs verknüpfen" only while the course has no active
+   link; afterwards they go straight to the pool, which links back to the
+   course page ("Kurs-Verknüpfung bearbeiten").
 5. **Enter the platform data.** After saving, the LMS shows issuer (platform
    ID), client ID and deployment ID plus its auth-login, auth-token and
    key-set URLs; enter them as a new platform on the same admin page. Several

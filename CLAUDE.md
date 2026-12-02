@@ -290,8 +290,13 @@ Catalog models live in `backend/catalog/models.py`; users in `backend/accounts/m
   (`AccessGroup.system_course`; undeletable, only `description` editable, never
   admin/lender/claim). Launch `POST /lti/launch/` (`/lti/login/`, `/lti/jwks/`,
   `/lti/course/`, `/lti/continue/<token>/`): instructors link courses / create a
-  personal pool (only if `LtiSetting.instructors_create_pools`, default off),
-  learners join the group of each active link, unlinked courses get no account.
+  personal pool (only if `LtiSetting.instructors_create_pools`, default off) —
+  the course page only while the course has no active link, else straight to
+  the pool (whoami `lti_course` → "Kurs-Verknüpfung bearbeiten" on the pool
+  page); learners join the group of each active link, unlinked courses get no
+  account. A framed launch's button POSTs the hand-off into a new tab and
+  signs in directly when `Origin` is this site (`lti_continue`), otherwise it
+  asks "Weiter als ‹Name›".
   **Course groups never open or close a pool** — they only add access
   (`eligibility.eligible_pool_ids`, desksharing ignores them too); personal
   pools (`ResourcePool.is_personal`) don't get "Alle Angemeldeten" by default

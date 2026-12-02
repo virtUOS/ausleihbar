@@ -83,6 +83,8 @@
   "Previous pool: {{name}}": "Vorheriger Pool: {{name}}",
   "Next pool: {{name}}": "Nächster Pool: {{name}}",
   "No products in this pool.": "Keine Produkte in diesem Pool.",
+  "Opened from the course {{title}}": "Geöffnet aus dem Kurs {{title}}",
+  "Edit course link": "Kurs-Verknüpfung bearbeiten",
   "Nothing here yet.": "Hier ist noch nichts.",
   "{{count}} product": "{{count}} Produkt",
   "{{count}} product_other": "{{count}} Produkte",
