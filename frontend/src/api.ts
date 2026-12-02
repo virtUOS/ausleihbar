@@ -105,7 +105,7 @@ import { poolScopeHeaders } from "./poolScope";
 // is ever set at its GHCR build time). Falls back to the documented dev
 // backend port only for `vite`/`vite build` runs outside docker compose,
 // which otherwise sets VITE_API_BASE_URL itself.
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
 
 // Tell the API which language to serve translated catalog content in (issue
 // #6). The backend's ActiveLanguageMiddleware reads Accept-Language and
