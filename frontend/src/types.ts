@@ -926,8 +926,8 @@ export interface PoolCard {
   /** Palette key into `poolAccent()` (#16); blank/unknown renders neutral. */
   accent_color: string;
   is_personal?: boolean;
-  /** A personal pool an admin sees only through the admin role: listed
-   *  apart from their own pools. */
+  /** A pool not open to everyone that an admin sees only through the admin
+   *  role: listed apart from their own pools. */
   admin_only?: boolean;
 }
 

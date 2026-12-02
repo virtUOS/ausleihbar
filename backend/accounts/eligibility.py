@@ -113,10 +113,11 @@ def _own_pool_ids(user, open_ids, active):
 
 
 def admin_only_pool_ids(user):
-    """Personal (LTI) pools an app admin sees only because of the admin role
-    — not open to everyone, not managed, no group of theirs. Shop lists keep
-    them apart from the admin's own pools (they are nobody else's business
-    to browse). Empty for everyone else."""
+    """Active pools an app admin sees only because of the admin role — not
+    open to everyone ("Alle Angemeldeten"), not managed, no group of theirs
+    (personal LTI pools as well as group-restricted pools). Shop lists keep
+    them apart from the pools everyone or the admin personally may use.
+    Empty for everyone else."""
     if not user or not user.is_authenticated:
         return set()
     from . import roles  # roles imports this module
@@ -131,12 +132,7 @@ def admin_only_pool_ids(user):
             is_active=True, access_groups__system_all=True
         ).values_list("id", flat=True)
     )
-    personal = set(
-        ResourcePool.objects.filter(is_active=True, is_personal=True).values_list(
-            "id", flat=True
-        )
-    )
-    return personal - _own_pool_ids(user, open_ids, active)
+    return active - _own_pool_ids(user, open_ids, active)
 
 
 def visible_products(product_qs, user, pool_ids=None):

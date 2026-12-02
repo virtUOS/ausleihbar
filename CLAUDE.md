@@ -300,10 +300,11 @@ Catalog models live in `backend/catalog/models.py`; users in `backend/accounts/m
   **Course groups never open or close a pool** — they only add access
   (`eligibility.eligible_pool_ids`, desksharing ignores them too); personal
   pools (`ResourcePool.is_personal`) don't get "Alle Angemeldeten" by default
-  (an admin may add it, ADR-0021); admins who reach a personal pool only
-  through the admin role get it flagged `admin_only` on `GET /api/pools/`
-  (`eligibility.admin_only_pool_ids`) and see it in a separate "Private
-  Pools" list on the start page, outside the pool switcher; `owner` = display/edit
+  (an admin may add it, ADR-0021); pools an admin reaches only through the
+  admin role (not open to everyone: personal or group-restricted) are
+  flagged `admin_only` on `GET /api/pools/` (`eligibility.admin_only_pool_ids`)
+  and shown in a separate "Nicht öffentliche Pools" list on the start page,
+  outside the pool switcher; `owner` = display/edit
   rights — the owner edits `OWNER_EDITABLE_FIELDS` only (`can_edit_settings`). LMS claims never match
   claim rules (`idp_claims` empty for `lti:` subjects). Launch state/hand-off
   tokens live in the shared `DatabaseCache` (`django_cache`; `lti_purge_cache`

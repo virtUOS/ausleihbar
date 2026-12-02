@@ -38,8 +38,8 @@ export function StartPage() {
   const popular = featured.data?.popular ?? [];
   const newest = featured.data?.newest ?? [];
   const allPools = pools.data ?? [];
-  // Admins see every pool; personal pools they only see through that role
-  // are listed apart, not mixed into "their" pools.
+  // Admins see every pool; pools not open to everyone that they only see
+  // through that role are listed apart, not mixed into "their" pools.
   const poolList = allPools.filter((p) => !p.admin_only);
   const adminOnlyPools = allPools.filter((p) => p.admin_only);
   // Greet by first name (friendlier than the login username); fall back to the
@@ -128,10 +128,10 @@ export function StartPage() {
             id="private-pools-heading"
             className="mb-1 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100"
           >
-            {t("Private pools")}
+            {t("Restricted pools")}
           </h2>
           <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">
-            {t("Pools of lecturers for their courses. You see them only because you are an administrator.")}
+            {t("Not open to everyone, e.g. lecturers' course pools. You see them only because you are an administrator.")}
           </p>
           <PoolTiles pools={adminOnlyPools} />
         </section>

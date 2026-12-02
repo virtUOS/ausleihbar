@@ -2131,8 +2131,8 @@ class PageDetailSerializer(serializers.ModelSerializer):
 class PoolCardSerializer(PoolIsPersonalMixin, serializers.ModelSerializer):
     """Public, read-only pool card for the welcome page (no contact details).
 
-    ``admin_only``: a personal pool the requesting admin sees only through
-    the admin role (``eligibility.admin_only_pool_ids``, passed in the
+    ``admin_only``: a pool (personal or group-restricted) the requesting
+    admin sees only through the admin role (``eligibility.admin_only_pool_ids``, passed in the
     context) — listed apart from their own pools."""
 
     admin_only = serializers.SerializerMethodField()
