@@ -105,6 +105,7 @@ export function PoolPage() {
   // closed days are omitted (issue #17).
   const hours = poolHoursCompact(pool.opening_hours, pool.closed_weekdays);
   const showHours = hours.length > 0;
+  const hasContact = Boolean(pool.address || pool.phone || pool.email);
 
   return (
     <div>
@@ -169,7 +170,9 @@ export function PoolPage() {
         />
       )}
 
-      {/* Pickup info: opening hours + how to find and reach the pool. */}
+      {/* Pickup info: opening hours + how to find and reach the pool; left
+          out entirely when the pool has none of them (no empty box). */}
+      {(showHours || hasContact) && (
       <div className={`mb-6 grid gap-4 rounded-2xl border ${accent.border} bg-slate-50 p-4 dark:bg-slate-800/50 sm:grid-cols-2`}>
         {showHours && (
           <div>
@@ -190,6 +193,7 @@ export function PoolPage() {
           </div>
         )}
 
+        {hasContact && (
         <div className="space-y-3 text-sm">
           {pool.address && (
             <div>
@@ -223,7 +227,9 @@ export function PoolPage() {
             </div>
           )}
         </div>
+        )}
       </div>
+      )}
 
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("Available here")}</h2>
