@@ -17,7 +17,7 @@ from accounts.permissions import IsAdmin
 from accounts.models import AccessGroup
 from catalog.models import Resource, ResourcePool
 
-from . import board_view, displays, door_render, door_session, item_board_view, rights
+from . import displays, door_render, door_session, item_board_view, rights
 from .door_view import build_door_view
 from .models import Display, Room
 from .serializers import DisplaySerializer
@@ -297,8 +297,9 @@ class DisplayDetailView(APIView):
                     "code": "invalid_pools"})
             pools = _board_pools(data["pools"], content) if "pools" in data else None
             items = content == Display.BoardContent.ITEMS
-            groups = (_board_groups(data["groups"])
-                      if "groups" in data and not items else None)
+            # A staff board needs groups: switching to staff must bring them.
+            groups = (_board_groups(data.get("groups"))
+                      if ("groups" in data or changed) and not items else None)
             if changed:
                 display.board_content = content
                 display.last_etag = ""
@@ -349,12 +350,7 @@ class BoardPreviewView(APIView):
         display = _visible(request.user).filter(pk=pk, kind=Display.Kind.BOARD).first()
         if display is None:
             raise NotFound()
-        build = (
-            item_board_view.build_item_board_view
-            if display.board_content == Display.BoardContent.ITEMS
-            else board_view.build_board_view
-        )
-        return Response(build(display, timezone.now()))
+        return Response(item_board_view.build_board_payload(display, timezone.now()))
 
 
 class RoomDoorPreviewView(APIView):

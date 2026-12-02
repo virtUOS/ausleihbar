@@ -77,12 +77,19 @@ class ItemBoardTests(TestCase):
     def test_slots_include_past_today_and_codes(self):
         past = add_item(self, at(8), at(9), checked_in_at=at(8, 1))
         add_item(self, at(10), at(11), released_at=at(10, 40), is_active=False)
-        add_item(self, at(14), at(15))
+        future = add_item(self, at(14), at(15))
         slots = self.payload()["items"][0]["slots"]
         self.assertEqual(
             [(s["code"], s["past"]) for s in slots],
-            [(past.booking.code, True), ("R-00044", False)],
+            [(past.booking.code, True), (future.booking.code, False)],
         )
+
+    def test_expired_ended_slot_is_not_listed(self):
+        # Ended without check-in, not yet released by cron: counts as released.
+        add_item(self, at(8), at(9), checkin_required=True)
+        kept = add_item(self, at(9), at(10), checkin_required=True, checked_in_at=at(9, 1))
+        slots = self.payload()["items"][0]["slots"]
+        self.assertEqual([(s["code"], s["past"]) for s in slots], [(kept.booking.code, True)])
 
     def test_no_person_data(self):
         add_item(self, at(8), at(9))

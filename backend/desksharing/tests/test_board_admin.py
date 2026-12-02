@@ -276,6 +276,26 @@ class BoardAdminTests(TestCase):
         self.assertEqual(list(board.board_pools.all()), [lp])
         self.assertEqual(board.last_etag, "")
 
+    def test_switch_items_to_staff_needs_groups(self):
+        lp = self.lending_pool()
+        board = self.paired_board()
+        board.board_content = Display.BoardContent.ITEMS
+        board.save()
+        board.board_groups.clear()
+        board.board_pools.set([lp])
+        r = self.api.patch(f"{BASE}{board.pk}/", {
+            "content": "staff", "pools": [self.pool.pk]}, format="json")
+        self.assertEqual((r.status_code, r.json()["code"]), (400, "invalid_groups"))
+        board.refresh_from_db()
+        self.assertEqual(board.board_content, "items")
+        r = self.api.patch(f"{BASE}{board.pk}/", {
+            "content": "staff", "pools": [self.pool.pk], "groups": [self.group.pk]},
+            format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        board.refresh_from_db()
+        self.assertEqual(board.board_content, "staff")
+        self.assertEqual(list(board.board_groups.all()), [self.group])
+
     def test_invalid_content(self):
         self.pending()
         r = self.api.post(BASE + "claim/", self.body(content="x"), format="json")

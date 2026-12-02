@@ -7,20 +7,18 @@ pools with its state and today's booking slots.
 A pure data model (JSON-ready dict), public like the item door signs: times
 and booking codes only — the borrower is never selected, let alone shown.
 """
-import math
 from datetime import datetime
-
-from django.db.models import Q
 
 from catalog.models import Product, Resource
 from lending import opening
-from lending.checkin import HOLDING_STATUSES
+from lending.checkin import HOLDING_STATUSES, is_expired
 from lending.models import Booking, BookingItem
 
 from . import item_view
-from .board_view import DEFAULT_HOURS, _iso
+from .board_view import DEFAULT_HOURS, _iso, build_board_view
+from .models import Display
 
-__all__ = ["build_item_board_view"]
+__all__ = ["build_item_board_view", "build_board_payload"]
 
 
 def _hours_span(pools, day) -> list[int]:
@@ -55,7 +53,10 @@ def _slots(resource, now) -> list[dict]:
         .select_related("booking")  # never the borrower
     )
     slots = [(i.period.lower, _slot(i, past=False)) for i in live]
-    slots += [(i.period.lower, _slot(i, past=True)) for i in ended]
+    # A missed check-in counts as released (until the cron frees it): no slot.
+    slots += [
+        (i.period.lower, _slot(i, past=True)) for i in ended if not is_expired(i, now)
+    ]
     return [s for _, s in sorted(slots, key=lambda pair: pair[0])]
 
 
@@ -100,3 +101,10 @@ def build_item_board_view(display, now: datetime) -> dict:
         "hours": _hours_span(pools, today),
         "items": [_unit(r, now) for r in units],
     }
+
+
+def build_board_payload(display, now: datetime) -> dict:
+    """The kiosk model of any paired board, by its content."""
+    if display.board_content == Display.BoardContent.ITEMS:
+        return build_item_board_view(display, now)
+    return build_board_view(display, now)

@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from . import board_view, displays, door_render, door_session, item_board_view
+from . import displays, door_render, door_session, item_board_view
 from .models import Display
 
 UNPAIRED_WAKE = 30
@@ -180,12 +180,7 @@ class BoardView(DeviceView):
             if display is None:
                 return _error(429, "too_many_pending")
         if display.is_paired:
-            build = (
-                item_board_view.build_item_board_view
-                if display.board_content == Display.BoardContent.ITEMS
-                else board_view.build_board_view
-            )
-            payload = build(display, now)
+            payload = item_board_view.build_board_payload(display, now)
         else:
             refused = _ensure_pairing_code(request, display, now)
             if refused is not None:
