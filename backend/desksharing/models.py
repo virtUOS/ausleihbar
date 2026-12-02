@@ -553,7 +553,17 @@ class Reservation(models.Model):
 
 
 class Display(TimeStampedModel):
-    """An e-ink door sign; the server renders frames, the device only shows them."""
+    """A device registered with the server: an e-ink door/item sign (the server
+    renders frames, the device only shows them) or a colour staff board."""
+
+    class Kind(models.TextChoices):
+        DOOR = "door", "Door / item sign"
+        BOARD = "board", "Staff board"
+
+    class BoardTheme(models.TextChoices):
+        LIGHT = "light", "Light"
+        DARK = "dark", "Dark"
+        AUTO = "auto", "Auto"
 
     class Panel(models.TextChoices):
         SMALL = "2.1", '2.1"'
@@ -568,7 +578,18 @@ class Display(TimeStampedModel):
         "catalog.Resource", null=True, blank=True, on_delete=models.SET_NULL,
         related_name="displays",
     )
-    panel = models.CharField(max_length=5, choices=Panel.choices)
+    kind = models.CharField(max_length=5, choices=Kind.choices, default=Kind.DOOR)
+    # Boards have no panel (stored as "").
+    panel = models.CharField(max_length=5, choices=Panel.choices, blank=True)
+    board_pools = models.ManyToManyField(
+        "catalog.ResourcePool", blank=True, related_name="boards"
+    )
+    board_groups = models.ManyToManyField(
+        "accounts.AccessGroup", blank=True, related_name="boards"
+    )
+    board_theme = models.CharField(
+        max_length=5, choices=BoardTheme.choices, default=BoardTheme.AUTO
+    )
     secret_hash = models.CharField(max_length=64, unique=True)
     pairing_code = models.CharField(max_length=8, blank=True, db_index=True)
     pairing_expires_at = models.DateTimeField(null=True)
@@ -582,13 +603,21 @@ class Display(TimeStampedModel):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(room__isnull=True) | Q(resource__isnull=True),
-                name="display_single_target",
+                condition=(
+                    Q(kind="door")
+                    & (Q(room__isnull=True) | Q(resource__isnull=True))
+                ) | (
+                    Q(kind="board")
+                    & Q(room__isnull=True, resource__isnull=True, panel="")
+                ),
+                name="display_kind_target",
             )
         ]
 
     @property
     def is_paired(self) -> bool:
+        if self.kind == self.Kind.BOARD:
+            return self.paired_at is not None
         return self.room_id is not None or self.resource_id is not None
 
     def __str__(self):

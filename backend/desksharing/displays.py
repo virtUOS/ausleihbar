@@ -13,6 +13,7 @@ from datetime import timedelta
 
 from django.core.cache import cache
 from django.db import connection, transaction
+from django.db.models import Q
 
 from catalog.models import Resource
 
@@ -90,10 +91,17 @@ def _lock() -> None:
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_LOCK_KEY])
 
 
-def _pending(now):
-    return Display.objects.filter(
-        room__isnull=True, resource__isnull=True, pairing_expires_at__gt=now
+def unpaired_q() -> Q:
+    """Rows still waiting to be claimed: doors without a target, boards
+    without ``paired_at``."""
+    return (
+        Q(kind=Display.Kind.DOOR, room__isnull=True, resource__isnull=True)
+        | Q(kind=Display.Kind.BOARD, paired_at__isnull=True)
     )
+
+
+def _pending(now):
+    return Display.objects.filter(unpaired_q(), pairing_expires_at__gt=now)
 
 
 def _new_code(now) -> str:
@@ -107,12 +115,9 @@ def _new_code(now) -> str:
 
 def _cleanup(now) -> None:
     cutoff = now - STALE_AFTER
+    Display.objects.filter(unpaired_q(), last_seen_at__lt=cutoff).delete()
     Display.objects.filter(
-        room__isnull=True, resource__isnull=True, last_seen_at__lt=cutoff
-    ).delete()
-    Display.objects.filter(
-        room__isnull=True, resource__isnull=True, last_seen_at__isnull=True,
-        created_at__lt=cutoff,
+        unpaired_q(), last_seen_at__isnull=True, created_at__lt=cutoff
     ).delete()
 
 
@@ -142,9 +147,14 @@ def ensure_code(display: Display, now) -> Display | None:
     return display
 
 
-def ensure_pending(secret: str, panel: str, now) -> Display | None:
-    """Create the unpaired row of an unknown secret (``None`` = cap reached)."""
-    if not valid_secret(secret) or panel not in PANELS:
+def ensure_pending(secret: str, panel: str, now, kind: str = "door") -> Display | None:
+    """Create the unpaired row of an unknown secret (``None`` = cap reached).
+    Boards have no panel (stored as ``""``); it is validated for doors only."""
+    if kind not in Display.Kind.values or not valid_secret(secret):
+        return None
+    if kind == Display.Kind.BOARD:
+        panel = ""
+    elif panel not in PANELS:
         return None
     digest = hash_secret(secret)
     with transaction.atomic():
@@ -156,7 +166,7 @@ def ensure_pending(secret: str, panel: str, now) -> Display | None:
         if _pending(now).count() >= MAX_PENDING:
             return None
         return Display.objects.create(
-            secret_hash=digest, panel=panel, last_seen_at=now,
+            secret_hash=digest, kind=kind, panel=panel, last_seen_at=now,
             pairing_code=_new_code(now), pairing_expires_at=now + CODE_TTL,
         )
 

@@ -2,6 +2,7 @@
 # Copyright 2026 Universität Osnabrück (virtUOS)
 
 """Device API of the door displays (token auth only, no session / CSRF)."""
+import hashlib
 import json
 
 from django.http import HttpResponse, JsonResponse
@@ -9,7 +10,7 @@ from django.utils import timezone
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from . import displays, door_render, door_session
+from . import board_view, displays, door_render, door_session
 from .models import Display
 
 UNPAIRED_WAKE = 30
@@ -64,6 +65,17 @@ def _frame_response(request, display, screen, *, now, wake, timeout):
     return _plain(response)
 
 
+def _ensure_pairing_code(request, display, now):
+    """Give an unpaired display a live code; the refusal response if not."""
+    if not displays.has_live_code(display, now) and not displays.allow_new_pending(
+        request, now
+    ):  # a rotated code takes a pending slot like a new display
+        return _rate_limited(displays.PENDING_IP_WINDOW)
+    if displays.ensure_code(display, now) is None:
+        return _error(429, "too_many_pending")
+    return None
+
+
 def _respond(request, display, now, screen_fn):
     displays.unpair_gone_item(display)
     if display.is_paired:
@@ -72,12 +84,9 @@ def _respond(request, display, now, screen_fn):
             request, display, screen, now=now,
             wake=max(1, int(screen.view.next_wake)), timeout=screen.session_timeout,
         )
-    if not displays.has_live_code(display, now) and not displays.allow_new_pending(
-        request, now
-    ):  # a rotated code takes a pending slot like a new display
-        return _rate_limited(displays.PENDING_IP_WINDOW)
-    if displays.ensure_code(display, now) is None:
-        return _error(429, "too_many_pending")
+    refused = _ensure_pairing_code(request, display, now)
+    if refused is not None:
+        return refused
     return _frame_response(
         request, display, None, now=now, wake=UNPAIRED_WAKE, timeout=0
     )
@@ -100,6 +109,8 @@ class FrameView(DeviceView):
             return _error(400, "invalid_secret")
         now = timezone.now()
         display = displays.find(request)
+        if display is not None and display.kind == Display.Kind.BOARD:
+            return _error(409, "wrong_kind")
         if display is not None and display.is_paired:
             if not displays.allow_frame(display, now):
                 return _rate_limited(displays.FRAME_WINDOW)
@@ -120,7 +131,10 @@ class FrameView(DeviceView):
 
 class EventView(DeviceView):
     def post(self, request):
-        display = displays.authenticate(request)
+        display = displays.find(request)
+        if display is not None and display.kind == Display.Kind.BOARD:
+            return _error(409, "wrong_kind")
+        display = displays.authenticate(request, display)
         if display is None or not display.is_paired:
             return _error(401, "unauthorized")
         now = timezone.now()
@@ -138,3 +152,55 @@ class EventView(DeviceView):
             return door_session.press(display, button, now)
 
         return _respond(request, display, now, run)
+
+
+class BoardView(DeviceView):
+    """Staff board kiosk: JSON model instead of a frame; the page polls it."""
+
+    def get(self, request):
+        secret = displays.bearer_secret(request)
+        if not secret:
+            return _error(401, "unauthorized")
+        if not displays.valid_secret(secret):
+            return _error(400, "invalid_secret")
+        now = timezone.now()
+        display = displays.find(request)
+        if display is not None and display.kind != Display.Kind.BOARD:
+            return _error(409, "wrong_kind")
+        if display is not None and display.is_paired:
+            if not displays.allow_frame(display, now):
+                return _rate_limited(displays.FRAME_WINDOW)
+        elif not displays.allow_pairing_request(request, now):
+            return _rate_limited(displays.PAIRING_WINDOW)
+        display = displays.authenticate(request, display)
+        if display is None:
+            if not displays.allow_new_pending(request, now):
+                return _rate_limited(displays.PENDING_IP_WINDOW)
+            display = displays.ensure_pending(secret, "", now, kind=Display.Kind.BOARD)
+            if display is None:
+                return _error(429, "too_many_pending")
+        if display.is_paired:
+            payload = board_view.build_board_view(display, now)
+        else:
+            refused = _ensure_pairing_code(request, display, now)
+            if refused is not None:
+                return refused
+            payload = {
+                "state": "pairing", "code": display.pairing_code,
+                "expires_at": display.pairing_expires_at.isoformat(),
+            }
+        return _json_response(request, payload)
+
+
+def _json_response(request, payload):
+    """200 with the model or 304; the ETag ignores the clock (``now``)."""
+    stable = {k: v for k, v in payload.items() if k != "now"}
+    etag = hashlib.sha256(
+        json.dumps(stable, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    if _etag_value(request.headers.get("If-None-Match", "")) == etag:
+        response = HttpResponse(status=304)
+    else:
+        response = JsonResponse(payload)
+    response["ETag"] = f'"{etag}"'
+    return _plain(response)

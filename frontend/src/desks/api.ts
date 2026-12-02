@@ -3,6 +3,7 @@
 
 // Client for the desksharing API (`/api/desks/…`). Shares the request helpers
 // (CSRF, error mapping, language header) with the main client.
+import type { BoardData } from "../board/types";
 import { getBlob, getJson, mutate, postFile, uploadGalleryImage } from "../api";
 import type { GalleryOps } from "../components/ProductImagesField";
 import type {
@@ -83,6 +84,13 @@ async function getAll<T>(path: string): Promise<T[]> {
 /** Writable fields of equipment (descriptions: app admins only). */
 export type FeatureInput = Pick<Feature, "name_de" | "name_en"> &
   Partial<Pick<Feature, "description_de" | "description_en">>;
+
+export interface BoardFields {
+  pools: number[];
+  groups: number[];
+  theme: "light" | "dark" | "auto";
+}
+export type BoardClaim = { code: string; name?: string; kind: "board" } & BoardFields;
 
 export const desksApi = {
   // Booking and own reservations
@@ -295,10 +303,20 @@ export const desksApi = {
   /** Items a display can show (on-site, no hand-out); server-side search. */
   displayResources: (search: string) =>
     getJson<DisplayResource[]>(`/api/desks/manage/displays/resources/${qs({ search: search || undefined })}`),
-  claimDisplay: (data: { code: string; room?: number; resource?: number; name?: string }) =>
+  claimDisplay: (data: { code: string; room?: number; resource?: number; name?: string } | BoardClaim) =>
     mutate<DoorDisplay>("/api/desks/manage/displays/claim/", "POST", data),
-  updateDisplay: (id: number, data: { name?: string; room?: number | null; resource?: number | null }) =>
+  updateDisplay: (
+    id: number,
+    data: { name?: string; room?: number | null; resource?: number | null } & Partial<BoardFields>,
+  ) =>
     mutate<DoorDisplay>(`/api/desks/manage/displays/${id}/`, "PATCH", data),
+  /** Departments and groups a staff board can be set to. */
+  boardOptions: () =>
+    getJson<{ pools: { id: number; name: string }[]; groups: { id: number; name: string }[] }>(
+      "/api/desks/manage/displays/board-options/",
+    ),
+  /** The data a paired staff board currently shows. */
+  boardPreview: (id: number) => getJson<BoardData>(`/api/desks/manage/displays/${id}/board/`),
   deleteDisplay: (id: number) => mutate<void>(`/api/desks/manage/displays/${id}/`, "DELETE"),
   /** The frame a paired display currently shows, as a PNG blob (object URL). */
   displayPreviewUrl: (id: number) => getBlob(`/api/desks/manage/displays/${id}/preview.png`),

@@ -21,6 +21,7 @@ router.register("desks/reservations", views.ReservationViewSet, basename="desk-r
 
 urlpatterns = [
     path("displays/frame/", views_display.FrameView.as_view(), name="display-frame"),
+    path("displays/board/", views_display.BoardView.as_view(), name="display-board"),
     path("displays/event/", views_display.EventView.as_view(), name="display-event"),
     path(
         "desks/manage/displays/", views_display_admin.DisplayListView.as_view(),
@@ -32,12 +33,20 @@ urlpatterns = [
         name="desk-display-resources",
     ),
     path(
+        "desks/manage/displays/board-options/", views_display_admin.BoardOptionsView.as_view(),
+        name="desk-display-board-options",
+    ),
+    path(
         "desks/manage/displays/claim/", views_display_admin.DisplayClaimView.as_view(),
         name="desk-display-claim",
     ),
     path(
         "desks/manage/displays/<int:pk>/", views_display_admin.DisplayDetailView.as_view(),
         name="desk-display-detail",
+    ),
+    path(
+        "desks/manage/displays/<int:pk>/board/", views_display_admin.BoardPreviewView.as_view(),
+        name="desk-display-board-preview",
     ),
     path(
         "desks/manage/displays/<int:pk>/preview.png",

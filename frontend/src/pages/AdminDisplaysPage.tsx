@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { SegmentedControl } from "@basicbar/ui";
@@ -12,7 +12,10 @@ import { BottomSheet } from "../components/BottomSheet";
 import { useConfirm } from "../components/ConfirmDialog";
 import { Empty, ErrorBox, Loading } from "../components/Status";
 import { useToast } from "../components/Toast";
+import { AccessGroupPicker } from "../components/AccessGroupPicker";
 import { AdminTabs } from "../components/AdminTabs";
+import BoardScreen from "../board/BoardScreen";
+import type { BoardData } from "../board/types";
 import { desksApi } from "../desks/api";
 import { dangerBtn, inputCls, labelCls, primaryBtn, secondaryBtn, sectionTitleCls } from "../desks/components/formStyles";
 import type { DoorDisplay, DoorPanel, Floor, Room } from "../desks/types";
@@ -136,9 +139,59 @@ function Preview({
   );
 }
 
+const BOARD_W = 1920;
+const BOARD_H = 1080;
+
+/** Live preview of a staff board: the real screen (non-interactive) in a
+ *  1920×1080 box scaled to the card width. It follows the admin page's own
+ *  appearance (the chosen theme only applies on the screen itself). */
+function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number }) {
+  const { t } = useTranslation();
+  const { data, error } = useFetch(() => desksApi.boardPreview(display.id), [display.id, stamp, display.theme]);
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const scale = width / BOARD_W;
+  return (
+    <div className="w-full min-w-full basis-full">
+      <div
+        ref={box}
+        className="overflow-hidden rounded border border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-slate-800"
+        style={{ height: width * (BOARD_H / BOARD_W) || undefined, aspectRatio: "16 / 9" }}
+      >
+        {error ? (
+          <p className="p-3 text-xs text-slate-500 dark:text-slate-300">{t("Preview not available.")}</p>
+        ) : data && width > 0 ? (
+          <div aria-label={t("Preview of {{name}}", { name: display.name })} role="img">
+            <div
+              className="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+              style={{ width: BOARD_W, height: BOARD_H, transform: `scale(${scale})`, transformOrigin: "top left" }}
+              aria-hidden
+            >
+              <BoardScreen data={data as BoardData} now={new Date()} interactive={false} />
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">
+        {t("Preview in this page's appearance; the screen uses the chosen theme.")}
+      </p>
+    </div>
+  );
+}
+
 /** Admin "Verbindungen" > door displays (app admins): pair with the code the
  *  device shows (to a room or a single item), rename / retarget / revoke, see
- *  last contact and battery, and preview any room's sign without hardware. */
+ *  last contact and battery, and preview any room's sign without hardware.
+ *  Large colour screens (`/board`) are paired as "Übersicht" (staff board). */
 export function AdminDisplaysPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -199,7 +252,7 @@ function Displays() {
         <div>
           <h2 className={sectionTitleCls}>{t("Door displays")}</h2>
           <p className="max-w-prose text-sm text-slate-600 dark:text-slate-300">
-            {t("E-ink signs at room doors show the room's current state. A new sign shows a pairing code: enter it here and choose its room or item.")}
+            {t("E-ink signs at room doors show the room's current state. A new sign shows a pairing code: enter it here and choose its room or item. A large colour screen showing the page /board is paired the same way, as “Overview”.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -227,7 +280,10 @@ function Displays() {
           {displays.map((d) => {
             const stale = !d.last_seen_at || now - new Date(d.last_seen_at).getTime() > STALE_MS;
             const where = d.room ? [d.room.building, d.room.floor].filter(Boolean).join(" ") : "";
-            const target = d.resource
+            const isBoard = d.kind === "board";
+            const target = isBoard
+              ? `${t("Board overview")} · ${d.pools.map((p) => p.name).join(", ")}`
+              : d.resource
               ? `${d.resource.product_title} · ${d.resource.inventory_number}`
               : d.room
                 ? where
@@ -236,21 +292,29 @@ function Displays() {
                 : "";
             return (
               <li key={d.id} className="flex flex-wrap items-start gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-                <Preview
-                  load={() => desksApi.displayPreviewUrl(d.id)}
-                  deps={[d.id, d.room?.id, d.resource?.id, stamp]}
-                  alt={t("Preview of {{name}}", { name: d.name })}
-                />
+                {isBoard ? (
+                  <BoardPreview display={d} stamp={stamp} />
+                ) : (
+                  <Preview
+                    load={() => desksApi.displayPreviewUrl(d.id)}
+                    deps={[d.id, d.room?.id, d.resource?.id, stamp]}
+                    alt={t("Preview of {{name}}", { name: d.name })}
+                  />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-slate-900 dark:text-slate-100">{d.name}</p>
                   <p className="text-sm text-slate-600 dark:text-slate-300">
                     {target}
                   </p>
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm text-slate-700 dark:text-slate-200">
-                    <dt className="text-slate-500 dark:text-slate-300">{t("Pool")}</dt>
-                    <dd>{d.pool_name ?? "—"}</dd>
-                    <dt className="text-slate-500 dark:text-slate-300">{t("Panel")}</dt>
-                    <dd>{d.panel}″</dd>
+                    {!isBoard && (
+                      <>
+                        <dt className="text-slate-500 dark:text-slate-300">{t("Pool")}</dt>
+                        <dd>{d.pool_name ?? "—"}</dd>
+                        <dt className="text-slate-500 dark:text-slate-300">{t("Panel")}</dt>
+                        <dd>{d.panel}″</dd>
+                      </>
+                    )}
                     <dt className="text-slate-500 dark:text-slate-300">{t("Last contact")}</dt>
                     <dd className="flex flex-wrap items-center gap-2">
                       {d.last_seen_at ? relativeTime(d.last_seen_at, now) : t("never")}
@@ -260,10 +324,14 @@ function Displays() {
                         </span>
                       )}
                     </dd>
-                    <dt className="text-slate-500 dark:text-slate-300">{t("Battery")}</dt>
-                    <dd>{d.battery_mv == null ? "—" : `${(d.battery_mv / 1000).toFixed(1)} V`}</dd>
-                    <dt className="text-slate-500 dark:text-slate-300">{t("Firmware")}</dt>
-                    <dd>{d.firmware || "—"}</dd>
+                    {!isBoard && (
+                      <>
+                        <dt className="text-slate-500 dark:text-slate-300">{t("Battery")}</dt>
+                        <dd>{d.battery_mv == null ? "—" : `${(d.battery_mv / 1000).toFixed(1)} V`}</dd>
+                        <dt className="text-slate-500 dark:text-slate-300">{t("Firmware")}</dt>
+                        <dd>{d.firmware || "—"}</dd>
+                      </>
+                    )}
                   </dl>
                 </div>
                 <div className="flex gap-2">
@@ -294,7 +362,7 @@ function Displays() {
           }}
         />
       </BottomSheet>
-      <BottomSheet open={!!editing} title={t("Edit door display")} onClose={() => setEditing(null)}>
+      <BottomSheet open={!!editing} title={editing?.kind === "board" ? t("Edit board") : t("Edit door display")} onClose={() => setEditing(null)}>
         {editing && (
           <EditForm
             key={editing.id}
@@ -312,7 +380,8 @@ function Displays() {
   );
 }
 
-type TargetKind = "room" | "resource";
+type TargetKind = "room" | "resource" | "board";
+type BoardTheme = "light" | "dark" | "auto";
 
 interface Target {
   kind: TargetKind;
@@ -320,6 +389,10 @@ interface Target {
   resource: number | null;
   /** Label of the chosen item; kept here so it survives a room/item toggle. */
   resourceLabel: string | null;
+  /** Staff board ("Übersicht"): departments, groups whose members are listed, colour scheme. */
+  pools: number[];
+  groups: number[];
+  theme: BoardTheme;
 }
 
 /** Searchable list of items usable on site without hand-out (server search). */
@@ -395,21 +468,82 @@ function ItemPicker({
   );
 }
 
-/** Target switch (room | item) with the matching picker. */
+const toggleId = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]);
+
+/** Fields of a staff board: departments (checkboxes), groups whose members appear, theme. */
+function BoardFields({ idPrefix, target, onChange }: { idPrefix: string; target: Target; onChange: (t: Target) => void }) {
+  const { t } = useTranslation();
+  const { data, error } = useFetch(() => desksApi.boardOptions(), []);
+  if (error) return <ErrorBox message={error} />;
+  if (!data) return <Loading />;
+  return (
+    <>
+      <fieldset>
+        <legend className={labelCls}>{t("Departments")}</legend>
+        {data.pools.length === 0 ? (
+          <p className="text-sm text-slate-600 dark:text-slate-300">{t("No desk departments available.")}</p>
+        ) : (
+          <div className="flex flex-col">
+            {data.pools.map((p) => (
+              <label key={p.id} className="flex min-h-[44px] items-center gap-3 text-sm text-slate-800 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={target.pools.includes(p.id)}
+                  onChange={() => onChange({ ...target, pools: toggleId(target.pools, p.id) })}
+                />
+                {p.name}
+              </label>
+            ))}
+          </div>
+        )}
+      </fieldset>
+      <AccessGroupPicker
+        legend={t("Groups")}
+        hint={t("Only members of these groups appear by name; guests and other people do not.")}
+        groups={data.groups}
+        selected={target.groups}
+        onToggle={(id) => onChange({ ...target, groups: toggleId(target.groups, id) })}
+        emptyText={t("No group selected")}
+      />
+      <div>
+        <span className={labelCls} id={`${idPrefix}-theme`}>{t("Colour scheme")}</span>
+        <SegmentedControl
+          size="md"
+          ariaLabel={t("Colour scheme")}
+          value={target.theme}
+          onChange={(v) => onChange({ ...target, theme: v as BoardTheme })}
+          options={[
+            { value: "light" as BoardTheme, label: t("Light") },
+            { value: "dark" as BoardTheme, label: t("Dark") },
+            { value: "auto" as BoardTheme, label: t("Automatic") },
+          ]}
+          className="w-full sm:w-max"
+        />
+      </div>
+    </>
+  );
+}
+
+/** Target switch (room | item | overview) with the matching picker. */
 function TargetFields({
   idPrefix,
   target,
   onChange,
   choices,
+  allowBoard = false,
 }: {
   idPrefix: string;
   target: Target;
   onChange: (t: Target) => void;
   choices: RoomChoice[];
+  /** Offer "Übersicht" (pairing only: a sign's kind never changes). */
+  allowBoard?: boolean;
 }) {
   const { t } = useTranslation();
   return (
     <>
+      {(allowBoard || target.kind !== "board") && (
       <div>
         <span className={labelCls} id={`${idPrefix}-kind`}>{t("Target")}</span>
         <SegmentedControl
@@ -420,11 +554,15 @@ function TargetFields({
           options={[
             { value: "room" as TargetKind, label: t("Room") },
             { value: "resource" as TargetKind, label: t("Item") },
+            ...(allowBoard ? [{ value: "board" as TargetKind, label: t("Board overview") }] : []),
           ]}
           className="w-full sm:w-max"
         />
       </div>
-      {target.kind === "room" ? (
+      )}
+      {target.kind === "board" ? (
+        <BoardFields idPrefix={idPrefix} target={target} onChange={onChange} />
+      ) : target.kind === "room" ? (
         <div>
           <label htmlFor={`${idPrefix}-room`} className={labelCls}>{t("Room")}</label>
           <RoomSelect id={`${idPrefix}-room`} value={target.room} choices={choices} onChange={(room) => onChange({ ...target, room })} />
@@ -444,7 +582,8 @@ function TargetFields({
   );
 }
 
-const targetReady = (tg: Target) => (tg.kind === "room" ? tg.room !== null : tg.resource !== null);
+const targetReady = (tg: Target) =>
+  tg.kind === "board" ? tg.pools.length > 0 && tg.groups.length > 0 : tg.kind === "room" ? tg.room !== null : tg.resource !== null;
 
 function PairForm({ choices, onClose, onDone }: { choices: RoomChoice[]; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation();
@@ -455,6 +594,9 @@ function PairForm({ choices, onClose, onDone }: { choices: RoomChoice[]; onClose
     room: null,
     resource: null,
     resourceLabel: null,
+    pools: [],
+    groups: [],
+    theme: "auto",
   });
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -466,11 +608,16 @@ function PairForm({ choices, onClose, onDone }: { choices: RoomChoice[]; onClose
     if (!valid) return;
     setBusy(true);
     try {
-      await desksApi.claimDisplay({
-        code: normalized,
-        ...(target.kind === "room" ? { room: target.room! } : { resource: target.resource! }),
-        name: name.trim() || undefined,
-      });
+      const nm = name.trim() || undefined;
+      await desksApi.claimDisplay(
+        target.kind === "board"
+          ? { code: normalized, name: nm, kind: "board", pools: target.pools, groups: target.groups, theme: target.theme }
+          : {
+              code: normalized,
+              ...(target.kind === "room" ? { room: target.room! } : { resource: target.resource! }),
+              name: nm,
+            },
+      );
       toast.success(t("Door display paired."));
       onDone();
     } catch (e) {
@@ -507,7 +654,7 @@ function PairForm({ choices, onClose, onDone }: { choices: RoomChoice[]; onClose
             {t("The 8-character code shown on the display (XXXX-XXXX).")}
           </p>
         </div>
-        <TargetFields idPrefix="display" target={target} onChange={setTarget} choices={choices} />
+        <TargetFields idPrefix="display" target={target} onChange={setTarget} choices={choices} allowBoard />
         <div>
           <label htmlFor="display-name" className={labelCls}>{t("Name (optional)")}</label>
           <input id="display-name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
@@ -526,7 +673,10 @@ function EditForm({ display, choices, onClose, onDone }: { display: DoorDisplay;
   const toast = useToast();
   const [name, setName] = useState(display.name);
   const [target, setTarget] = useState<Target>({
-    kind: display.target_kind,
+    kind: display.kind === "board" ? "board" : display.target_kind,
+    pools: display.pools.map((p) => p.id),
+    groups: display.groups.map((g) => g.id),
+    theme: display.theme,
     room: display.room?.id ?? null,
     resource: display.resource?.id ?? null,
     resourceLabel: display.resource
@@ -545,9 +695,15 @@ function EditForm({ display, choices, onClose, onDone }: { display: DoorDisplay;
     if (!valid) return;
     setBusy(true);
     try {
-      const changes: { name?: string; room?: number | null; resource?: number | null } = {};
+      const changes: Parameters<typeof desksApi.updateDisplay>[1] = {};
       if (name.trim() && name.trim() !== display.name) changes.name = name.trim();
-      if (target.kind === "room" && (display.target_kind !== "room" || target.room !== display.room?.id)) {
+      if (target.kind === "board") {
+        // Only departments still offered (a switched-off one is rejected).
+        const offered = (await desksApi.boardOptions()).pools.map((p) => p.id);
+        changes.pools = target.pools.filter((id) => offered.includes(id));
+        changes.groups = target.groups;
+        changes.theme = target.theme;
+      } else if (target.kind === "room" && (display.target_kind !== "room" || target.room !== display.room?.id)) {
         changes.room = target.room;
         changes.resource = null;
       } else if (target.kind === "resource" && (display.target_kind !== "resource" || target.resource !== display.resource?.id)) {
@@ -555,7 +711,7 @@ function EditForm({ display, choices, onClose, onDone }: { display: DoorDisplay;
         changes.room = null;
       }
       if (Object.keys(changes).length) await desksApi.updateDisplay(display.id, changes);
-      toast.success(t("Door display saved."));
+      toast.success(display.kind === "board" ? t("Board saved.") : t("Door display saved."));
       onDone();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("The request failed."));

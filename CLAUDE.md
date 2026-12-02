@@ -434,6 +434,13 @@ Catalog models live in `backend/catalog/models.py`; users in `backend/accounts/m
   Management **only for app admins** (pairing, rename, revoke; API
   `/api/desks/manage/displays/` + `resources/` search); department admins keep
   the room preview.
+  **Staff board (ADR-0024, `docs/door-displays.md` §4c):** `Display.kind`
+  `door` | `board`; a kiosk browser opens `/board` (`frontend/src/board/`),
+  keeps a self-made secret in localStorage and polls
+  `GET /api/displays/board/` (JSON from `desksharing.board_view`, ETag/304;
+  config `board_pools`/`board_groups`/`board_theme`, claimed by app admins
+  like door signs). Name visibility via `privacy.board_member_ids` /
+  `board_slot_text`; shows bookings, never presence.
 
 ## Documentation
 - **Full product concept:** `docs/concept.md` — read it when working on

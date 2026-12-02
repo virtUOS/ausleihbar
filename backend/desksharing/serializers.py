@@ -839,17 +839,35 @@ class DisplaySerializer(serializers.ModelSerializer):
     pool_name = serializers.SerializerMethodField()
     # Unnamed signs show "Display <id>" instead of an empty name.
     name = serializers.SerializerMethodField()
+    pools = serializers.SerializerMethodField()
+    groups = serializers.SerializerMethodField()
+    theme = serializers.CharField(source="board_theme", read_only=True)
 
     class Meta:
         model = Display
         fields = [
-            "id", "name", "panel", "room", "resource", "target_kind", "pool_name", "last_seen_at",
+            "id", "kind", "theme", "pools", "groups", "name", "panel", "room", "resource", "target_kind", "pool_name", "last_seen_at",
             "battery_mv", "firmware", "paired_at",
         ]
         read_only_fields = fields
 
     def get_name(self, display) -> str:
         return str(display)
+
+    def get_pools(self, display) -> list[dict]:
+        if display.kind != Display.Kind.BOARD:
+            return []
+        # Only enabled departments: a switched-off one is neither shown nor
+        # accepted back on save.
+        return [{"id": p.pk, "name": p.name} for p in sorted(
+            display.board_pools.filter(desk_settings__enabled=True),
+            key=lambda p: (p.name, p.pk))]
+
+    def get_groups(self, display) -> list[dict]:
+        if display.kind != Display.Kind.BOARD:
+            return []
+        return [{"id": g.pk, "name": g.name} for g in sorted(
+            display.board_groups.all(), key=lambda g: (g.name, g.pk))]
 
     def get_pool_name(self, display) -> str | None:
         """The department of a room sign, the pool of an item sign."""
