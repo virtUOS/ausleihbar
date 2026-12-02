@@ -161,7 +161,7 @@ function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number 
   }, []);
   const scale = width / BOARD_W;
   return (
-    <div className="w-full">
+    <div className="w-full min-w-full basis-full">
       <div
         ref={box}
         className="overflow-hidden rounded border border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-slate-800"
