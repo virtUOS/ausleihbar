@@ -142,6 +142,10 @@ export function Header() {
   const location = useLocation();
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useOutsideClose(accountOpen, () => setAccountOpen(false));
+  // The person's name, not the internal account key: LTI accounts have
+  // generated usernames like "lti-1-3" that mean nothing to anyone.
+  const displayName =
+    [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || user?.username || "";
   const mobileSearchRef = useRef<HTMLInputElement>(null);
   // The "available from" date filters a product LISTING by availability, so the
   // bar belongs on the catalog listing pages only — not the cart, "my bookings",
@@ -300,7 +304,7 @@ export function Header() {
                   className="flex items-center rounded-full p-1 transition-colors duration-150 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-400 text-sm font-bold text-slate-900 sm:h-8 sm:w-8">
-                    {(user.username?.[0] ?? "?").toUpperCase()}
+                    {(displayName[0] ?? "?").toUpperCase()}
                   </span>
                 </button>
                 {accountOpen && (
@@ -311,7 +315,7 @@ export function Header() {
                     <p className="truncate px-3 py-2 text-xs text-slate-400 dark:text-slate-300">
                       {t("Signed in as")}{" "}
                       <span className="font-medium text-slate-600 dark:text-slate-300">
-                        {user.username}
+                        {displayName}
                       </span>
                     </p>
                     <Link
