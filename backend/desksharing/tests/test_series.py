@@ -428,6 +428,14 @@ class SeriesApiTests(TestCase):
         data.update(kw)
         return data
 
+    def test_create_with_later_start(self):
+        resp = self.client.post(f"{API}/series/", self.payload(valid_from="2027-03-16"), format="json")
+        self.assertEqual(resp.status_code, 201, resp.content)
+        self.assertEqual(resp.data["series"]["valid_from"], "2027-03-16")
+        days = sorted(str(r["day"]) for r in resp.data["created"])
+        self.assertEqual(len(days), 7)  # Tuesdays 2027-03-16 .. 2027-04-27
+        self.assertGreaterEqual(days[0], "2027-03-16")
+
     def test_create_mine_resolve_delete(self):
         booking.book(
             actor=self.other, holder=self.other, places=[self.d1], day=TUESDAYS[1],
