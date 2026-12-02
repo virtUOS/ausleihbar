@@ -531,6 +531,18 @@ const toggleId = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((
 function BoardFields({ idPrefix, target, onChange }: { idPrefix: string; target: Target; onChange: (t: Target) => void }) {
   const { t } = useTranslation();
   const { data, error } = useFetch(() => desksApi.boardOptions(), []);
+  // Drop selected pools that are not offered (e.g. switched off), so they
+  // neither count for validity nor linger until submit.
+  useEffect(() => {
+    if (!data) return;
+    const lending = new Set(data.lending_pools.map((p) => p.id));
+    const staff = new Set(data.pools.map((p) => p.id));
+    const itemPools = target.itemPools.filter((id) => lending.has(id));
+    const pools = target.pools.filter((id) => staff.has(id));
+    if (itemPools.length !== target.itemPools.length || pools.length !== target.pools.length) {
+      onChange({ ...target, itemPools, pools });
+    }
+  }, [data, target, onChange]);
   if (error) return <ErrorBox message={error} />;
   if (!data) return <Loading />;
   const items = target.content === "items";

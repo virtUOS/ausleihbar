@@ -213,7 +213,7 @@ class NotificationPreferenceAdmin(admin.ModelAdmin):
 @admin.register(Display)
 class DisplayAdmin(admin.ModelAdmin):
     list_display = ("__str__", "kind", "board_content", "room", "resource", "panel", "last_seen_at", "battery_mv")
-    list_filter = ("kind",)
+    list_filter = ("kind", "board_content")
     filter_horizontal = ("board_pools", "board_groups")
     readonly_fields = ("secret_hash", "pairing_code", "last_etag", "ui_state")
     raw_id_fields = ("resource",)

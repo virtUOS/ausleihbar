@@ -52,6 +52,9 @@ def _slots(resource, now) -> list[dict]:
         )
         .select_related("booking")  # never the borrower
     )
+    ended = list(ended)
+    for item in ended:
+        item.resource = resource  # deadline() reads the product, no extra query
     slots = [(i.period.lower, _slot(i, past=False)) for i in live]
     # A missed check-in counts as released (until the cron frees it): no slot.
     slots += [
