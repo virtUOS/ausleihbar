@@ -2465,11 +2465,11 @@
   "Board overview": "Übersicht",
   "Departments": "Abteilungen",
   "No desk departments available.": "Keine Arbeitsplatz-Pools vorhanden.",
-  "Extra groups": "Weitere Gruppen",
-  "Besides the members of the departments, the members of these groups are listed.": "Neben den Mitgliedern der Abteilungen werden die Mitglieder dieser Gruppen angezeigt.",
-  "No extra groups": "Keine weiteren Gruppen",
   "Colour scheme": "Farbschema",
   "Board saved.": "Übersicht gespeichert.",
   "Edit board": "Übersicht bearbeiten",
-  "Preview in this page's appearance; the screen uses the chosen theme.": "Vorschau in der Darstellung dieser Seite; der Bildschirm nutzt die gewählte Darstellung."
+  "Preview in this page's appearance; the screen uses the chosen theme.": "Vorschau in der Darstellung dieser Seite; der Bildschirm nutzt die gewählte Darstellung.",
+  "Only members of these groups appear by name; guests and other people do not.": "Nur Mitglieder dieser Gruppen erscheinen mit Namen; Gäste und andere Personen nicht.",
+  "No group selected": "Keine Gruppe gewählt",
+  "Groups": "Gruppen"
 }

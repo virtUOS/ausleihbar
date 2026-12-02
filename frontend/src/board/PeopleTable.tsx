@@ -2,7 +2,7 @@
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
 import { useTranslation } from "react-i18next";
-import { formatTime } from "./format";
+import { dayStart, formatTime } from "./format";
 import type { BoardRow } from "./paging";
 
 /** Fixed row heights (px) — the paging arithmetic relies on them. */
@@ -14,11 +14,15 @@ export const LETTER_ROW_PX = 34;
 export default function PeopleTable({
   rows,
   highlight,
+  date,
 }: {
   rows: BoardRow[];
   highlight: string | null;
+  /** Board day (YYYY-MM-DD): a status lasting past it shows no end time. */
+  date: string;
 }) {
   const { t, i18n } = useTranslation();
+  const dayEnd = dayStart(date).getTime() + 24 * 3600 * 1000;
   const time = (iso: string) => formatTime(new Date(iso), i18n.language);
   return (
     <table className="w-full table-fixed border-collapse text-left">
@@ -71,7 +75,7 @@ export default function PeopleTable({
               </td>
               <td className="truncate px-3 text-lg text-brand-700 dark:text-brand-400">
                 {row.person.status}
-                {row.person.status && row.person.status_until && (
+                {row.person.status && row.person.status_until && new Date(row.person.status_until).getTime() < dayEnd && (
                   <> · {t("until {{time}}", { time: time(row.person.status_until) })}</>
                 )}
               </td>

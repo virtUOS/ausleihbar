@@ -103,7 +103,7 @@ export default function BoardScreen({
                 {t("Nobody is signed up today.")}
               </p>
             ) : (
-              <PeopleTable rows={pages[shown] ?? []} highlight={highlight} />
+              <PeopleTable rows={pages[shown] ?? []} highlight={highlight} date={data.date} />
             )}
           </div>
         </div>

@@ -161,7 +161,7 @@ function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number 
   }, []);
   const scale = width / BOARD_W;
   return (
-    <div className="w-full sm:w-96">
+    <div className="w-full">
       <div
         ref={box}
         className="overflow-hidden rounded border border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-slate-800"
@@ -499,12 +499,12 @@ function BoardFields({ idPrefix, target, onChange }: { idPrefix: string; target:
         )}
       </fieldset>
       <AccessGroupPicker
-        legend={t("Extra groups")}
-        hint={t("Besides the members of the departments, the members of these groups are listed.")}
+        legend={t("Groups")}
+        hint={t("Only members of these groups appear by name; guests and other people do not.")}
         groups={data.groups}
         selected={target.groups}
         onToggle={(id) => onChange({ ...target, groups: toggleId(target.groups, id) })}
-        emptyText={t("No extra groups")}
+        emptyText={t("No group selected")}
       />
       <div>
         <span className={labelCls} id={`${idPrefix}-theme`}>{t("Colour scheme")}</span>
@@ -583,7 +583,7 @@ function TargetFields({
 }
 
 const targetReady = (tg: Target) =>
-  tg.kind === "board" ? tg.pools.length > 0 : tg.kind === "room" ? tg.room !== null : tg.resource !== null;
+  tg.kind === "board" ? tg.pools.length > 0 && tg.groups.length > 0 : tg.kind === "room" ? tg.room !== null : tg.resource !== null;
 
 function PairForm({ choices, onClose, onDone }: { choices: RoomChoice[]; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation();
