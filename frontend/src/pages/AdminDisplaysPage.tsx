@@ -164,8 +164,12 @@ function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number 
     <div className="w-full min-w-full basis-full">
       <div
         ref={box}
-        className="overflow-hidden rounded border border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-slate-800"
-        style={{ height: width * (BOARD_H / BOARD_W) || undefined, aspectRatio: "16 / 9" }}
+        className="w-full overflow-hidden rounded border border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-slate-800"
+        // Width is fixed by the card; the height follows from the ratio only.
+        // A height derived from the measured width made aspect-ratio derive
+        // the width from that height, shrinking the box by its border on
+        // every measure until it vanished.
+        style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
       >
         {error ? (
           <p className="p-3 text-xs text-slate-500 dark:text-slate-300">{t("Preview not available.")}</p>
