@@ -17,7 +17,7 @@ from accounts.permissions import IsAdmin
 from accounts.models import AccessGroup
 from catalog.models import Resource, ResourcePool
 
-from . import board_view, displays, door_render, door_session, rights
+from . import board_view, displays, door_render, door_session, item_board_view, rights
 from .door_view import build_door_view
 from .models import Display, Room
 from .serializers import DisplaySerializer
@@ -349,7 +349,12 @@ class BoardPreviewView(APIView):
         display = _visible(request.user).filter(pk=pk, kind=Display.Kind.BOARD).first()
         if display is None:
             raise NotFound()
-        return Response(board_view.build_board_view(display, timezone.now()))
+        build = (
+            item_board_view.build_item_board_view
+            if display.board_content == Display.BoardContent.ITEMS
+            else board_view.build_board_view
+        )
+        return Response(build(display, timezone.now()))
 
 
 class RoomDoorPreviewView(APIView):
