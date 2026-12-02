@@ -139,6 +139,9 @@ function Preview({
   );
 }
 
+/** Round 44 px icon-only variant of the form buttons (label via aria-label/title). */
+const iconOnly = "w-11 !px-0";
+
 const BOARD_W = 1920;
 const BOARD_H = 1080;
 
@@ -343,21 +346,32 @@ function Displays() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    className={secondaryBtn}
+                    className={`${secondaryBtn} ${iconOnly}`}
                     aria-expanded={previewOpen}
                     aria-controls={`display-preview-${d.id}`}
+                    aria-label={previewOpen ? t("Hide preview") : t("Show preview")}
+                    title={previewOpen ? t("Hide preview") : t("Show preview")}
                     onClick={() => togglePreview(d.id)}
                   >
                     {previewOpen ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
-                    {previewOpen ? t("Hide preview") : t("Show preview")}
                   </button>
-                  <button type="button" className={secondaryBtn} onClick={() => setEditing(d)}>
+                  <button
+                    type="button"
+                    className={`${secondaryBtn} ${iconOnly}`}
+                    aria-label={t("Edit")}
+                    title={t("Edit")}
+                    onClick={() => setEditing(d)}
+                  >
                     <Pencil className="h-4 w-4" aria-hidden />
-                    {t("Edit")}
                   </button>
-                  <button type="button" className={dangerBtn} onClick={() => void revoke(d)}>
+                  <button
+                    type="button"
+                    className={`${dangerBtn} ${iconOnly}`}
+                    aria-label={t("Remove")}
+                    title={t("Remove")}
+                    onClick={() => void revoke(d)}
+                  >
                     <Trash2 className="h-4 w-4" aria-hidden />
-                    {t("Remove")}
                   </button>
                 </div>
                 {previewOpen && (
