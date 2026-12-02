@@ -48,6 +48,18 @@ class SeriesTests(TestCase):
             sorted(hours.local_day_hours(r.period)[0] for r in result.created), TUESDAYS
         )
 
+    def test_later_start_books_from_the_start(self):
+        result = self.create(valid_from=TUESDAYS[2])
+        self.assertEqual(result.series.valid_from, TUESDAYS[2])
+        self.assertEqual(
+            sorted(hours.local_day_hours(r.period)[0] for r in result.created), TUESDAYS[2:]
+        )
+
+    def test_past_start_is_raised_to_today(self):
+        result = self.create(valid_from=NOW.date() - timedelta(days=14))
+        self.assertEqual(result.series.valid_from, NOW.date())
+        self.assertEqual(len(result.created), 8)
+
     def test_series_may_run_longer_than_three_months(self):
         result = self.create(valid_from=date(2027, 3, 2), valid_until=date(2027, 6, 29))
         self.assertEqual(result.conflicts, [])
@@ -81,6 +93,8 @@ class SeriesTests(TestCase):
         for kw in (
             dict(weekdays=[]), dict(weekdays=[7]),
             dict(valid_from=TUESDAYS[3], valid_until=TUESDAYS[0]),
+            # A start in the past is raised to today: then it ends before it starts.
+            dict(valid_from=NOW.date() - timedelta(days=14), valid_until=NOW.date() - timedelta(days=1)),
         ):
             with self.assertRaises(ValueError):
                 self.create(**kw)
@@ -413,6 +427,14 @@ class SeriesApiTests(TestCase):
         )
         data.update(kw)
         return data
+
+    def test_create_with_later_start(self):
+        resp = self.client.post(f"{API}/series/", self.payload(valid_from="2027-03-16"), format="json")
+        self.assertEqual(resp.status_code, 201, resp.content)
+        self.assertEqual(resp.data["series"]["valid_from"], "2027-03-16")
+        days = sorted(str(r["day"]) for r in resp.data["created"])
+        self.assertEqual(len(days), 7)  # Tuesdays 2027-03-16 .. 2027-04-27
+        self.assertGreaterEqual(days[0], "2027-03-16")
 
     def test_create_mine_resolve_delete(self):
         booking.book(

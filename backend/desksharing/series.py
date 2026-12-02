@@ -127,6 +127,9 @@ def create_series(
     weekdays = sorted(set(weekdays))
     if not weekdays or any(not isinstance(d, int) or not 0 <= d <= 6 for d in weekdays):
         raise ValueError("Weekdays must be numbers from 0 (Monday) to 6.")
+    # A series never starts in the past (a start sent just before midnight
+    # simply begins today).
+    valid_from = max(valid_from, _today())
     if valid_until < valid_from:
         raise ValueError("The series ends before it starts.")
     if not hours.FIRST_HOUR <= start_hour < end_hour <= hours.LAST_HOUR:
