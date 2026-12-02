@@ -2,17 +2,8 @@
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
 import { useTranslation } from "react-i18next";
-import { hourMinute, minutesSinceDayStart } from "./time";
+import { spanLabel, timelineScale } from "./timeline";
 import type { BoardRoom } from "./types";
-
-/** "10–12", or "10:30–12" when a bound is not on the full hour. */
-function spanLabel(start: Date, end: Date): string {
-  const label = (d: Date) => {
-    const { hour, minute } = hourMinute(d);
-    return minute === 0 ? String(hour) : `${hour}:${String(minute).padStart(2, "0")}`;
-  };
-  return `${label(start)}–${label(end)}`;
-}
 
 /** Today's meeting rooms as tall bars over the ``hours`` span with a now-line. */
 export default function RoomTimeline({
@@ -27,17 +18,7 @@ export default function RoomTimeline({
   now: Date;
 }) {
   const { t } = useTranslation();
-  const [first, last] = hours[1] > hours[0] ? hours : [8, 18];
-  // Minutes since Berlin midnight of the board day.
-  const origin = first * 60;
-  const span = (last - first) * 60;
-  const minutes = (d: Date) => minutesSinceDayStart(d, date);
-  const pct = (min: number) => Math.min(100, Math.max(0, ((min - origin) / span) * 100));
-  const nowMin = minutes(now);
-  const nowPct = nowMin > origin && nowMin < origin + span ? pct(nowMin) : null;
-  const step = last - first > 10 ? 2 : 1;
-  const ticks: number[] = [];
-  for (let h = first; h <= last; h += 1) ticks.push(h);
+  const { ticks, labelled, tickPct, pct, nowPct } = timelineScale(hours, date, now);
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-3 border-l border-slate-200 bg-white px-6 py-4 dark:border-slate-800 dark:bg-slate-900">
@@ -51,17 +32,11 @@ export default function RoomTimeline({
           <div className="grid grid-cols-[10rem_1fr] gap-4">
             <span />
             <div className="relative h-5 text-sm tabular-nums text-slate-500 dark:text-slate-400">
-              {ticks
-                .filter((h) => (h - first) % step === 0)
-                .map((h) => (
-                  <span
-                    key={h}
-                    className="absolute -translate-x-1/2"
-                    style={{ left: `${((h - first) / (last - first)) * 100}%` }}
-                  >
-                    {h}
-                  </span>
-                ))}
+              {labelled.map((h) => (
+                <span key={h} className="absolute -translate-x-1/2" style={{ left: `${tickPct(h)}%` }}>
+                  {h}
+                </span>
+              ))}
             </div>
           </div>
           <ul className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
@@ -81,14 +56,14 @@ export default function RoomTimeline({
                       key={h}
                       aria-hidden
                       className="absolute inset-y-0 w-px bg-slate-200 dark:bg-slate-700"
-                      style={{ left: `${((h - first) / (last - first)) * 100}%` }}
+                      style={{ left: `${tickPct(h)}%` }}
                     />
                   ))}
                   {room.slots.map((slot) => {
                     const start = new Date(slot.start);
                     const end = new Date(slot.end);
-                    const left = pct(minutes(start));
-                    const width = pct(minutes(end)) - left;
+                    const left = pct(start);
+                    const width = pct(end) - left;
                     if (width <= 0) return null;
                     const past = end.getTime() <= now.getTime();
                     return (

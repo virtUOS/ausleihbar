@@ -2478,5 +2478,20 @@
   "Preview in this page's appearance; the screen uses the chosen theme.": "Vorschau in der Darstellung dieser Seite; der Bildschirm nutzt die gewählte Darstellung.",
   "Only members of these groups appear by name; guests and other people do not.": "Nur Mitglieder dieser Gruppen erscheinen mit Namen; Gäste und andere Personen nicht.",
   "No group selected": "Keine Gruppe gewählt",
-  "Groups": "Gruppen"
+  "Groups": "Gruppen",
+  "What is free?": "Was ist frei?",
+  "There are no self-service items here.": "Hier gibt es keine Gegenstände zur Selbstnutzung.",
+  "Reserved": "Reserviert",
+  "Late {{minutes}} min": "Verspätet {{minutes}} Min.",
+  "Item in use": "In Benutzung",
+  "Closed · opens {{time}}": "Geschlossen · öffnet {{time}}",
+  "Out of service": "Außer Betrieb",
+  "Content": "Inhalt",
+  "Staff": "Mitarbeitende",
+  "Items overview": "Gegenstände-Übersicht",
+  "Lending pools": "Verleih-Pools",
+  "No lending pools available.": "Keine Verleih-Pools vorhanden.",
+  "Invalid content.": "Ungültiger Inhalt.",
+  "Pick active lending pools only.": "Bitte nur aktive Verleih-Pools wählen.",
+  "Give the pools together with a new content.": "Bitte mit dem neuen Inhalt auch die Pools angeben."
 }

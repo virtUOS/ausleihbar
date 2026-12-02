@@ -67,3 +67,16 @@ export function hourMinute(date: Date): { hour: number; minute: number } {
   const w = wall(date);
   return { hour: w.hour, minute: w.minute };
 }
+
+/** Whether ``date`` falls on the Berlin day "YYYY-MM-DD" ``day``. */
+export function isOnDay(date: Date, day: string): boolean {
+  const minutes = minutesSinceDayStart(date, day);
+  return minutes >= 0 && minutes < 1440;
+}
+
+/** "HH:MM" on ``day``, else short weekday + "HH:MM" (e.g. "Mi. 08:00"). */
+export function formatTimeOrWeekday(date: Date, day: string, language: string): string {
+  if (isOnDay(date, day)) return formatTime(date, language);
+  const weekday = date.toLocaleDateString(language, { weekday: "short", timeZone: BOARD_TZ });
+  return `${weekday} ${formatTime(date, language)}`;
+}

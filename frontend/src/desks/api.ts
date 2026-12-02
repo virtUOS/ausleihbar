@@ -3,7 +3,7 @@
 
 // Client for the desksharing API (`/api/desks/…`). Shares the request helpers
 // (CSRF, error mapping, language header) with the main client.
-import type { BoardData } from "../board/types";
+import type { BoardData, ItemBoardData } from "../board/types";
 import { getBlob, getJson, mutate, postFile, uploadGalleryImage } from "../api";
 import type { GalleryOps } from "../components/ProductImagesField";
 import type {
@@ -86,6 +86,8 @@ export type FeatureInput = Pick<Feature, "name_de" | "name_en"> &
   Partial<Pick<Feature, "description_de" | "description_en">>;
 
 export interface BoardFields {
+  /** What the board lists: staff (desk departments + groups) or self-service items (lending pools, no groups). */
+  content: "staff" | "items";
   pools: number[];
   groups: number[];
   theme: "light" | "dark" | "auto";
@@ -310,13 +312,17 @@ export const desksApi = {
     data: { name?: string; room?: number | null; resource?: number | null } & Partial<BoardFields>,
   ) =>
     mutate<DoorDisplay>(`/api/desks/manage/displays/${id}/`, "PATCH", data),
-  /** Departments and groups a staff board can be set to. */
+  /** Departments and groups a staff board can be set to; active lending pools for an item board. */
   boardOptions: () =>
-    getJson<{ pools: { id: number; name: string }[]; groups: { id: number; name: string }[] }>(
+    getJson<{
+      pools: { id: number; name: string }[];
+      groups: { id: number; name: string }[];
+      lending_pools: { id: number; name: string }[];
+    }>(
       "/api/desks/manage/displays/board-options/",
     ),
-  /** The data a paired staff board currently shows. */
-  boardPreview: (id: number) => getJson<BoardData>(`/api/desks/manage/displays/${id}/board/`),
+  /** The data a paired board currently shows (staff or items). */
+  boardPreview: (id: number) => getJson<BoardData | ItemBoardData>(`/api/desks/manage/displays/${id}/board/`),
   deleteDisplay: (id: number) => mutate<void>(`/api/desks/manage/displays/${id}/`, "DELETE"),
   /** The frame a paired display currently shows, as a PNG blob (object URL). */
   displayPreviewUrl: (id: number) => getBlob(`/api/desks/manage/displays/${id}/preview.png`),

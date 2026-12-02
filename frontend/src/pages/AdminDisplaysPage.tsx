@@ -15,7 +15,7 @@ import { useToast } from "../components/Toast";
 import { AccessGroupPicker } from "../components/AccessGroupPicker";
 import { AdminTabs } from "../components/AdminTabs";
 import BoardScreen from "../board/BoardScreen";
-import type { BoardData } from "../board/types";
+import ItemBoardScreen from "../board/ItemBoardScreen";
 import { desksApi } from "../desks/api";
 import { dangerBtn, inputCls, labelCls, primaryBtn, secondaryBtn, sectionTitleCls } from "../desks/components/formStyles";
 import type { DoorDisplay, DoorPanel, Floor, Room } from "../desks/types";
@@ -145,12 +145,15 @@ const iconOnly = "w-11 !px-0";
 const BOARD_W = 1920;
 const BOARD_H = 1080;
 
-/** Live preview of a staff board: the real screen (non-interactive) in a
+/** Live preview of a board (staff or items): the real screen (non-interactive) in a
  *  1920×1080 box scaled to the card width. It follows the admin page's own
  *  appearance (the chosen theme only applies on the screen itself). */
 function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number }) {
   const { t } = useTranslation();
-  const { data, error } = useFetch(() => desksApi.boardPreview(display.id), [display.id, stamp, display.theme]);
+  const { data, error } = useFetch(
+    () => desksApi.boardPreview(display.id),
+    [display.id, stamp, display.theme, display.content],
+  );
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -183,7 +186,11 @@ function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number 
               style={{ width: BOARD_W, height: BOARD_H, transform: `scale(${scale})`, transformOrigin: "top left" }}
               aria-hidden
             >
-              <BoardScreen data={data as BoardData} now={new Date()} interactive={false} />
+              {data.content === "items" ? (
+                <ItemBoardScreen data={data} now={new Date()} interactive={false} />
+              ) : (
+                <BoardScreen data={data} now={new Date()} interactive={false} />
+              )}
             </div>
           </div>
         ) : null}
@@ -198,7 +205,7 @@ function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number 
 /** Admin "Verbindungen" > door displays (app admins): pair with the code the
  *  device shows (to a room or a single item), rename / retarget / revoke, see
  *  last contact and battery, and preview any room's sign without hardware.
- *  Large colour screens (`/board`) are paired as "Übersicht" (staff board). */
+ *  Large colour screens (`/board`) are paired as "Übersicht" (staff or item board). */
 export function AdminDisplaysPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -300,7 +307,7 @@ function Displays() {
             const isBoard = d.kind === "board";
             const previewOpen = openPreviews.has(d.id);
             const target = isBoard
-              ? `${t("Board overview")} · ${d.pools.map((p) => p.name).join(", ")}`
+              ? `${d.content === "items" ? t("Items overview") : t("Board overview")} · ${d.pools.map((p) => p.name).join(", ")}`
               : d.resource
               ? `${d.resource.product_title} · ${d.resource.inventory_number}`
               : d.room
@@ -425,6 +432,7 @@ function Displays() {
 
 type TargetKind = "room" | "resource" | "board";
 type BoardTheme = "light" | "dark" | "auto";
+type BoardContent = "staff" | "items";
 
 interface Target {
   kind: TargetKind;
@@ -432,10 +440,14 @@ interface Target {
   resource: number | null;
   /** Label of the chosen item; kept here so it survives a room/item toggle. */
   resourceLabel: string | null;
-  /** Staff board ("Übersicht"): departments, groups whose members are listed, colour scheme. */
+  /** Board ("Übersicht"): what it lists, colour scheme. */
+  content: BoardContent;
+  theme: BoardTheme;
+  /** Staff board: departments and the groups whose members are listed. */
   pools: number[];
   groups: number[];
-  theme: BoardTheme;
+  /** Item board: lending pools (kept apart from the departments so a content toggle loses nothing). */
+  itemPools: number[];
 }
 
 /** Searchable list of items usable on site without hand-out (server search). */
@@ -513,42 +525,62 @@ function ItemPicker({
 
 const toggleId = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]);
 
-/** Fields of a staff board: departments (checkboxes), groups whose members appear, theme. */
+/** Fields of a board: content (staff | items); for staff departments
+ *  (checkboxes) and the groups whose members appear, for items lending
+ *  pools; theme. */
 function BoardFields({ idPrefix, target, onChange }: { idPrefix: string; target: Target; onChange: (t: Target) => void }) {
   const { t } = useTranslation();
   const { data, error } = useFetch(() => desksApi.boardOptions(), []);
   if (error) return <ErrorBox message={error} />;
   if (!data) return <Loading />;
+  const items = target.content === "items";
+  const pools = items ? data.lending_pools : data.pools;
+  const selected = items ? target.itemPools : target.pools;
+  const toggle = (id: number) =>
+    onChange(items ? { ...target, itemPools: toggleId(target.itemPools, id) } : { ...target, pools: toggleId(target.pools, id) });
   return (
     <>
+      <div>
+        <span className={labelCls} id={`${idPrefix}-content`}>{t("Content")}</span>
+        <SegmentedControl
+          size="md"
+          ariaLabel={t("Content")}
+          value={target.content}
+          onChange={(v) => onChange({ ...target, content: v as BoardContent })}
+          options={[
+            { value: "staff" as BoardContent, label: t("Staff") },
+            { value: "items" as BoardContent, label: t("Items") },
+          ]}
+          className="w-full sm:w-max"
+        />
+      </div>
       <fieldset>
-        <legend className={labelCls}>{t("Departments")}</legend>
-        {data.pools.length === 0 ? (
-          <p className="text-sm text-slate-600 dark:text-slate-300">{t("No desk departments available.")}</p>
+        <legend className={labelCls}>{items ? t("Lending pools") : t("Departments")}</legend>
+        {pools.length === 0 ? (
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {items ? t("No lending pools available.") : t("No desk departments available.")}
+          </p>
         ) : (
           <div className="flex flex-col">
-            {data.pools.map((p) => (
+            {pools.map((p) => (
               <label key={p.id} className="flex min-h-[44px] items-center gap-3 text-sm text-slate-800 dark:text-slate-200">
-                <input
-                  type="checkbox"
-                  className="h-5 w-5"
-                  checked={target.pools.includes(p.id)}
-                  onChange={() => onChange({ ...target, pools: toggleId(target.pools, p.id) })}
-                />
+                <input type="checkbox" className="h-5 w-5" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} />
                 {p.name}
               </label>
             ))}
           </div>
         )}
       </fieldset>
-      <AccessGroupPicker
-        legend={t("Groups")}
-        hint={t("Only members of these groups appear by name; guests and other people do not.")}
-        groups={data.groups}
-        selected={target.groups}
-        onToggle={(id) => onChange({ ...target, groups: toggleId(target.groups, id) })}
-        emptyText={t("No group selected")}
-      />
+      {!items && (
+        <AccessGroupPicker
+          legend={t("Groups")}
+          hint={t("Only members of these groups appear by name; guests and other people do not.")}
+          groups={data.groups}
+          selected={target.groups}
+          onToggle={(id) => onChange({ ...target, groups: toggleId(target.groups, id) })}
+          emptyText={t("No group selected")}
+        />
+      )}
       <div>
         <span className={labelCls} id={`${idPrefix}-theme`}>{t("Colour scheme")}</span>
         <SegmentedControl
@@ -626,7 +658,13 @@ function TargetFields({
 }
 
 const targetReady = (tg: Target) =>
-  tg.kind === "board" ? tg.pools.length > 0 && tg.groups.length > 0 : tg.kind === "room" ? tg.room !== null : tg.resource !== null;
+  tg.kind === "board"
+    ? tg.content === "items"
+      ? tg.itemPools.length > 0
+      : tg.pools.length > 0 && tg.groups.length > 0
+    : tg.kind === "room"
+      ? tg.room !== null
+      : tg.resource !== null;
 
 function PairForm({ choices, onClose, onDone }: { choices: RoomChoice[]; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation();
@@ -637,8 +675,10 @@ function PairForm({ choices, onClose, onDone }: { choices: RoomChoice[]; onClose
     room: null,
     resource: null,
     resourceLabel: null,
+    content: "staff",
     pools: [],
     groups: [],
+    itemPools: [],
     theme: "auto",
   });
   const [name, setName] = useState("");
@@ -654,7 +694,16 @@ function PairForm({ choices, onClose, onDone }: { choices: RoomChoice[]; onClose
       const nm = name.trim() || undefined;
       await desksApi.claimDisplay(
         target.kind === "board"
-          ? { code: normalized, name: nm, kind: "board", pools: target.pools, groups: target.groups, theme: target.theme }
+          ? {
+              code: normalized,
+              name: nm,
+              kind: "board",
+              content: target.content,
+              theme: target.theme,
+              ...(target.content === "items"
+                ? { pools: target.itemPools, groups: [] }
+                : { pools: target.pools, groups: target.groups }),
+            }
           : {
               code: normalized,
               ...(target.kind === "room" ? { room: target.room! } : { resource: target.resource! }),
@@ -717,8 +766,10 @@ function EditForm({ display, choices, onClose, onDone }: { display: DoorDisplay;
   const [name, setName] = useState(display.name);
   const [target, setTarget] = useState<Target>({
     kind: display.kind === "board" ? "board" : display.target_kind,
-    pools: display.pools.map((p) => p.id),
+    content: display.content,
+    pools: display.content === "staff" ? display.pools.map((p) => p.id) : [],
     groups: display.groups.map((g) => g.id),
+    itemPools: display.content === "items" ? display.pools.map((p) => p.id) : [],
     theme: display.theme,
     room: display.room?.id ?? null,
     resource: display.resource?.id ?? null,
@@ -741,10 +792,14 @@ function EditForm({ display, choices, onClose, onDone }: { display: DoorDisplay;
       const changes: Parameters<typeof desksApi.updateDisplay>[1] = {};
       if (name.trim() && name.trim() !== display.name) changes.name = name.trim();
       if (target.kind === "board") {
-        // Only departments still offered (a switched-off one is rejected).
-        const offered = (await desksApi.boardOptions()).pools.map((p) => p.id);
-        changes.pools = target.pools.filter((id) => offered.includes(id));
-        changes.groups = target.groups;
+        // Only pools still offered (a switched-off one is rejected). The
+        // pools always go along with the content (required when it changes).
+        const options = await desksApi.boardOptions();
+        const items = target.content === "items";
+        const offered = (items ? options.lending_pools : options.pools).map((p) => p.id);
+        changes.content = target.content;
+        changes.pools = (items ? target.itemPools : target.pools).filter((id) => offered.includes(id));
+        changes.groups = items ? [] : target.groups;
         changes.theme = target.theme;
       } else if (target.kind === "room" && (display.target_kind !== "room" || target.room !== display.room?.id)) {
         changes.room = target.room;

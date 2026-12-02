@@ -711,9 +711,12 @@ export interface DoorDisplay {
   target_kind: "room" | "resource";
   /** "board" = large colour staff board (`room`/`resource` null; branch on this, not `target_kind`). */
   kind: "door" | "board";
+  /** What a board lists: "staff" or "items" (self-service units of lending pools). */
+  content: "staff" | "items";
   /** Board colour scheme: light, dark, or auto (follows the device; doors: "light"). */
   theme: "light" | "dark" | "auto";
-  /** Enabled departments of a board, and the groups whose members it lists (both empty for doors). */
+  /** A board's pools (desk departments for staff, lending pools for items) and the groups whose
+   *  members a staff board lists (both empty for doors; groups empty for item boards). */
   pools: { id: number; name: string }[];
   groups: { id: number; name: string }[];
   /** Department of a room sign / pool of an item sign. */
