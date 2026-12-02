@@ -2320,7 +2320,7 @@
   "Remove door display": "Türschild entfernen",
   "Remove door display? The device shows a pairing code again afterwards.": "Türschild entfernen? Das Gerät zeigt danach wieder einen Kopplungscode.",
   "Door display removed.": "Türschild entfernt.",
-  "E-ink signs at room doors show the room's current state. A new sign shows a pairing code: enter it here and choose its room or item.": "E-Ink-Schilder zeigen den aktuellen Stand eines Raums oder Gegenstands. Ein neues Schild zeigt einen Kopplungscode: Gib ihn hier ein und wähle den Raum oder Gegenstand.",
+  "E-ink signs at room doors show the room's current state. A new sign shows a pairing code: enter it here and choose its room or item. A large colour screen showing the page /board is paired the same way, as “Overview”.": "E-Ink-Schilder zeigen den aktuellen Stand eines Raums oder Gegenstands. Ein neues Schild zeigt einen Kopplungscode: Gib ihn hier ein und wähle den Raum oder Gegenstand. Ein großer Farbbildschirm mit der Seite /board wird genauso gekoppelt, als „Übersicht“.",
   "Connections": "Verbindungen",
   "An item is required.": "Ein Gegenstand ist erforderlich.",
   "Unknown item.": "Unbekannter Gegenstand.",
@@ -2461,5 +2461,14 @@
   "Pick existing groups other than 'all signed-in users'.": "Bitte nur vorhandene Gruppen außer „Alle Angemeldeten“ wählen.",
   "Invalid theme.": "Ungültiges Farbschema.",
   "Give a list of pool ids.": "Bitte eine Liste von Pool-IDs angeben.",
-  "Give a list of group ids.": "Bitte eine Liste von Gruppen-IDs angeben."
+  "Give a list of group ids.": "Bitte eine Liste von Gruppen-IDs angeben.",
+  "Board overview": "Übersicht",
+  "Departments": "Abteilungen",
+  "No desk departments available.": "Keine Arbeitsplatz-Pools vorhanden.",
+  "Extra groups": "Weitere Gruppen",
+  "Besides the members of the departments, the members of these groups are listed.": "Neben den Mitgliedern der Abteilungen werden die Mitglieder dieser Gruppen angezeigt.",
+  "No extra groups": "Keine weiteren Gruppen",
+  "Colour scheme": "Farbschema",
+  "Board saved.": "Übersicht gespeichert.",
+  "Edit board": "Übersicht bearbeiten"
 }

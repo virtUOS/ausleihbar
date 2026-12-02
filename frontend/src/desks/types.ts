@@ -709,6 +709,13 @@ export interface DoorDisplay {
   room: { id: number; name: string; floor: string; building: string } | null;
   resource: { id: number; inventory_number: string; product_title: string; pool: number } | null;
   target_kind: "room" | "resource";
+  /** "board" = large colour staff board (`room`/`resource` null; branch on this, not `target_kind`). */
+  kind: "door" | "board";
+  /** Board colour scheme (doors: "light"). */
+  theme: "light" | "dark" | "auto";
+  /** Departments / extra access groups of a board (empty for doors). */
+  pools: { id: number; name: string }[];
+  groups: { id: number; name: string }[];
   /** Department of a room sign / pool of an item sign. */
   pool_name: string | null;
   last_seen_at: string | null;
