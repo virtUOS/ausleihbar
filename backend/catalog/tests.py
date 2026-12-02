@@ -3369,6 +3369,38 @@ class ShopPoolsApiTests(APITestCase):
         names = {p["name"] for p in self.client.get("/api/pools/").json()}
         self.assertEqual(names, {"Open", "Locked"})
 
+    def test_personal_pools_listed_apart_for_admins_only(self):
+        """A lecturer's personal pool: hidden from anonymous visitors and
+        strangers; admins get it flagged ``admin_only``; its owner/lender
+        and course members see it as one of their own pools."""
+        from accounts.testing import make_lender
+
+        personal = ResourcePool.objects.create(
+            name="Lehrstuhl", pool_id="CHAIR", is_personal=True
+        )
+        owner = User.objects.create_user(username="owner")
+        make_lender(owner, personal)
+        admin = User.objects.create_user(username="admin", is_staff=True)
+        stranger = User.objects.create_user(username="stranger")
+
+        def cards(user=None):
+            self.client.logout()
+            if user is not None:
+                self.client.force_login(user)
+            return {p["name"]: p for p in self.client.get("/api/pools/").json()}
+
+        self.assertNotIn("Lehrstuhl", cards())
+        self.assertNotIn("Lehrstuhl", cards(stranger))
+        admin_cards = cards(admin)
+        self.assertTrue(admin_cards["Lehrstuhl"]["admin_only"])
+        self.assertFalse(admin_cards["Open"]["admin_only"])
+        # Locked (not personal): an ordinary admin-visible pool.
+        self.assertFalse(admin_cards["Locked"]["admin_only"])
+        self.assertFalse(cards(owner)["Lehrstuhl"]["admin_only"])
+        # An admin who is also its lender sees it as their own.
+        make_lender(admin, personal)
+        self.assertFalse(cards(User.objects.get(pk=admin.pk))["Lehrstuhl"]["admin_only"])
+
     def test_products_filtered_by_pool(self):
         res = self.client.get("/api/products/", {"pool": self.open_pool.id})
         titles = [p["title"] for p in res.json()["results"]]

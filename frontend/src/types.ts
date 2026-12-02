@@ -923,6 +923,10 @@ export interface PoolCard {
   image: string | null;
   /** Palette key into `poolAccent()` (#16); blank/unknown renders neutral. */
   accent_color: string;
+  is_personal?: boolean;
+  /** A personal pool an admin sees only through the admin role: listed
+   *  apart from their own pools. */
+  admin_only?: boolean;
 }
 
 export interface WelcomeData {

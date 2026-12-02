@@ -2129,14 +2129,23 @@ class PageDetailSerializer(serializers.ModelSerializer):
 
 
 class PoolCardSerializer(PoolIsPersonalMixin, serializers.ModelSerializer):
-    """Public, read-only pool card for the welcome page (no contact details)."""
+    """Public, read-only pool card for the welcome page (no contact details).
+
+    ``admin_only``: a personal pool the requesting admin sees only through
+    the admin role (``eligibility.admin_only_pool_ids``, passed in the
+    context) — listed apart from their own pools."""
+
+    admin_only = serializers.SerializerMethodField()
 
     class Meta:
         model = ResourcePool
         fields = [
             "id", "name", "description", "room", "image", "position",
-            "accent_color", "is_personal",
+            "accent_color", "is_personal", "admin_only",
         ]
+
+    def get_admin_only(self, obj) -> bool:
+        return obj.pk in self.context.get("admin_only_pool_ids", ())
 
 
 class PoolDetailSerializer(PoolIsPersonalMixin, serializers.ModelSerializer):

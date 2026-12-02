@@ -90,6 +90,13 @@ def eligible_pool_ids(user):
 
     if roles.is_app_admin(user):
         return active
+    return _own_pool_ids(user, open_ids, active)
+
+
+def _own_pool_ids(user, open_ids, active):
+    """Pools a signed-in user reaches by their own standing — open pools,
+    managed pools, group membership — leaving the admin role aside."""
+    from . import roles  # roles imports this module
 
     eligible = set(open_ids)
     # Lenders always reach the pools they manage.
@@ -103,6 +110,33 @@ def eligible_pool_ids(user):
             ).values_list("id", flat=True)
         )
     return eligible
+
+
+def admin_only_pool_ids(user):
+    """Personal (LTI) pools an app admin sees only because of the admin role
+    — not open to everyone, not managed, no group of theirs. Shop lists keep
+    them apart from the admin's own pools (they are nobody else's business
+    to browse). Empty for everyone else."""
+    if not user or not user.is_authenticated:
+        return set()
+    from . import roles  # roles imports this module
+
+    if not roles.is_app_admin(user):
+        return set()
+    active = set(
+        ResourcePool.objects.filter(is_active=True).values_list("id", flat=True)
+    )
+    open_ids = set(
+        ResourcePool.objects.filter(
+            is_active=True, access_groups__system_all=True
+        ).values_list("id", flat=True)
+    )
+    personal = set(
+        ResourcePool.objects.filter(is_active=True, is_personal=True).values_list(
+            "id", flat=True
+        )
+    )
+    return personal - _own_pool_ids(user, open_ids, active)
 
 
 def visible_products(product_qs, user, pool_ids=None):

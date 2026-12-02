@@ -83,6 +83,8 @@
   "Previous pool: {{name}}": "Vorheriger Pool: {{name}}",
   "Next pool: {{name}}": "Nächster Pool: {{name}}",
   "No products in this pool.": "Keine Produkte in diesem Pool.",
+  "Private pools": "Private Pools",
+  "Pools of lecturers for their courses. You see them only because you are an administrator.": "Pools von Lehrenden für ihre Kurse. Du siehst sie nur, weil du Admin bist.",
   "Nothing here yet.": "Hier ist noch nichts.",
   "{{count}} product": "{{count}} Produkt",
   "{{count}} product_other": "{{count}} Produkte",

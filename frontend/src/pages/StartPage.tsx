@@ -37,7 +37,11 @@ export function StartPage() {
     sort === "alpha" ? sortAlpha(sectionList, (s) => s.title) : sectionList;
   const popular = featured.data?.popular ?? [];
   const newest = featured.data?.newest ?? [];
-  const poolList = pools.data ?? [];
+  const allPools = pools.data ?? [];
+  // Admins see every pool; personal pools they only see through that role
+  // are listed apart, not mixed into "their" pools.
+  const poolList = allPools.filter((p) => !p.admin_only);
+  const adminOnlyPools = allPools.filter((p) => p.admin_only);
   // Greet by first name (friendlier than the login username); fall back to the
   // full name, then the username if no real name is on file.
   const greetingName =
@@ -49,7 +53,7 @@ export function StartPage() {
     sectionList.length === 0 &&
     popular.length === 0 &&
     newest.length === 0 &&
-    poolList.length === 0
+    allPools.length === 0
   ) {
     return <Empty label={t("Nothing here yet.")} />;
   }
@@ -114,24 +118,45 @@ export function StartPage() {
           >
             {t("📍 Your pools")}
           </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {poolList.map((pool) => (
-              <Tile
-                key={pool.id}
-                to={`/pools/${pool.id}`}
-                imageUrl={pool.image}
-                imageAspect="aspect-video"
-                fallback="📍"
-                fallbackBg="bg-brand-50 dark:bg-brand-900/30"
-                title={pool.name}
-                subtitle={pool.room || undefined}
-                accentColor={pool.accent_color}
-              />
-            ))}
-          </div>
+          <PoolTiles pools={poolList} />
         </section>
       )}
 
+      {adminOnlyPools.length > 0 && (
+        <section aria-labelledby="private-pools-heading">
+          <h2
+            id="private-pools-heading"
+            className="mb-1 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100"
+          >
+            {t("Private pools")}
+          </h2>
+          <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">
+            {t("Pools of lecturers for their courses. You see them only because you are an administrator.")}
+          </p>
+          <PoolTiles pools={adminOnlyPools} />
+        </section>
+      )}
+
+    </div>
+  );
+}
+
+function PoolTiles({ pools }: { pools: PoolCard[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {pools.map((pool) => (
+        <Tile
+          key={pool.id}
+          to={`/pools/${pool.id}`}
+          imageUrl={pool.image}
+          imageAspect="aspect-video"
+          fallback="📍"
+          fallbackBg="bg-brand-50 dark:bg-brand-900/30"
+          title={pool.name}
+          subtitle={pool.room || undefined}
+          accentColor={pool.accent_color}
+        />
+      ))}
     </div>
   );
 }
