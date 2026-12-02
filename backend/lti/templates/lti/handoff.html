@@ -9,6 +9,7 @@
 {% endif %}
 <form method="post">
   {% csrf_token %}
+  <input type="hidden" name="confirm" value="1">
   <button type="submit" class="button primary">{% blocktranslate %}Continue as {{ name }}{% endblocktranslate %}</button>
 </form>
 {% endblock %}

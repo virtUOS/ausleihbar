@@ -9,9 +9,13 @@
 <ul class="choices">
   {% for label, url in entries %}
   <li>
-    <a class="button primary" href="{{ url }}" target="_blank" rel="noopener">
-      {% if entries|length == 1 %}{% translate "Open in Ausleihbar" %}{% else %}{{ label }}{% endif %}
-    </a>
+    {# POST into a new tab: logs in there directly (same-origin check in #}
+    {# ``lti_continue``); no CSRF token, the frame may lack its cookie. #}
+    <form method="post" action="{{ url }}" target="_blank" rel="noopener">
+      <button type="submit" class="button primary">
+        {% if entries|length == 1 %}{% translate "Open in Ausleihbar" %}{% else %}{{ label }}{% endif %}
+      </button>
+    </form>
   </li>
   {% endfor %}
 </ul>

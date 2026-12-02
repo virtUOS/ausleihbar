@@ -4,9 +4,10 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, GraduationCap, Mail, MapPin, Phone } from "lucide-react";
 import { RichText } from "@basicbar/ui";
 import { api } from "../api";
+import { useAuth } from "../auth";
 import { useFetch } from "../useFetch";
 import { useStartDate } from "../startDate";
 import { poolHoursCompact } from "../pools";
@@ -23,6 +24,7 @@ import type { PoolCard, PoolDetail, PoolProductGroup, ProductBrief } from "../ty
  *  bookable stock — reached from the start page, the cart and bookings. */
 export function PoolPage() {
   const { t } = useTranslation();
+  const ltiCourse = useAuth().user?.lti_course ?? null;
   const { id } = useParams();
   const { startDate } = useStartDate();
   const [sort, setSort] = useState<SortMode>("manual");
@@ -109,6 +111,7 @@ export function PoolPage() {
   // closed days are omitted (issue #17).
   const hours = poolHoursCompact(pool.opening_hours, pool.closed_weekdays);
   const showHours = hours.length > 0;
+  const hasContact = Boolean(pool.address || pool.phone || pool.email);
 
   return (
     <div>
@@ -166,6 +169,18 @@ export function PoolPage() {
         </nav>
       )}
 
+      {ltiCourse && ltiCourse.pool_ids.includes(pool.id) && (
+        // Instructors opened from a linked course land here directly; the
+        // course page (link more pools, switch links on) stays one click away.
+        <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+          <GraduationCap aria-hidden className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" />
+          <span>{t("Opened from the course {{title}}", { title: ltiCourse.title })}</span>
+          <a href={ltiCourse.url} className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-300">
+            {t("Edit course link")}
+          </a>
+        </p>
+      )}
+
       {pool.description && (
         <RichText
           html={pool.description}
@@ -173,7 +188,9 @@ export function PoolPage() {
         />
       )}
 
-      {/* Pickup info: opening hours + how to find and reach the pool. */}
+      {/* Pickup info: opening hours + how to find and reach the pool; left
+          out entirely when the pool has none of them (no empty box). */}
+      {(showHours || hasContact) && (
       <div className={`mb-6 grid gap-4 rounded-2xl border ${accent.border} bg-slate-50 p-4 dark:bg-slate-800/50 sm:grid-cols-2`}>
         {showHours && (
           <div>
@@ -194,6 +211,7 @@ export function PoolPage() {
           </div>
         )}
 
+        {hasContact && (
         <div className="space-y-3 text-sm">
           {pool.address && (
             <div>
@@ -227,7 +245,9 @@ export function PoolPage() {
             </div>
           )}
         </div>
+        )}
       </div>
+      )}
 
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("Available here")}</h2>

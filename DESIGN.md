@@ -24,7 +24,7 @@ make those utilities render transparent. Keep the placeholder on any new token.
   - `brand-400` — primary CTA fill (with `slate-900` text, ≈8.6:1) and the cart
     badge; hover `brand-500`.
   - `brand-100/200` — selection fills (e.g. calendar days).
-  - `brand-50` — illustrative emoji wells (pools, sets, empty states).
+  - `brand-50` — illustrative wells (pool/set emoji, empty-state icons).
   - `brand-600` — focus rings, selected-state icons.
   - `brand-700/800` — accent text on white (≥4.5:1), wordmark "BAR".
 - **Semantics unchanged**: green = available/success, red = unavailable/danger,
@@ -79,7 +79,9 @@ accent text `brand-700` / `dark:text-brand-400`, no other decoration).
   numbers stay green/red; closed days greyed.
 - **Menus/popovers**: `rounded-xl border slate-200 shadow-lg/5`, `animate-fade-up`,
   2.5-padding rows, check mark in `brand-600` for the active option.
-- **Empty states**: emoji in a `brand-50` rounded square + one friendly line.
+- **Empty states**: a lucide line icon (`brand-600`) in a `brand-50` rounded
+  square + one friendly line; default `Inbox`, pass a fitting icon where one
+  exists. No emoji.
 - **Loading**: small spin ring (`border-t-brand-500`), centered.
 
 ## Motion

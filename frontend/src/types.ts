@@ -56,6 +56,8 @@ export interface WhoAmI {
   active_strikes?: number;
   /** LTI course pools: live pools this user owns (personal pools). */
   owned_pool_ids?: number[];
+  /** LTI: course an instructor launched from; its "Kurs verknüpfen" page. */
+  lti_course?: { title: string; url: string; pool_ids: number[] } | null;
 }
 
 /** A strike on the signed-in borrower's own account (`/api/strikes/mine/`). */
