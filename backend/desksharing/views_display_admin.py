@@ -99,16 +99,16 @@ def _wrong_kind(detail="This display is of a different kind."):
     return Response({"detail": detail, "code": "wrong_kind"}, status=400)
 
 
-def _id_list(value, key) -> list[int]:
+def _id_list(value, detail, code) -> list[int]:
     if not isinstance(value, list) or not value or not all(
         isinstance(i, int) and not isinstance(i, bool) for i in value
     ):
-        raise ValidationError({"detail": f"Give a list of {key} ids.", "code": f"invalid_{key}"})
+        raise ValidationError({"detail": detail, "code": code})
     return list(dict.fromkeys(value))
 
 
 def _board_pools(value):
-    ids = _id_list(value, "pools")
+    ids = _id_list(value, "Give a list of pool ids.", "invalid_pools")
     pools = list(ResourcePool.objects.filter(pk__in=ids, desk_settings__enabled=True))
     if len(pools) != len(ids):
         raise ValidationError({
@@ -117,7 +117,7 @@ def _board_pools(value):
 
 
 def _board_groups(value):
-    ids = _id_list(value, "groups")
+    ids = _id_list(value, "Give a list of group ids.", "invalid_groups")
     groups = list(AccessGroup.objects.filter(pk__in=ids, system_all=False))
     if len(groups) != len(ids):
         raise ValidationError({

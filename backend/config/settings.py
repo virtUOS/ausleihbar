@@ -399,7 +399,8 @@ CORS_ALLOWED_ORIGINS = _env_list(
 # The SPA calls the API with the session cookie (same-site localhost).
 CORS_ALLOW_CREDENTIALS = True
 # X-Pool-Scope: "all" widens an admin's default lending-area pool scope.
-CORS_ALLOW_HEADERS = (*default_headers, "x-pool-scope")
+CORS_ALLOW_HEADERS = (*default_headers, "x-pool-scope", "if-none-match")
+CORS_EXPOSE_HEADERS = ["ETag", "Retry-After"]
 # Cross-origin POSTs from the SPA carry the CSRF token; trust its origin.
 CSRF_TRUSTED_ORIGINS = _env_list(
     "CSRF_TRUSTED_ORIGINS", "http://localhost:5173,http://localhost:8000"

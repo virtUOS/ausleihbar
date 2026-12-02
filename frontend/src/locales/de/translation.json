@@ -2459,5 +2459,7 @@
   "This display is of a different kind.": "Diese Anzeige ist von einer anderen Art.",
   "Pick desk departments only.": "Bitte nur Arbeitsplatz-Pools wählen.",
   "Pick existing groups other than 'all signed-in users'.": "Bitte nur vorhandene Gruppen außer „Alle Angemeldeten“ wählen.",
-  "Invalid theme.": "Ungültiges Farbschema."
+  "Invalid theme.": "Ungültiges Farbschema.",
+  "Give a list of pool ids.": "Bitte eine Liste von Pool-IDs angeben.",
+  "Give a list of group ids.": "Bitte eine Liste von Gruppen-IDs angeben."
 }
