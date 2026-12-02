@@ -83,6 +83,8 @@
   "Previous pool: {{name}}": "Vorheriger Pool: {{name}}",
   "Next pool: {{name}}": "Nächster Pool: {{name}}",
   "No products in this pool.": "Keine Produkte in diesem Pool.",
+  "Restricted pools": "Nicht öffentliche Pools",
+  "Not open to everyone, e.g. lecturers' course pools. You see them only because you are an administrator.": "Nicht für alle freigegeben, z. B. Kurs-Pools von Lehrenden. Du siehst sie nur, weil du Admin bist.",
   "Opened from the course {{title}}": "Geöffnet aus dem Kurs {{title}}",
   "Edit course link": "Kurs-Verknüpfung bearbeiten",
   "Nothing here yet.": "Hier ist noch nichts.",

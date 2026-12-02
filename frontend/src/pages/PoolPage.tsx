@@ -39,7 +39,11 @@ export function PoolPage() {
   const shopPools = useFetch<PoolCard[]>(() => api.getShopPools(), []);
 
   const pool = poolFetch.data ?? null;
-  const poolList = shopPools.data ?? [];
+  // Admin-only personal pools stay out of the switcher, unless the admin is
+  // on one of them (then it switches among those).
+  const pool0 = poolFetch.data ?? null;
+  const onAdminOnly = Boolean(pool0 && shopPools.data?.find((p) => p.id === pool0.id)?.admin_only);
+  const poolList = (shopPools.data ?? []).filter((p) => Boolean(p.admin_only) === onAdminOnly);
   const poolIndex = pool ? poolList.findIndex((p) => p.id === pool.id) : -1;
   const prevPool = poolIndex > 0 ? poolList[poolIndex - 1] : undefined;
   const nextPool =

@@ -29,7 +29,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.eligibility import eligible_pool_ids, visible_products
+from accounts.eligibility import admin_only_pool_ids, eligible_pool_ids, visible_products
 from accounts import roles
 from lending.services import can_end_self_service_use
 from accounts.models import AccessGroup
@@ -1965,9 +1965,11 @@ class ShopPoolsView(APIView):
         pools = ResourcePool.objects.filter(
             is_active=True, id__in=pool_ids
         ).order_by("position", "name")
-        return Response(
-            PoolCardSerializer(pools, many=True, context={"request": request}).data
-        )
+        context = {
+            "request": request,
+            "admin_only_pool_ids": admin_only_pool_ids(request.user),
+        }
+        return Response(PoolCardSerializer(pools, many=True, context=context).data)
 
 
 class ShopPoolDetailView(APIView):
