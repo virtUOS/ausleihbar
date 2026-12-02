@@ -125,6 +125,17 @@ is set to. A person's status appears only while their listed place is
 running now. The admin page has a preview of the board without hardware. It shows bookings, never
 presence; opt-out persons never appear.
 
+**Item boards.** A board's *content* is either "Mitarbeitende" (staff, above)
+or "Gegenstände": the same kiosk page then shows "Was ist frei?" for the
+self-service units (on-site use without hand-out, not retired) of the chosen
+**lending pools** (active pools with at least one such unit; no access groups
+are chosen). Each unit shows its state as on an item sign (Frei, Reserviert,
+Verspätet, In Benutzung, Geschlossen, Außer Betrieb) and today's slots with
+the booking code, never a name. Setup is the same as for a staff board; the
+content can be switched later in the admin form (switching to staff needs
+groups again). Like item door signs, the screen is public in the room and is
+not filtered by access groups or eligibility.
+
 ## 5. Mounting
 - Mount the sign at the door so the **USB port is not reachable** (housing,
   adhesive cover). The device secret sits unencrypted in NVS: whoever reads
