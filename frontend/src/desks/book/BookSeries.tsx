@@ -93,8 +93,9 @@ export function BookSeries({
   const [weekdays, setWeekdays] = useState<number[]>(() =>
     initialDay && !closedWeekdays.includes(weekdayOf(initialDay)) ? [weekdayOf(initialDay)] : [],
   );
-  // The end date as typed (kept while typing, e.g. a year digit by digit);
-  // only a complete date within the limits counts.
+  // Start and end date as typed (kept while typing, e.g. a year digit by
+  // digit); only a complete date within the limits counts.
+  const [fromInput, setFromInput] = useState<string | null>(null);
   const [untilInput, setUntilInput] = useState<string | null>(null);
   const [hours, setHours] = useState<{ start: number; end: number } | null>(null);
   const [features, setFeatures] = useState<number[]>([]);
@@ -113,26 +114,31 @@ export function BookSeries({
     setProblem(null);
   }, [kind]);
 
-  // The series starts today and ends at the latest with the open booking
-  // window; booking for another person may reach up to the advance horizon
-  // (with a warning).
+  // The series starts today or later and ends at the latest with the open
+  // booking window; booking for another person may reach up to the advance
+  // horizon (with a warning).
   const maxUntil = holder ? w.advance_until : w.open_until;
-  const untilEff =
-    untilInput && /^\d{4}-\d{2}-\d{2}$/.test(untilInput) && untilInput >= today && untilInput <= maxUntil
-      ? untilInput
-      : w.open_until;
+  const inRange = (s: string | null, min: string): s is string =>
+    !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && s >= min && s <= maxUntil;
+  const fromEff = inRange(fromInput, today) ? fromInput : today;
+  const untilDefault = w.open_until >= fromEff ? w.open_until : fromEff;
+  const untilEff = inRange(untilInput, fromEff) ? untilInput : untilDefault;
+  const fromInvalid = fromInput !== null && fromInput !== fromEff;
   const untilInvalid = untilInput !== null && untilInput !== untilEff;
+  // Both dates fine on their own, but the end lies before the start.
+  const endBeforeStart = !fromInvalid && inRange(untilInput, today) && untilInput < fromEff;
+  const datesInvalid = fromInvalid || untilInvalid;
   const beyondWindow = untilEff > w.open_until;
 
-  // Its dates: the chosen weekdays up to the end, without closed days.
+  // Its dates: the chosen weekdays from the start to the end, without closed days.
   const occurrences = useMemo(() => {
     const out: string[] = [];
     if (weekdays.length === 0) return out;
-    for (let d = today; d <= untilEff; d = addDays(d, 1)) {
+    for (let d = fromEff; d <= untilEff; d = addDays(d, 1)) {
       if (weekdays.includes(weekdayOf(d)) && !isClosed(d)) out.push(d);
     }
     return out;
-  }, [weekdays, today, untilEff, isClosed]);
+  }, [weekdays, fromEff, untilEff, isClosed]);
   // Today only counts while the chosen hours have not begun (later its date
   // can't be booked any more): it neither narrows the hours to what is left
   // of today nor the places.
@@ -141,7 +147,7 @@ export function BookSeries({
   const days =
     hours && occurrences[0] === today && hours.start < nowHour ? occurrences.slice(1) : occurrences;
   const daysKey = days.join(",");
-  const ready = days.length > 0 && !!hours && !untilInvalid;
+  const ready = days.length > 0 && !!hours && !datesInvalid;
 
   const featureList = useFetch(() => desksApi.poolFeatures(pool), [pool]);
   const avail = useFetch(
@@ -208,7 +214,7 @@ export function BookSeries({
         weekdays,
         start_hour: hours.start,
         end_hour: hours.end,
-        valid_from: today,
+        valid_from: fromEff,
         valid_until: untilEff,
         comment: comment.trim(),
         on_taken: requestMode ? "request" : "conflict",
@@ -273,29 +279,42 @@ export function BookSeries({
             })}
         </div>
         <div className="mt-4">
-          <label htmlFor="series-until" className="mb-1 block text-sm font-medium text-slate-900 dark:text-slate-100">
-            {t("Series ends on")}
-          </label>
-          <input
-            id="series-until"
-            type="date"
-            min={today}
-            max={maxUntil}
-            value={untilInput ?? w.open_until}
-            onChange={(e) => changed(setUntilInput)(e.target.value)}
-            className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-          />
+          <div className="flex flex-wrap gap-4">
+            {(
+              [
+                ["series-from", t("Start"), today, fromInput ?? today, setFromInput],
+                ["series-until", t("End"), fromEff, untilInput ?? untilDefault, setUntilInput],
+              ] as const
+            ).map(([id, label, min, value, set]) => (
+              <div key={id}>
+                <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-900 dark:text-slate-100">
+                  {label}
+                </label>
+                <input
+                  id={id}
+                  type="date"
+                  min={min}
+                  max={maxUntil}
+                  value={value}
+                  onChange={(e) => changed(set)(e.target.value)}
+                  className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </div>
+            ))}
+          </div>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-            {t("The series starts today and can run until {{date}}, the end of the booking window. You can extend it later.", {
+            {t("The series can run until {{date}}, the end of the booking window. You can extend it later.", {
               date: formatDate(w.open_until),
             })}
           </p>
-          {untilInvalid && (
+          {datesInvalid && (
             <p role="alert" className="mt-1 text-sm font-medium text-amber-800 dark:text-amber-300">
-              {t("Choose an end date between {{from}} and {{until}}.", {
-                from: formatDate(today),
-                until: formatDate(maxUntil),
-              })}
+              {endBeforeStart
+                ? t("The series ends before it starts.")
+                : t("Choose a start and end date between {{from}} and {{until}}.", {
+                    from: formatDate(today),
+                    until: formatDate(maxUntil),
+                  })}
             </p>
           )}
           {holder && beyondWindow && (
@@ -303,11 +322,11 @@ export function BookSeries({
               {t("The series for {{name}} reaches beyond the booking window.", { name: holder.name })}
             </p>
           )}
-          {weekdays.length > 0 && !untilInvalid && (
+          {weekdays.length > 0 && !datesInvalid && (
             <p className="mt-1 text-sm text-slate-700 dark:text-slate-200" aria-live="polite">
               {occurrences.length > 0
                 ? t("{{count}} dates in this period", { count: occurrences.length })
-                : t("No date lies in this period. Choose a later end date.")}
+                : t("No date lies in this period. Choose a different start or end date.")}
             </p>
           )}
         </div>
