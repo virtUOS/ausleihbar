@@ -3,7 +3,7 @@
 
 """Rights of bookers and admins on others' reservations, same-kind rules,
 series ended by lost rights or retired places, inactive pools."""
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -277,7 +277,13 @@ class SameKindTests(TestCase):
 class SeriesEndTests(TestCase):
     def setUp(self):
         setup_department(self)
-        self.day = next_weekday(1)
+        # A fixed Monday early in a cycle: the series below (three weeks)
+        # must lie within the booking window whatever today's date is.
+        now = datetime(2027, 1, 4, 8, 0, tzinfo=hours.TZ)
+        patcher = mock.patch("django.utils.timezone.now", return_value=now)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.day = date(2027, 1, 5)  # Tuesday
 
     def make_series(self, place=None):
         return series_svc.create_series(
