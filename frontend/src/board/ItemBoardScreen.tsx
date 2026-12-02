@@ -206,13 +206,12 @@ function ItemRow({
       <div
         className={`relative h-[68px] overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800 ${outOfService ? "opacity-50" : ""}`}
       >
-        {scale.nowPct != null && (
-          <div
-            aria-hidden
-            className="absolute inset-y-0 left-0 bg-slate-200/80 dark:bg-slate-900/70"
-            style={{ width: `${scale.nowPct}%` }}
-          />
-        )}
+        {/* Elapsed part of the day (clamped: none before, all after the span). */}
+        <div
+          aria-hidden
+          className="absolute inset-y-0 left-0 bg-slate-200/80 dark:bg-slate-900/70"
+          style={{ width: `${scale.pct(now)}%` }}
+        />
         {scale.ticks.slice(1, -1).map((h) => (
           <div
             key={h}
@@ -231,13 +230,15 @@ function ItemRow({
           return (
             <div
               key={slot.start}
-              className={`absolute inset-y-1 flex items-center overflow-hidden rounded-md border border-white/60 bg-brand-400 px-2 text-slate-900 dark:border-slate-900/60 ${
+              className={`absolute inset-y-1 flex flex-col justify-center overflow-hidden rounded-md border border-white/60 bg-brand-400 px-2 leading-tight text-slate-900 dark:border-slate-900/60 ${
                 past ? "opacity-40" : ""
               }`}
               style={{ left: `${left}%`, width: `${width}%` }}
             >
-              <span className="truncate text-base font-semibold tabular-nums">
-                {`${formatTime(start, language)}–${formatTime(end, language)} · ${slot.code}`}
+              {/* Two lines: one hour is only ~115 px wide on a 09–17 day. */}
+              <span className="truncate text-base font-semibold">{slot.code}</span>
+              <span className="truncate text-sm tabular-nums opacity-75">
+                {`${formatTime(start, language)}–${formatTime(end, language)}`}
               </span>
             </div>
           );
