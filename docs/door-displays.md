@@ -100,6 +100,26 @@ in the tile under the name. The 2.1" multi-desk summary shows no names and no
 status. Opt-out holders stay "belegt" without a status. A status change changes
 the frame (and its ETag), so it appears on the next refresh.
 
+## 4c. Staff boards (colour screens)
+A third display kind (`kind=board`, ADR-0024) is no e-ink sign but a **kiosk
+browser** (Raspberry Pi, tablet, signage player) opened at
+`https://<host>/board`, landscape, no login. On first start the page creates a
+random secret and keeps it in the browser's **local storage**
+(`ausleihbar.board.secret`); it is sent as bearer token, never in the URL. The
+kiosk browser must therefore **keep site data** (no private mode, no clearing
+on exit), otherwise the board must be paired again.
+
+Unpaired, the page shows the 8-character code and polls every 15 s; an app
+admin claims it under *Administration → Verbindungen → Türschilder* (target
+"Übersicht"), picks name, departments (desk departments), access groups (only
+their members appear by name; "Alle Angemeldeten" is not offered) and theme
+(light / dark / auto). Paired, the page polls `GET /api/displays/board/`
+every 60 s (ETag/304) and pages the people list every 15 s; the clock runs
+locally. Revoking falls back to the pairing screen at once; a pending board
+can only be claimed as a board (409 `wrong_kind` otherwise). The admin page
+has a preview of the board without hardware. It shows bookings, never
+presence; opt-out persons never appear.
+
 ## 5. Mounting
 - Mount the sign at the door so the **USB port is not reachable** (housing,
   adhesive cover). The device secret sits unencrypted in NVS: whoever reads

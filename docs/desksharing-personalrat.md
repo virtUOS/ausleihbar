@@ -204,3 +204,32 @@ keine Auswertung.
 - **Löschung:** Abgelaufene Status werden vom regelmäßigen Job (alle 5
   Minuten) gelöscht; beim Anonymisieren des Kontos werden aktueller Status
   und gemerkte eigene Texte gelöscht.
+
+## 12. Mitarbeiter-Übersicht (Bildschirm im Flur)
+Ein großer Farbbildschirm im Flur einer Abteilung kann zeigen, **wer heute
+gebucht ist und wo man die Person findet**, sowie die heutigen Belegungen der
+Besprechungsräume. Er hängt, wie die Türschilder (10.), öffentlich sichtbar.
+
+- **Gebuchte Plätze, keine Anwesenheit:** Die Liste zeigt Personen mit einer
+  heutigen, noch nicht beendeten Platzbuchung sowie Inhaber fester Plätze
+  (nur an Tagen, an denen die Abteilung geöffnet ist und keine Abwesenheit
+  besteht). Check-in-Zustände werden nicht angezeigt; eine Anwesenheits-
+  erkennung gibt es nicht. Ein freiwilliger Status (11.) erscheint wie am
+  Türschild.
+- **Nur festgelegte Gruppen, namentlich:** Welche Personen mit Namen
+  erscheinen, legen App-Admins je Bildschirm über Zugriffsgruppen fest.
+  Andere Personen (z. B. Gäste) erscheinen nie namentlich. „Alle
+  Angemeldeten“ ist dafür nicht wählbar. Abteilungen ohne aktiviertes
+  Desksharing tragen nichts bei.
+- **Opt-out gilt (4.):** Personen, die ihren Namen verbergen, erscheinen
+  weder in der Liste noch namentlich in Besprechungsräumen („belegt“).
+- **Besprechungsräume:** Zeitleiste des Tages. Bei einer Buchung steht der
+  Kommentar, sofern gesetzt (er ist auch am Türschild sichtbar); sonst der
+  Name nur, wenn die Person zu den festgelegten Gruppen gehört, andernfalls
+  „belegt“.
+- **Verwaltung:** Nur App-Admins koppeln, konfigurieren und entfernen
+  Bildschirme (Administration → Verbindungen → Türschilder). Entkoppeln wirkt
+  sofort. Die Seite führt keine Aktionen aus, man kann dort nichts buchen.
+- **Nichts Neues gespeichert:** Die Übersicht liest vorhandene Buchungen
+  und Status. Es gibt weder neue personenbezogene Daten noch ein Protokoll
+  über die Kopplung (wie bei den Türschildern).
