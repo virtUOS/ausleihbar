@@ -12,7 +12,7 @@ from datetime import date, datetime
 from django.utils import timezone
 
 from . import absences, hours, personal_status, privacy
-from .models import PersonalStatus, Place, Reservation
+from .models import DeskSettings, PersonalStatus, Place, Reservation
 
 DEFAULT_HOURS = [8, 18]
 
@@ -41,8 +41,14 @@ def _iso(dt: datetime) -> str:
 def _active_places():
     return Place.objects.filter(
         is_active=True, room__is_active=True, room__floor__is_active=True,
-        pool__isnull=False,
     )
+
+
+def _open_today(pool, day: date) -> bool:
+    """The department has bookable hours on ``day`` (not a closed weekday,
+    not fully blocked by a holiday or block)."""
+    span = hours.business_hours(pool, day)
+    return bool(span) and bool(set(range(*span)) - hours.closed_hours(pool, day))
 
 
 def _hours_span(pools, day: date) -> list[int]:
@@ -52,7 +58,7 @@ def _hours_span(pools, day: date) -> list[int]:
     return [min(s[0] for s in spans), max(s[1] for s in spans)]
 
 
-def _people(pool_ids, member_ids, now, today) -> list[dict]:
+def _people(pool_ids, open_pool_ids, member_ids, now, today) -> list[dict]:
     if not member_ids:
         return []
     day_range = hours.local_range(today, 0, 24)
@@ -67,21 +73,19 @@ def _people(pool_ids, member_ids, now, today) -> list[dict]:
         .select_related("holder", "place")
         .order_by("period", "pk")
     )
-    # holder -> (running?, start, place name); running wins, else the earliest.
+    # holder -> (running?, start, place name): the first row by start is the
+    # running one if any, else the next.
     chosen: dict[int, tuple] = {}
     users = {}
     for res in rows:
-        users[res.holder_id] = res.holder
-        running = res.period.lower <= now
-        current = chosen.get(res.holder_id)
-        if current is None or (running and not current[0]):
-            chosen[res.holder_id] = (running, res.period.lower, res.place.name)
+        if res.holder_id not in chosen:
+            users[res.holder_id] = res.holder
+            chosen[res.holder_id] = (res.period.lower <= now, res.period.lower, res.place.name)
 
     fixed = (
         _active_places()
         .filter(
-            kind=Place.Kind.DESK, pool_id__in=pool_ids, fixed_owner_id__in=member_ids,
-            pool__desk_settings__enabled=True,
+            kind=Place.Kind.DESK, pool_id__in=open_pool_ids, fixed_owner_id__in=member_ids,
         )
         .exclude(fixed_owner_id__in=list(chosen))
         .select_related("fixed_owner")
@@ -138,7 +142,7 @@ def _rooms(pool_ids, member_ids, today) -> list[dict]:
         by_place[res.place_id].append({
             "start": _iso(res.period.lower),
             "end": _iso(res.period.upper),
-            "text": privacy.board_slot_text(res, member_ids),
+            "text": privacy.board_slot_text(res, member_ids=member_ids),
         })
     return [
         {"id": p.pk, "name": p.name, "capacity": p.capacity, "slots": by_place[p.pk]}
@@ -150,7 +154,12 @@ def build_board_view(display, now: datetime) -> dict:
     """The model of a staff board at ``now``."""
     today = timezone.localtime(now, hours.TZ).date()
     pools = list(display.board_pools.order_by("name"))
-    pool_ids = [p.pk for p in pools]
+    # Disabled departments contribute nothing.
+    enabled = [
+        p for p in pools if DeskSettings.objects.filter(pool=p, enabled=True).exists()
+    ]
+    pool_ids = [p.pk for p in enabled]
+    open_pool_ids = [p.pk for p in enabled if _open_today(p, today)]
     member_ids = privacy.board_member_ids(display)
     return {
         "state": "board",
@@ -159,7 +168,7 @@ def build_board_view(display, now: datetime) -> dict:
         "pools": [p.name for p in pools],
         "date": today.isoformat(),
         "now": _iso(now),
-        "hours": _hours_span(pools, today),
-        "people": _people(pool_ids, member_ids, now, today),
+        "hours": _hours_span(enabled, today),
+        "people": _people(pool_ids, open_pool_ids, member_ids, now, today),
         "rooms": _rooms(pool_ids, member_ids, today),
     }

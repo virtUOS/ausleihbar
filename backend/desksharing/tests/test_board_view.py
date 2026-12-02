@@ -14,6 +14,7 @@ from desksharing.models import (
 )
 from desksharing.tests.test_booking import setup_department
 from desksharing.tests.test_rights import make_pool
+from lending.models import Block
 
 User = get_user_model()
 DAY = date(2027, 3, 2)  # a Tuesday
@@ -160,17 +161,62 @@ class BoardViewTests(TestCase):
         hidden = User.objects.create_user("hid", password="x", first_name="Hans")
         self.group.members.add(hidden)
         self.staff.members.add(hidden)
-        DeskProfile.objects.create(user=hidden, hide_name=True)
         self.book(self.m1, 9, 10, holder=outsider, comment="Jour fixe")
         self.book(self.m1, 10, 11, holder=self.member)
         self.book(self.m1, 11, 12, holder=outsider)
         self.book(self.m1, 12, 13, holder=hidden)
+        # Opt-out after booking: member_ids, not the snapshot, must exclude them.
+        DeskProfile.objects.create(user=hidden, hide_name=True)
+        Reservation.objects.create(
+            place=self.m1, pool=self.pool, holder=None, display=self.door_display(),
+            period=hours.local_range(DAY, 13, 14),
+        )
         [room] = self.view()["rooms"]
         self.assertEqual((room["name"], room["capacity"]), ("M1", 8))
         self.assertEqual(
             [s["text"] for s in room["slots"]],
-            ["Jour fixe", "Max Engel", "belegt", "belegt"],
+            ["Jour fixe", "Max Engel", "belegt", "belegt", "Spontan belegt"],
         )
+
+    def door_display(self):
+        return Display.objects.create(
+            kind=Display.Kind.DOOR, panel="2.1", room=self.m1.room, secret_hash="d" * 64
+        )
+
+    def test_board_slot_text_requires_member_ids(self):
+        with self.assertRaises(TypeError):
+            privacy.board_slot_text(Reservation())
+
+    def test_fixed_owner_not_listed_on_closed_days(self):
+        self.d2.fixed_owner = self.other
+        self.d2.save()
+        s = DeskSettings.for_pool(self.pool)
+        s.business_hours = {k: v for k, v in s.business_hours.items() if k != str(DAY.weekday())}
+        s.save()
+        self.assertEqual(self.names(), [])
+        s.business_hours[str(DAY.weekday())] = [6, 20]
+        s.save()
+        self.assertEqual(len(self.names()), 1)
+        Block.objects.create(period=hours.local_range(DAY, 0, 24))
+        self.assertEqual(self.names(), [])
+
+    def test_disabled_department_contributes_nothing(self):
+        self.book(self.d1, 9, 12)
+        self.d2.fixed_owner = self.other
+        self.d2.save()
+        self.book(self.m1, 9, 10)
+        self.assertEqual(len(self.view()["people"]), 2)
+        s = DeskSettings.for_pool(self.pool)
+        s.enabled = False
+        s.save()
+        view = self.view()
+        self.assertEqual((view["people"], view["rooms"]), ([], []))
+
+    def test_hours_fallback_when_closed_today(self):
+        s = DeskSettings.for_pool(self.pool)
+        s.business_hours = {}
+        s.save()
+        self.assertEqual(self.view()["hours"], [8, 18])
 
     def test_system_all_group_adds_nobody(self):
         board = self.make_board(roles.all_users_group())

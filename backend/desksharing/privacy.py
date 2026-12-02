@@ -170,7 +170,7 @@ def fixed_owner_label(place, *, viewer, hidden_ids=None) -> str | None:
     return display_name(owner) or None
 
 
-def slot_label(res, member_ids=None) -> str:
+def slot_label(res, member_ids: set[int] | None = None) -> str:
     """The text of a meeting slot on a display (``viewer=None``): a door
     booking is anonymous; else the comment; else the holder's name — on the
     door sign always, on a board (``member_ids`` given) only for members of
@@ -196,9 +196,10 @@ def board_member_ids(display) -> set[int]:
     return ids - hidden_user_ids(ids)
 
 
-def board_slot_text(reservation, member_ids: set[int]) -> str:
+def board_slot_text(reservation, *, member_ids: set[int]) -> str:
     """Meeting slot text on a board (comment, member name, "belegt")."""
-    return slot_label(reservation, member_ids)
+    # A set always: ``None`` (door sign) would name everyone.
+    return slot_label(reservation, set(member_ids))
 
 
 def status_hidden_ids(texts) -> set[int]:
