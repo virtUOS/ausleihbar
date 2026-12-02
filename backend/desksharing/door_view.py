@@ -17,9 +17,9 @@ from . import checkin, door_actions, hours, overview, privacy, qr, release
 from .models import DeskSettings, Place, Reservation
 
 # User-facing literals (German UI of the sign).
-LABEL_HIDDEN = "belegt"
+LABEL_HIDDEN = privacy.LABEL_HIDDEN
 LABEL_FREE = "frei"
-TITLE_ANONYMOUS = "Spontan belegt"
+TITLE_ANONYMOUS = privacy.TITLE_ANONYMOUS
 FREE_NOTE = "ab {time} gebucht"
 
 UNTIL_LIMIT = timedelta(hours=5)
@@ -191,13 +191,7 @@ def _desk_tile(place, ctx, now) -> DeskTile:
 
 
 def _slot_label(res) -> str:
-    if res.display_id:
-        return TITLE_ANONYMOUS
-    return (
-        privacy.comment_for(res, viewer=None)
-        or privacy.holder_label(res, viewer=None)
-        or LABEL_HIDDEN
-    )
+    return privacy.slot_label(res)
 
 
 def _schedule(rows, ctx, current, now) -> list[MeetingSlot]:

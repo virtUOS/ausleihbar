@@ -43,6 +43,9 @@ from .models import (
 
 DEFAULT_RETENTION_DAYS = DeskSettings._meta.get_field("retention_days").default
 NEUTRAL_RELEASE_REASON = "other"
+# Door sign / board literals (German UI of the displays).
+LABEL_HIDDEN = "belegt"
+TITLE_ANONYMOUS = "Spontan belegt"
 
 
 def display_name(user) -> str:
@@ -165,6 +168,37 @@ def fixed_owner_label(place, *, viewer, hidden_ids=None) -> str | None:
         if hidden:
             return None
     return display_name(owner) or None
+
+
+def slot_label(res, member_ids=None) -> str:
+    """The text of a meeting slot on a display (``viewer=None``): a door
+    booking is anonymous; else the comment; else the holder's name — on the
+    door sign always, on a board (``member_ids`` given) only for members of
+    its groups — else "belegt"."""
+    if res.display_id:
+        return TITLE_ANONYMOUS
+    comment = comment_for(res, viewer=None)
+    if comment:
+        return comment
+    if member_ids is None or res.holder_id in member_ids:
+        return holder_label(res, viewer=None) or LABEL_HIDDEN
+    return LABEL_HIDDEN
+
+
+def board_member_ids(display) -> set[int]:
+    """Who a staff board may name: the effective members of its groups
+    (``system_all`` contributes nobody) minus those who opted out."""
+    from accounts import roles
+
+    ids: set[int] = set()
+    for group in display.board_groups.all():
+        ids.update(user.pk for user, _source in roles.effective_members(group))
+    return ids - hidden_user_ids(ids)
+
+
+def board_slot_text(reservation, member_ids: set[int]) -> str:
+    """Meeting slot text on a board (comment, member name, "belegt")."""
+    return slot_label(reservation, member_ids)
 
 
 def status_hidden_ids(texts) -> set[int]:
