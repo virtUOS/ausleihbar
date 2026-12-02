@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { SegmentedControl } from "@basicbar/ui";
 import { useAuth } from "../auth";
 import i18n from "../i18n";
@@ -139,6 +139,9 @@ function Preview({
   );
 }
 
+/** Round 44 px icon-only variant of the form buttons (label via aria-label/title). */
+const iconOnly = "w-11 !px-0";
+
 const BOARD_W = 1920;
 const BOARD_H = 1080;
 
@@ -164,8 +167,12 @@ function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number 
     <div className="w-full min-w-full basis-full">
       <div
         ref={box}
-        className="overflow-hidden rounded border border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-slate-800"
-        style={{ height: width * (BOARD_H / BOARD_W) || undefined, aspectRatio: "16 / 9" }}
+        className="w-full overflow-hidden rounded border border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-slate-800"
+        // Width is fixed by the card; the height follows from the ratio only.
+        // A height derived from the measured width made aspect-ratio derive
+        // the width from that height, shrinking the box by its border on
+        // every measure until it vanished.
+        style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
       >
         {error ? (
           <p className="p-3 text-xs text-slate-500 dark:text-slate-300">{t("Preview not available.")}</p>
@@ -216,6 +223,16 @@ function Displays() {
   const [stamp, setStamp] = useState(0);
   const [pairing, setPairing] = useState(false);
   const [editing, setEditing] = useState<DoorDisplay | null>(null);
+  // Previews stay closed until asked for: a long list stays scannable and
+  // nothing is rendered or fetched for closed cards.
+  const [openPreviews, setOpenPreviews] = useState<Set<number>>(() => new Set());
+  const togglePreview = (id: number) =>
+    setOpenPreviews((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const { data, error } = useFetch(
     async () => {
       const [displays, rooms, floors] = await Promise.all([desksApi.displays(), desksApi.rooms(), desksApi.floors()]);
@@ -281,6 +298,7 @@ function Displays() {
             const stale = !d.last_seen_at || now - new Date(d.last_seen_at).getTime() > STALE_MS;
             const where = d.room ? [d.room.building, d.room.floor].filter(Boolean).join(" ") : "";
             const isBoard = d.kind === "board";
+            const previewOpen = openPreviews.has(d.id);
             const target = isBoard
               ? `${t("Board overview")} · ${d.pools.map((p) => p.name).join(", ")}`
               : d.resource
@@ -292,16 +310,7 @@ function Displays() {
                 : "";
             return (
               <li key={d.id} className="flex flex-wrap items-start gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-                {isBoard ? (
-                  <BoardPreview display={d} stamp={stamp} />
-                ) : (
-                  <Preview
-                    load={() => desksApi.displayPreviewUrl(d.id)}
-                    deps={[d.id, d.room?.id, d.resource?.id, stamp]}
-                    alt={t("Preview of {{name}}", { name: d.name })}
-                  />
-                )}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[15rem] flex-1">
                   <p className="font-semibold text-slate-900 dark:text-slate-100">{d.name}</p>
                   <p className="text-sm text-slate-600 dark:text-slate-300">
                     {target}
@@ -334,16 +343,50 @@ function Displays() {
                     )}
                   </dl>
                 </div>
-                <div className="flex gap-2">
-                  <button type="button" className={secondaryBtn} onClick={() => setEditing(d)}>
-                    <Pencil className="h-4 w-4" aria-hidden />
-                    {t("Edit")}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className={`${secondaryBtn} ${iconOnly}`}
+                    aria-expanded={previewOpen}
+                    aria-controls={`display-preview-${d.id}`}
+                    aria-label={previewOpen ? t("Hide preview") : t("Show preview")}
+                    title={previewOpen ? t("Hide preview") : t("Show preview")}
+                    onClick={() => togglePreview(d.id)}
+                  >
+                    {previewOpen ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
                   </button>
-                  <button type="button" className={dangerBtn} onClick={() => void revoke(d)}>
+                  <button
+                    type="button"
+                    className={`${secondaryBtn} ${iconOnly}`}
+                    aria-label={t("Edit")}
+                    title={t("Edit")}
+                    onClick={() => setEditing(d)}
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${dangerBtn} ${iconOnly}`}
+                    aria-label={t("Remove")}
+                    title={t("Remove")}
+                    onClick={() => void revoke(d)}
+                  >
                     <Trash2 className="h-4 w-4" aria-hidden />
-                    {t("Remove")}
                   </button>
                 </div>
+                {previewOpen && (
+                  <div id={`display-preview-${d.id}`} className="w-full min-w-full basis-full">
+                    {isBoard ? (
+                      <BoardPreview display={d} stamp={stamp} />
+                    ) : (
+                      <Preview
+                        load={() => desksApi.displayPreviewUrl(d.id)}
+                        deps={[d.id, d.room?.id, d.resource?.id, stamp]}
+                        alt={t("Preview of {{name}}", { name: d.name })}
+                      />
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}
