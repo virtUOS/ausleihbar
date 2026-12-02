@@ -91,6 +91,22 @@ class ItemBoardTests(TestCase):
         slots = self.payload()["items"][0]["slots"]
         self.assertEqual([(s["code"], s["past"]) for s in slots], [(kept.booking.code, True)])
 
+    def test_use_ended_early_stays_as_past_slot(self):
+        # Checked out at 11:30 of an 11-13 slot: closed as used, inactive.
+        early = add_item(
+            self, at(11), at(13), checked_in_at=at(11, 1), handed_out_at=at(11, 1),
+            returned_at=at(11, 30), is_active=False,
+        )
+        slots = self.payload()["items"][0]["slots"]
+        self.assertEqual(
+            [(s["code"], s["past"], s["end"]) for s in slots],
+            [(early.booking.code, True, at(11, 30).isoformat())],
+        )
+
+    def test_trashed_product_not_listed(self):
+        Product.all_objects.filter(pk=self.product.pk).update(deleted_at=self.now)
+        self.assertEqual(self.payload()["items"], [])
+
     def test_no_person_data(self):
         add_item(self, at(8), at(9))
         add_item(self, at(14), at(15))

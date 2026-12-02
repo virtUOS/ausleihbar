@@ -9,6 +9,8 @@ and booking codes only — the borrower is never selected, let alone shown.
 """
 from datetime import datetime
 
+from django.db.models import Q
+
 from catalog.models import Product, Resource
 from lending import opening
 from lending.checkin import HOLDING_STATUSES, is_expired
@@ -31,9 +33,12 @@ def _hours_span(pools, day) -> list[int]:
 
 
 def _slot(item, *, past: bool) -> dict:
+    end = item.period.upper
+    if item.returned_at is not None and item.returned_at < end:
+        end = item.returned_at  # use ended early
     return {
         "start": _iso(item.period.lower),
-        "end": _iso(item.period.upper),
+        "end": _iso(end),
         "code": item.booking.code,
         "past": past,
     }
@@ -42,13 +47,16 @@ def _slot(item, *, past: bool) -> dict:
 def _slots(resource, now) -> list[dict]:
     day_start, day_end = item_view._today(now)
     live, _ = item_view._items(resource, now)
+    # Ended today: still active past its end, or closed as used (checked out
+    # early or by the nightly pass: handed out + returned, inactive). Released
+    # or dropped items were never used and don't show.
     ended = (
         BookingItem.objects.filter(
+            Q(is_active=True, period__endswith__lte=now)
+            | Q(handed_out_at__isnull=False, returned_at__isnull=False),
             resource=resource,
-            is_active=True,
             booking__status__in=[*HOLDING_STATUSES, Booking.Status.RETURNED],
             period__overlap=(day_start, day_end),
-            period__endswith__lte=now,
         )
         .select_related("booking")  # never the borrower
     )
@@ -86,6 +94,8 @@ def build_item_board_view(display, now: datetime) -> dict:
             resource_pool__in=pools,
             product__use_type=Product.UseType.ONSITE,
             product__requires_handout=False,
+            product__deleted_at__isnull=True,
+            resource_pool__deleted_at__isnull=True,
         )
         .exclude(status=Resource.Status.RETIRED)
         .select_related("product", "resource_pool")
