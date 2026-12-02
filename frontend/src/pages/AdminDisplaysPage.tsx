@@ -143,8 +143,8 @@ const BOARD_W = 1920;
 const BOARD_H = 1080;
 
 /** Live preview of a staff board: the real screen (non-interactive) in a
- *  1920×1080 box scaled to the card width. The board's theme applies only
- *  here (a `dark` wrapper), never to the admin page. */
+ *  1920×1080 box scaled to the card width. It follows the admin page's own
+ *  appearance (the chosen theme only applies on the screen itself). */
 function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number }) {
   const { t } = useTranslation();
   const { data, error } = useFetch(() => desksApi.boardPreview(display.id), [display.id, stamp, display.theme]);
@@ -159,9 +159,6 @@ function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const dark =
-    display.theme === "dark" ||
-    (display.theme === "auto" && document.documentElement.classList.contains("dark"));
   const scale = width / BOARD_W;
   return (
     <div className="w-full sm:w-96">
@@ -173,7 +170,7 @@ function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number 
         {error ? (
           <p className="p-3 text-xs text-slate-500 dark:text-slate-300">{t("Preview not available.")}</p>
         ) : data && width > 0 ? (
-          <div className={dark ? "dark" : ""} aria-label={t("Preview of {{name}}", { name: display.name })} role="img">
+          <div aria-label={t("Preview of {{name}}", { name: display.name })} role="img">
             <div
               className="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
               style={{ width: BOARD_W, height: BOARD_H, transform: `scale(${scale})`, transformOrigin: "top left" }}
@@ -184,13 +181,17 @@ function BoardPreview({ display, stamp }: { display: DoorDisplay; stamp: number 
           </div>
         ) : null}
       </div>
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">
+        {t("Preview in this page's appearance; the screen uses the chosen theme.")}
+      </p>
     </div>
   );
 }
 
 /** Admin "Verbindungen" > door displays (app admins): pair with the code the
  *  device shows (to a room or a single item), rename / retarget / revoke, see
- *  last contact and battery, and preview any room's sign without hardware. */
+ *  last contact and battery, and preview any room's sign without hardware.
+ *  Large colour screens (`/board`) are paired as "Übersicht" (staff board). */
 export function AdminDisplaysPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -708,7 +709,7 @@ function EditForm({ display, choices, onClose, onDone }: { display: DoorDisplay;
         changes.room = null;
       }
       if (Object.keys(changes).length) await desksApi.updateDisplay(display.id, changes);
-      toast.success(t(display.kind === "board" ? "Board saved." : "Door display saved."));
+      toast.success(display.kind === "board" ? t("Board saved.") : t("Door display saved."));
       onDone();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("The request failed."));
