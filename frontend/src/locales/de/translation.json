@@ -2318,6 +2318,8 @@
   "Choose a room": "Raum wählen",
   "Preview not available.": "Vorschau nicht verfügbar.",
   "Enlarge preview": "Vorschau vergrößern",
+  "Show preview": "Vorschau anzeigen",
+  "Hide preview": "Vorschau ausblenden",
   "Remove door display": "Türschild entfernen",
   "Remove door display? The device shows a pairing code again afterwards.": "Türschild entfernen? Das Gerät zeigt danach wieder einen Kopplungscode.",
   "Door display removed.": "Türschild entfernt.",
