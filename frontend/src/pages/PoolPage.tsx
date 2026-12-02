@@ -164,7 +164,7 @@ export function PoolPage() {
         </nav>
       )}
 
-      {ltiCourse && (
+      {ltiCourse && ltiCourse.pool_ids.includes(pool.id) && (
         // Instructors opened from a linked course land here directly; the
         // course page (link more pools, switch links on) stays one click away.
         <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">

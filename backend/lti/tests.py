@@ -729,9 +729,23 @@ class InstructorLaunchTests(LaunchTestCase):
         whoami = self.client.get("/api/whoami/").json()
         self.assertEqual(
             whoami["lti_course"],
-            {"title": "Biologie 101", "url": "http://testserver/lti/course/"},
+            {"title": "Biologie 101", "url": "http://testserver/lti/course/",
+             "pool_ids": [self.pool.pk]},
         )
         self.assertEqual(self.get_de("/lti/course/").status_code, 200)
+
+    def test_chooser_and_frame_offer_the_course_page(self):
+        create_link(platform=self.platform, context_id="course-42", pool=self.pool)
+        create_link(platform=self.platform, context_id="course-42", pool=self.other_pool)
+        page = self.launch()
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "http://testserver/lti/course/")
+        self.assertContains(page, f"/pools/{self.pool.pk}")
+        # Framed with a single linked pool: pool button + course button.
+        LtiCourseLink.objects.filter(pool=self.other_pool).delete()
+        framed = self.launch(framed=True)
+        self.assertEqual(framed.content.decode().count('action="http://testserver/lti/continue/'), 2)
+        self.assertContains(framed, "Kurs verknüpfen")
 
     def test_only_switched_off_links_still_show_course_page(self):
         link, _ = create_link(platform=self.platform, context_id="course-42", pool=self.pool)
@@ -1194,6 +1208,52 @@ class HandoffTests(LaunchTestCase):
         self.assertNotIn("csrfmiddlewaretoken", response.content.decode())
         tab = self.client_class(enforce_csrf_checks=True)
         response = tab.post(url, HTTP_ORIGIN=ORIGIN)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(int(tab.session["_auth_user_id"]), self.lti_user().pk)
+
+    def test_post_inside_a_frame_never_logs_in(self):
+        response = self.launch(framed=True)
+        [url] = self._continue_urls(response)
+        tab = self._fresh_client()
+        page = tab.post(url, {"confirm": "1"}, HTTP_ORIGIN=ORIGIN,
+                        HTTP_SEC_FETCH_DEST="iframe", HTTP_ACCEPT_LANGUAGE="de")
+        self.assertEqual(page.status_code, 200)
+        self.assertNotIn("_auth_user_id", tab.session)
+
+    def test_continue_page_is_never_framed(self):
+        response = self.launch(framed=True)
+        [url] = self._continue_urls(response)
+        for page in (self._fresh_client().get(url),
+                     self._fresh_client().get("/lti/continue/nope/")):
+            self.assertEqual(page["Content-Security-Policy"], "frame-ancestors 'none'")
+
+    def test_trusted_origin_and_same_site_referer_count(self):
+        response = self.launch(framed=True)
+        [url] = self._continue_urls(response)
+        with self.settings(CSRF_TRUSTED_ORIGINS=["https://ausleihbar.example"]):
+            tab = self._fresh_client()
+            # e.g. a TLS proxy: Django sees http, the browser https.
+            self.assertEqual(
+                tab.post(url, HTTP_ORIGIN="https://ausleihbar.example").status_code, 302
+            )
+        response = self.launch(framed=True)
+        [url] = self._continue_urls(response)
+        tab = self._fresh_client()
+        self.assertEqual(
+            tab.post(url, HTTP_REFERER=f"{ORIGIN}/lti/launch/").status_code, 302
+        )
+
+    def test_confirm_button_works_with_csrf_token_without_origin(self):
+        response = self.launch(framed=True)
+        [url] = self._continue_urls(response)
+        tab = self.client_class(enforce_csrf_checks=True)
+        tab.get(url)
+        token = tab.cookies[settings.CSRF_COOKIE_NAME].value
+        # A stripped Origin/Referer (privacy tool): the token decides.
+        bad = tab.post(url, {"confirm": "1", "csrfmiddlewaretoken": "x" * 32})
+        self.assertEqual(bad.status_code, 200)
+        self.assertNotIn("_auth_user_id", tab.session)
+        response = tab.post(url, {"confirm": "1", "csrfmiddlewaretoken": token})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(int(tab.session["_auth_user_id"]), self.lti_user().pk)
 

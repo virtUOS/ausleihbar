@@ -54,6 +54,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
+from django.middleware.csrf import CsrfViewMiddleware
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from pylti1p3.contrib.django import DjangoMessageLaunch
@@ -134,12 +135,26 @@ def _handoff_user(request, data):
 
 
 def _same_origin(request) -> bool:
-    """The POST came from a page of this site (``Origin`` header).
+    """The POST came from a page of this site.
 
-    Browsers send ``Origin`` on every form POST; an attacker's page can't
-    forge it. A missing or opaque (``null``) origin counts as foreign."""
+    Browsers send ``Origin`` on form POSTs and an attacker's page can't
+    forge it; it must be this site (as Django sees it) or one of
+    ``CSRF_TRUSTED_ORIGINS`` (a TLS proxy may make ``request.scheme`` differ
+    from what the browser sees). Without ``Origin`` a same-site ``Referer``
+    counts. An opaque (``null``) origin is foreign."""
+    own = f"{request.scheme}://{request.get_host()}"
+    trusted = {own, *getattr(settings, "CSRF_TRUSTED_ORIGINS", ())}
     origin = request.headers.get("Origin", "")
-    return bool(origin) and origin == f"{request.scheme}://{request.get_host()}"
+    if origin:
+        return origin in trusted
+    referer = request.headers.get("Referer", "")
+    return any(referer.startswith(f"{o}/") for o in trusted)
+
+
+def _csrf_ok(request) -> bool:
+    """Django's own CSRF check (token + its origin/referer rules), for the
+    confirmation page's button, which carries a token."""
+    return CsrfViewMiddleware(lambda r: None).process_view(request, None, (), {}) is None
 
 
 def _display_name(user) -> str:
@@ -151,27 +166,42 @@ def _display_name(user) -> str:
 def lti_continue(request, token):
     """Hand-off of a framed launch (see ``handoff_url``).
 
-    The framed page's button POSTs here into a new tab: a POST from a page
-    of this site (``_same_origin``) consumes the token, logs in, restores
-    the course session and redirects — one click from the LMS into
+    The framed page's button POSTs here into a new tab: a top-level POST
+    from a page of this site (``_same_origin``) consumes the token, logs in,
+    restores the course session and redirects — one click from the LMS into
     Ausleihbar. The frame often has no usable CSRF cookie (third-party
-    context), so the Origin check replaces Django's token check here.
+    context), so the origin check replaces Django's token check there.
 
     Everything else only shows the confirmation page "Weiter als ‹name›"
     and never logs in or touches the session: a GET (a link sent to someone
     else can't sign them in unnoticed — login CSRF), a POST from another
-    site or without ``Origin``, and a POST in a browser where someone else
-    is signed in (the page names them first; its own button is same-origin
-    and then switches). Unknown, used or expired → friendly page."""
+    site or without a same-site origin, a POST inside a frame, and a POST in
+    a browser where someone else is signed in (the page names them first).
+    The page's own button carries a CSRF token, so Django's check (with its
+    trusted origins) also lets it through. This view is never framed
+    (``frame-ancestors 'none'``). Unknown, used or expired → friendly page."""
+    response = _lti_continue(request, token)
+    # Overrides the LTI middleware's LMS frame-ancestors for this path only.
+    response["Content-Security-Policy"] = "frame-ancestors 'none'"
+    return response
+
+
+def _lti_continue(request, token):
     key = HANDOFF_PREFIX + token
     data = cache.get(key) if len(token) <= 64 else None
     user = _handoff_user(request, data)
     if user is None:
         return _handoff_expired(request)
     current = request.user if request.user.is_authenticated else None
-    confirmed = request.POST.get("confirm") == "1"
     other = current is not None and current.pk != user.pk
-    if request.method == "GET" or not _same_origin(request) or (other and not confirmed):
+    confirmed = request.POST.get("confirm") == "1"
+    allowed = (
+        request.method == "POST"
+        and not _is_framed(request)
+        and (_same_origin(request) or (confirmed and _csrf_ok(request)))
+        and (confirmed or not other)
+    )
+    if not allowed:
         return render(
             request,
             "lti/handoff.html",
@@ -266,6 +296,12 @@ def lti_launch(request):
         entries = [(_("Link course"), request.build_absolute_uri(reverse("lti-course")))]
     else:
         entries = [(p.name, pool_url(p)) for p in pools]
+    # A single pool opens directly (not framed); wherever instructors get a
+    # page of buttons instead, the course page is one of them.
+    if instructor and pools and (_is_framed(request) or len(entries) > 1):
+        entries.append(
+            (_("Link course"), request.build_absolute_uri(reverse("lti-course")))
+        )
     if _is_framed(request):
         # The frame's session may not reach the new tab: one-time hand-off
         # links per button.
@@ -286,15 +322,21 @@ def lti_launch(request):
 
 def instructor_course(request):
     """The instructor's launched course for the shop (whoami ``lti_course``):
-    ``{"title", "url"}`` while the session holds an instructor launch, else
+    ``{"title", "url", "pool_ids"}`` while the session holds an instructor launch, else
     ``None``."""
     found = _course_session(request)
     if found is None:
         return None
-    _platform, data = found
+    platform, data = found
     return {
         "title": data.get("title") or data.get("context_id") or "",
         "url": request.build_absolute_uri(reverse("lti-course")),
+        # Only these pools show the "opened from the course" notice.
+        "pool_ids": sorted(
+            services.course_links(platform, data["context_id"])
+            .filter(is_active=True)
+            .values_list("pool_id", flat=True)
+        ),
     }
 
 

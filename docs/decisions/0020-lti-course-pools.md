@@ -56,17 +56,20 @@ den Pool sehen und buchen. Rechte hängen in Ausleihbar an Zugriffsgruppen
   gültigen Token (`/lti/continue/<token>/`, im DB-Cache) in einen neuen Tab.
   *Seit 2026-12:* Der Button im Frame ist ein Formular, das per POST in den
   neuen Tab schickt; kommt der POST von einer Seite dieser Website
-  (`Origin`-Header, statt CSRF-Token – im Frame fehlt oft das Cookie), löst
+  (`Origin` oder `CSRF_TRUSTED_ORIGINS`, ersatzweise `Referer`, statt
+  CSRF-Token – im Frame fehlt oft das Cookie) und nicht aus einem Frame, löst
   er den Token direkt ein, löscht ihn und meldet an: ein Klick vom LMS in
   Ausleihbar. Alles andere – ein GET (weitergegebener Link), ein POST ohne
   oder mit fremdem `Origin`, ein Browser, in dem schon jemand anderes
   angemeldet ist – zeigt nur „Weiter als ‹Name›“ (und nennt die angemeldete
-  Person); erst dieser Button meldet an. Damit bleibt Login-CSRF
+  Person); erst dieser Button (mit CSRF-Token) meldet an. Die Seite selbst
+  ist nie einbettbar (`frame-ancestors 'none'`). Damit bleibt Login-CSRF
   ausgeschlossen, unabhängig von Drittanbieter-Cookies. Nur lokale Ziele
   sind erlaubt. `SESSION_COOKIE_SAMESITE=None` bleibt eine bewusste Ausnahme.
 - **Lehrende landen nur ohne aktive Verknüpfung auf „Kurs verknüpfen“**
   (seit 2026-12). Ist der Kurs schon aktiv verknüpft, führt der Start wie
-  bei Lernenden direkt in den Pool (mehrere: Auswahl); der Pool zeigt dann
+  bei Lernenden direkt in den Pool (mehrere oder im Frame: Auswahl, mit
+  „Kurs verknüpfen“ als weiterem Knopf); die verknüpften Pools zeigen dann
   „Geöffnet aus dem Kurs … · Kurs-Verknüpfung bearbeiten“ (whoami
   `lti_course`, solange die Sitzung den Lehrenden-Start hält). Ausschalten
   und Löschen von Verknüpfungen bleiben in der Verleihtheke
