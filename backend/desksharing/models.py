@@ -565,6 +565,10 @@ class Display(TimeStampedModel):
         DARK = "dark", "Dark"
         AUTO = "auto", "Auto"
 
+    class BoardContent(models.TextChoices):
+        STAFF = "staff", "Staff"
+        ITEMS = "items", "Items"
+
     class Panel(models.TextChoices):
         SMALL = "2.1", '2.1"'
         WIDE = "5.79", '5.79"'
@@ -586,6 +590,9 @@ class Display(TimeStampedModel):
     )
     board_groups = models.ManyToManyField(
         "accounts.AccessGroup", blank=True, related_name="boards"
+    )
+    board_content = models.CharField(
+        max_length=5, choices=BoardContent.choices, default=BoardContent.STAFF
     )
     board_theme = models.CharField(
         max_length=5, choices=BoardTheme.choices, default=BoardTheme.AUTO

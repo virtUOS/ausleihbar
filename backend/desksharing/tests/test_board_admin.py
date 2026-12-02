@@ -11,10 +11,11 @@ from rest_framework.test import APIClient
 
 from accounts import roles
 from accounts.models import AccessGroup
+from catalog.models import Product, ProductType, Resource
 from desksharing import booking, displays, hours
 from desksharing.models import DeskSettings, Display
 from desksharing.tests.test_booking import setup_department
-from desksharing.tests.test_rights import make_pool
+from desksharing.tests.test_rights import make_pool, new_pool
 
 User = get_user_model()
 BASE = "/api/desks/manage/displays/"
@@ -59,6 +60,23 @@ class BoardAdminTests(TestCase):
         board.board_pools.set([self.pool])
         board.board_groups.set([self.group])
         return board
+
+    def make_unit(self, pool, number="U-1", selfservice=True, **kw):
+        ptype, _ = ProductType.objects.get_or_create(name="T")
+        product = Product.objects.create(
+            product_type=ptype, title="Laser " + number,
+            use_type="onsite" if selfservice else "loan",
+            requires_handout=not selfservice,
+        )
+        return Resource.objects.create(
+            product=product, resource_pool=pool, inventory_number=number,
+            qr_code_id="QR-" + number, **kw,
+        )
+
+    def lending_pool(self, name="Lab"):
+        pool = new_pool(name)
+        self.make_unit(pool, number=name + "-1")
+        return pool
 
     def test_claim_board(self):
         d = self.pending()
@@ -211,3 +229,72 @@ class BoardAdminTests(TestCase):
             self.dept_api.get(BASE + "board-options/"),
         ):
             self.assertEqual(call.status_code, 403)
+
+    def test_claim_item_board(self):
+        lp = self.lending_pool()
+        d = self.pending()
+        r = self.api.post(BASE + "claim/", {
+            "code": "ABCD2345", "kind": "board", "content": "items",
+            "pools": [lp.pk], "theme": "dark"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        body = r.json()
+        self.assertEqual(body["content"], "items")
+        self.assertEqual(body["pools"], [{"id": lp.pk, "name": lp.name}])
+        self.assertEqual(body["groups"], [])
+        d.refresh_from_db()
+        self.assertEqual(d.board_content, "items")
+
+    def test_claim_item_board_rejects_inactive_pool(self):
+        lp = self.lending_pool()
+        lp.is_active = False
+        lp.save()
+        self.pending()
+        r = self.api.post(BASE + "claim/", {
+            "code": "ABCD2345", "kind": "board", "content": "items",
+            "pools": [lp.pk]}, format="json")
+        self.assertEqual((r.status_code, r.json()["code"]), (400, "invalid_pools"))
+
+    def test_staff_board_still_requires_desk_department(self):
+        lp = self.lending_pool()
+        self.pending()
+        r = self.api.post(BASE + "claim/", self.body(pools=[lp.pk]), format="json")
+        self.assertEqual((r.status_code, r.json()["code"]), (400, "invalid_pools"))
+
+    def test_switch_staff_to_items_needs_pools(self):
+        lp = self.lending_pool()
+        board = self.paired_board()
+        board.last_etag = "old"
+        board.save()
+        r = self.api.patch(f"{BASE}{board.pk}/", {"content": "items"}, format="json")
+        self.assertEqual((r.status_code, r.json()["code"]), (400, "invalid_pools"))
+        r = self.api.patch(f"{BASE}{board.pk}/", {
+            "content": "items", "pools": [lp.pk]}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        board.refresh_from_db()
+        self.assertEqual(board.board_content, "items")
+        self.assertEqual(board.board_groups.count(), 0)
+        self.assertEqual(list(board.board_pools.all()), [lp])
+        self.assertEqual(board.last_etag, "")
+
+    def test_invalid_content(self):
+        self.pending()
+        r = self.api.post(BASE + "claim/", self.body(content="x"), format="json")
+        self.assertEqual((r.status_code, r.json()["code"]), (400, "invalid_content"))
+        Display.objects.all().delete()
+        board = self.paired_board()
+        r = self.api.patch(f"{BASE}{board.pk}/", {"content": "x"}, format="json")
+        self.assertEqual((r.status_code, r.json()["code"]), (400, "invalid_content"))
+
+    def test_board_options_lists_lending_pools(self):
+        listed = self.lending_pool("Zed")
+        first = self.lending_pool("Abc")
+        loan_only = new_pool("Loans")
+        self.make_unit(loan_only, "L-1", selfservice=False)
+        retired = new_pool("Retired")
+        self.make_unit(retired, "R-1", status=Resource.Status.RETIRED)
+        inactive = self.lending_pool("Off")
+        inactive.is_active = False
+        inactive.save()
+        r = self.api.get(BASE + "board-options/")
+        self.assertEqual(r.json()["lending_pools"], [
+            {"id": first.pk, "name": "Abc"}, {"id": listed.pk, "name": "Zed"}])
