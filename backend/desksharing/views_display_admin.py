@@ -14,9 +14,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdmin
-from catalog.models import Resource
+from accounts.models import AccessGroup
+from catalog.models import Resource, ResourcePool
 
-from . import displays, door_render, door_session, rights
+from . import board_view, displays, door_render, door_session, rights
 from .door_view import build_door_view
 from .models import Display, Room
 from .serializers import DisplaySerializer
@@ -32,9 +33,12 @@ def _png(image) -> HttpResponse:
 
 
 def _visible(user):
-    """All paired displays (room or item); management is for app admins."""
+    """All paired displays (room, item or board); management is for app admins."""
     return (
-        Display.objects.filter(Q(room__isnull=False) | Q(resource__isnull=False))
+        Display.objects.filter(
+            Q(room__isnull=False) | Q(resource__isnull=False)
+            | Q(kind=Display.Kind.BOARD, paired_at__isnull=False)
+        )
         .select_related("room__floor__building", "room__pool", "resource__product", "resource__resource_pool")
     )
 
@@ -91,6 +95,43 @@ def _target_room(user, value) -> Room:
     return room
 
 
+def _wrong_kind(detail="This display is of a different kind."):
+    return Response({"detail": detail, "code": "wrong_kind"}, status=400)
+
+
+def _id_list(value, key) -> list[int]:
+    if not isinstance(value, list) or not value or not all(
+        isinstance(i, int) and not isinstance(i, bool) for i in value
+    ):
+        raise ValidationError({"detail": f"Give a list of {key} ids.", "code": f"invalid_{key}"})
+    return list(dict.fromkeys(value))
+
+
+def _board_pools(value):
+    ids = _id_list(value, "pools")
+    pools = list(ResourcePool.objects.filter(pk__in=ids, desk_settings__enabled=True))
+    if len(pools) != len(ids):
+        raise ValidationError({
+            "detail": "Pick desk departments only.", "code": "invalid_pools"})
+    return pools
+
+
+def _board_groups(value):
+    ids = _id_list(value, "groups")
+    groups = list(AccessGroup.objects.filter(pk__in=ids, system_all=False))
+    if len(groups) != len(ids):
+        raise ValidationError({
+            "detail": "Pick existing groups other than 'all signed-in users'.",
+            "code": "invalid_groups"})
+    return groups
+
+
+def _board_theme(value) -> str:
+    if value not in Display.BoardTheme.values:
+        raise ValidationError({"detail": "Invalid theme.", "code": "invalid_theme"})
+    return value
+
+
 def _normalise(code) -> str:
     return "".join(str(code or "").upper().replace("-", "").split())
 
@@ -104,10 +145,28 @@ class DisplayListView(APIView):
         if pool:
             try:
                 pool = int(pool)
-                qs = qs.filter(Q(room__pool_id=pool) | Q(resource__resource_pool_id=pool))
+                qs = qs.filter(
+                    Q(room__pool_id=pool) | Q(resource__resource_pool_id=pool)
+                    | Q(board_pools=pool)
+                ).distinct()
             except ValueError:
                 raise ValidationError({"pool": "Invalid pool."})
-        return Response(DisplaySerializer(qs, many=True).data)
+        return Response(DisplaySerializer(qs.prefetch_related("board_pools", "board_groups"),
+                                          many=True).data)
+
+
+class BoardOptionsView(APIView):
+    """What a board can be configured with."""
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        pools = ResourcePool.objects.filter(desk_settings__enabled=True).order_by("name", "pk")
+        groups = AccessGroup.objects.filter(system_all=False).order_by("name", "pk")
+        return Response({
+            "pools": [{"id": p.pk, "name": p.name} for p in pools],
+            "groups": [{"id": g.pk, "name": g.name} for g in groups],
+        })
 
 
 class DisplayResourceSearchView(APIView):
@@ -143,8 +202,18 @@ class DisplayClaimView(APIView):
     permission_classes = [IsAdmin]
 
     def post(self, request):
-        room, resource = _resolve_target(request.user, request.data)
         code = _normalise(request.data.get("code"))
+        want_board = request.data.get("kind") == "board"
+        peek = displays._pending(timezone.now()).filter(pairing_code=code).first() if code else None
+        if peek is not None and (peek.kind == Display.Kind.BOARD) != want_board:
+            return _wrong_kind()
+        if want_board:
+            pools = _board_pools(request.data.get("pools"))
+            groups = _board_groups(request.data.get("groups"))
+            theme = _board_theme(request.data.get("theme", Display.BoardTheme.AUTO))
+            room = resource = None
+        else:
+            room, resource = _resolve_target(request.user, request.data)
         name = str(request.data.get("name") or "").strip()[:100]
         now = timezone.now()
         with transaction.atomic():
@@ -156,15 +225,22 @@ class DisplayClaimView(APIView):
             if display is None:
                 return Response({"detail": "Unknown or expired code.", "code": "unknown_code"},
                                 status=404)
+            if (display.kind == Display.Kind.BOARD) != want_board:
+                return _wrong_kind()
             display.room = room
             display.resource = resource
             display.name = name or display.name
+            if want_board:
+                display.board_theme = theme
             display.paired_at = now
             display.pairing_code = ""
             display.pairing_expires_at = None
             display.ui_state = {}
             display.last_etag = ""
             display.save()
+            if want_board:
+                display.board_pools.set(pools)
+                display.board_groups.set(groups)
         return Response(DisplaySerializer(display).data)
 
 
@@ -183,6 +259,16 @@ class DisplayDetailView(APIView):
     def patch(self, request, pk):
         with transaction.atomic():
             display = self._get(request, pk, lock=True)
+            is_board = display.kind == Display.Kind.BOARD
+            data = request.data
+            if is_board and not {"room", "resource"}.isdisjoint(data):
+                return _wrong_kind()
+            if not is_board and not {"pools", "groups", "theme"}.isdisjoint(data):
+                return _wrong_kind()
+            pools = _board_pools(data["pools"]) if "pools" in data else None
+            groups = _board_groups(data["groups"]) if "groups" in data else None
+            if "theme" in data:
+                display.board_theme = _board_theme(data["theme"])
             if "name" in request.data:
                 display.name = str(request.data.get("name") or "").strip()[:100]
             if "room" in request.data or "resource" in request.data:
@@ -193,6 +279,10 @@ class DisplayDetailView(APIView):
                     display.ui_state = {}
                     display.last_etag = ""
             display.save()
+            if pools is not None:
+                display.board_pools.set(pools)
+            if groups is not None:
+                display.board_groups.set(groups)
         return Response(DisplaySerializer(display).data)
 
     def delete(self, request, pk):
@@ -207,8 +297,22 @@ class DisplayPreviewView(APIView):
         display = _visible(request.user).filter(pk=pk).first()
         if display is None:
             raise NotFound()
+        if display.kind == Display.Kind.BOARD:
+            raise NotFound()
         screen = door_session.current_screen(display, timezone.now())
         return _png(door_render.render(screen, display.panel))
+
+
+class BoardPreviewView(APIView):
+    """The board model as the kiosk would get it now (admin preview)."""
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request, pk):
+        display = _visible(request.user).filter(pk=pk, kind=Display.Kind.BOARD).first()
+        if display is None:
+            raise NotFound()
+        return Response(board_view.build_board_view(display, timezone.now()))
 
 
 class RoomDoorPreviewView(APIView):
