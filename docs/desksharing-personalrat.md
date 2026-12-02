@@ -229,7 +229,7 @@ Besprechungsräume. Er hängt, wie die Türschilder (10.), öffentlich sichtbar.
   „belegt“.
 - **Verwaltung:** Nur App-Admins koppeln, konfigurieren und entfernen
   Bildschirme (Administration → Verbindungen → Türschilder). Entkoppeln wirkt
-  sofort. Die Seite führt keine Aktionen aus, man kann dort nichts buchen.
+  beim nächsten Abruf (spätestens nach etwa einer Minute). Die Seite führt keine Aktionen aus, man kann dort nichts buchen.
 - **Nichts Neues gespeichert:** Die Übersicht liest vorhandene Buchungen
   und Status. Es gibt weder neue personenbezogene Daten noch ein Protokoll
   über die Kopplung (wie bei den Türschildern).

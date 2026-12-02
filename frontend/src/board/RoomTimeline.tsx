@@ -2,15 +2,15 @@
 // Copyright 2026 Universität Osnabrück (virtUOS)
 
 import { useTranslation } from "react-i18next";
-import { dayStart } from "./format";
+import { hourMinute, minutesSinceDayStart } from "./time";
 import type { BoardRoom } from "./types";
-
-const HOUR_MS = 3_600_000;
 
 /** "10–12", or "10:30–12" when a bound is not on the full hour. */
 function spanLabel(start: Date, end: Date): string {
-  const label = (d: Date) =>
-    d.getMinutes() === 0 ? String(d.getHours()) : `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const label = (d: Date) => {
+    const { hour, minute } = hourMinute(d);
+    return minute === 0 ? String(hour) : `${hour}:${String(minute).padStart(2, "0")}`;
+  };
   return `${label(start)}–${label(end)}`;
 }
 
@@ -28,11 +28,13 @@ export default function RoomTimeline({
 }) {
   const { t } = useTranslation();
   const [first, last] = hours[1] > hours[0] ? hours : [8, 18];
-  const origin = dayStart(date).getTime() + first * HOUR_MS;
-  const span = (last - first) * HOUR_MS;
-  const pct = (ms: number) => Math.min(100, Math.max(0, ((ms - origin) / span) * 100));
-  const nowMs = now.getTime();
-  const nowPct = nowMs > origin && nowMs < origin + span ? pct(nowMs) : null;
+  // Minutes since Berlin midnight of the board day.
+  const origin = first * 60;
+  const span = (last - first) * 60;
+  const minutes = (d: Date) => minutesSinceDayStart(d, date);
+  const pct = (min: number) => Math.min(100, Math.max(0, ((min - origin) / span) * 100));
+  const nowMin = minutes(now);
+  const nowPct = nowMin > origin && nowMin < origin + span ? pct(nowMin) : null;
   const step = last - first > 10 ? 2 : 1;
   const ticks: number[] = [];
   for (let h = first; h <= last; h += 1) ticks.push(h);
@@ -85,10 +87,10 @@ export default function RoomTimeline({
                   {room.slots.map((slot) => {
                     const start = new Date(slot.start);
                     const end = new Date(slot.end);
-                    const left = pct(start.getTime());
-                    const width = pct(end.getTime()) - left;
+                    const left = pct(minutes(start));
+                    const width = pct(minutes(end)) - left;
                     if (width <= 0) return null;
-                    const past = end.getTime() <= nowMs;
+                    const past = end.getTime() <= now.getTime();
                     return (
                       <div
                         key={slot.start}

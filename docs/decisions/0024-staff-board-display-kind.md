@@ -22,7 +22,8 @@ Drosselung für Geräte gibt es bereits bei den Türschildern.
   Zufalls-Secret, speichert es im Local Storage
   (`ausleihbar.board.secret`) und sendet es als `Authorization: Bearer`;
   nie in der URL. Sie meldet sich als `kind=board` an und kann daher nur als
-  Übersicht beansprucht werden (409 `wrong_kind` sonst). Ungekoppelt zeigt
+  Übersicht beansprucht werden (Beanspruchen: 400 `wrong_kind` sonst; die
+  Geräte-Endpunkte antworten bei falscher Art mit 409 `wrong_kind`). Ungekoppelt zeigt
   sie den 8-stelligen Code, App-Admins beanspruchen ihn unter
   „Verbindungen → Türschilder“ wie bei Türschildern.
 - **JSON statt Bild.** `GET /api/displays/board/` liefert das Modell

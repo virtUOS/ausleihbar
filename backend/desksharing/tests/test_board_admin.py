@@ -11,9 +11,10 @@ from rest_framework.test import APIClient
 
 from accounts import roles
 from accounts.models import AccessGroup
-from desksharing import displays, hours
-from desksharing.models import Display
+from desksharing import booking, displays, hours
+from desksharing.models import DeskSettings, Display
 from desksharing.tests.test_booking import setup_department
+from desksharing.tests.test_rights import make_pool
 
 User = get_user_model()
 BASE = "/api/desks/manage/displays/"
@@ -151,12 +152,42 @@ class BoardAdminTests(TestCase):
         board = self.paired_board()
         r = self.api.get(f"{BASE}{board.pk}/board/")
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertIsInstance(r.json(), dict)
+        self.assertEqual(r.json()["state"], "board")
+        self.assertEqual(r.json()["people"], [])
         self.assertEqual(self.api.get(f"{BASE}{board.pk}/preview.png").status_code, 404)
         door = Display.objects.create(
             panel="5.79", secret_hash=displays.hash_secret(secret(2)), room=self.room,
             paired_at=NOW)
         self.assertEqual(self.api.get(f"{BASE}{door.pk}/board/").status_code, 404)
+
+    def test_board_preview_names_members_only(self):
+        board = self.paired_board()
+        dept = AccessGroup.objects.get(name="Dept A")
+        insider = User.objects.create_user("in", password="x", last_name="Insider")
+        outsider = User.objects.create_user("out", password="x", last_name="Outsider")
+        dept.members.add(insider, outsider)
+        self.group.members.add(insider)
+        place = self.room.places.first()
+        for user, p in ((insider, place), (outsider, self.room.places.last())):
+            booking.book(actor=user, holder=user, places=[p], day=NOW.date(),
+                         start_hour=9, end_hour=12)
+        r = self.api.get(f"{BASE}{board.pk}/board/")
+        self.assertEqual([p["name"] for p in r.json()["people"]], ["Insider"])
+
+    def test_edit_board_with_disabled_department(self):
+        other_pool = make_pool("PoolB", self.group)
+        board = self.paired_board()
+        board.board_pools.set([self.pool, other_pool])
+        DeskSettings.objects.filter(pool=other_pool).update(enabled=False)
+        r = self.api.patch(f"{BASE}{board.pk}/", {"name": "Neu"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()["pools"], [{"id": self.pool.pk, "name": self.pool.name}])
+        # What the edit form sends back (enabled pools only) is accepted.
+        r = self.api.patch(f"{BASE}{board.pk}/", {"pools": [p["id"] for p in r.json()["pools"]]},
+                           format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(self.api.get(f"{BASE}{board.pk}/board/").json()["pools"],
+                         [self.pool.name])
 
     def test_board_options(self):
         roles.all_users_group()

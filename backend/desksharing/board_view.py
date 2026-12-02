@@ -101,6 +101,8 @@ def _people(pool_ids, open_pool_ids, member_ids, now, today) -> list[dict]:
         users[user_id] = place.fixed_owner
         chosen[user_id] = (True, None, place.name)
 
+    # Opt-out safety: ``member_ids`` already excludes hidden users, so every
+    # person listed here (and their status) may be named.
     texts = personal_status.shown_texts(set(chosen), now)
     untils = dict(
         PersonalStatus.objects.filter(user_id__in=list(texts), until__gt=now).values_list(
@@ -111,7 +113,8 @@ def _people(pool_ids, open_pool_ids, member_ids, now, today) -> list[dict]:
     for user_id, (running, start, place_name) in chosen.items():
         user = users[user_id]
         name = _person_name(user)
-        status = texts.get(user_id)
+        # Like the door signs: a status only while the listed place is running.
+        status = texts.get(user_id) if running else None
         people.append({
             "name": name,
             "letter": _letter(name),
@@ -165,7 +168,7 @@ def build_board_view(display, now: datetime) -> dict:
         "state": "board",
         "theme": display.board_theme,
         "name": display.name,
-        "pools": [p.name for p in pools],
+        "pools": [p.name for p in enabled],
         "date": today.isoformat(),
         "now": _iso(now),
         "hours": _hours_span(enabled, today),

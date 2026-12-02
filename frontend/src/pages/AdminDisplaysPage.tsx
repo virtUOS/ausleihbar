@@ -389,7 +389,7 @@ interface Target {
   resource: number | null;
   /** Label of the chosen item; kept here so it survives a room/item toggle. */
   resourceLabel: string | null;
-  /** Staff board ("Übersicht"): departments, extra groups, colour scheme. */
+  /** Staff board ("Übersicht"): departments, groups whose members are listed, colour scheme. */
   pools: number[];
   groups: number[];
   theme: BoardTheme;
@@ -470,7 +470,7 @@ function ItemPicker({
 
 const toggleId = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]);
 
-/** Fields of a staff board: departments (checkboxes), extra groups, theme. */
+/** Fields of a staff board: departments (checkboxes), groups whose members appear, theme. */
 function BoardFields({ idPrefix, target, onChange }: { idPrefix: string; target: Target; onChange: (t: Target) => void }) {
   const { t } = useTranslation();
   const { data, error } = useFetch(() => desksApi.boardOptions(), []);
@@ -698,7 +698,9 @@ function EditForm({ display, choices, onClose, onDone }: { display: DoorDisplay;
       const changes: Parameters<typeof desksApi.updateDisplay>[1] = {};
       if (name.trim() && name.trim() !== display.name) changes.name = name.trim();
       if (target.kind === "board") {
-        changes.pools = target.pools;
+        // Only departments still offered (a switched-off one is rejected).
+        const offered = (await desksApi.boardOptions()).pools.map((p) => p.id);
+        changes.pools = target.pools.filter((id) => offered.includes(id));
         changes.groups = target.groups;
         changes.theme = target.theme;
       } else if (target.kind === "room" && (display.target_kind !== "room" || target.room !== display.room?.id)) {

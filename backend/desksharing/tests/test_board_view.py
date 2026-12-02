@@ -70,6 +70,23 @@ class BoardViewTests(TestCase):
         self.assertEqual(row["status"], "Gleich zurück")
         self.assertEqual(row["status_until"], until.isoformat())
 
+    def test_status_only_for_running_place(self):
+        self.now = at(8)
+        self.book(self.d1, 13, 15)
+        PersonalStatus.objects.create(
+            user=self.member, text="Homeoffice", until=at(9))
+        [row] = self.view()["people"]
+        self.assertEqual(row["from"], at(13).isoformat())
+        self.assertIsNone(row["status"])
+        self.assertIsNone(row["status_until"])
+
+    def test_disabled_department_excluded_from_header(self):
+        other_pool = make_pool("PoolB", self.group)
+        board = self.make_board(self.staff, pools=[self.pool, other_pool])
+        self.assertEqual(self.view(board)["pools"], ["PoolA", "PoolB"])
+        DeskSettings.objects.filter(pool=other_pool).update(enabled=False)
+        self.assertEqual(self.view(board)["pools"], ["PoolA"])
+
     def test_no_status_means_nulls(self):
         self.book(self.d1, 9, 12)
         [row] = self.view()["people"]

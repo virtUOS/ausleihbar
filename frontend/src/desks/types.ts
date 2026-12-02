@@ -711,9 +711,9 @@ export interface DoorDisplay {
   target_kind: "room" | "resource";
   /** "board" = large colour staff board (`room`/`resource` null; branch on this, not `target_kind`). */
   kind: "door" | "board";
-  /** Board colour scheme (doors: "light"). */
+  /** Board colour scheme: light, dark, or auto (follows the device; doors: "light"). */
   theme: "light" | "dark" | "auto";
-  /** Departments / extra access groups of a board (empty for doors). */
+  /** Enabled departments of a board, and the groups whose members it lists (both empty for doors). */
   pools: { id: number; name: string }[];
   groups: { id: number; name: string }[];
   /** Department of a room sign / pool of an item sign. */

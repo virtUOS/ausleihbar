@@ -857,8 +857,11 @@ class DisplaySerializer(serializers.ModelSerializer):
     def get_pools(self, display) -> list[dict]:
         if display.kind != Display.Kind.BOARD:
             return []
+        # Only enabled departments: a switched-off one is neither shown nor
+        # accepted back on save.
         return [{"id": p.pk, "name": p.name} for p in sorted(
-            display.board_pools.all(), key=lambda p: (p.name, p.pk))]
+            display.board_pools.filter(desk_settings__enabled=True),
+            key=lambda p: (p.name, p.pk))]
 
     def get_groups(self, display) -> list[dict]:
         if display.kind != Display.Kind.BOARD:

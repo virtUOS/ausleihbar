@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import LetterBar from "./LetterBar";
 import PeopleTable, { HEAD_ROW_PX, LETTER_ROW_PX, PERSON_ROW_PX } from "./PeopleTable";
 import RoomTimeline from "./RoomTimeline";
-import { formatLongDate, formatTime } from "./format";
+import { formatLongDate, formatTime } from "./time";
 import { pageOfLetter, paginate } from "./paging";
 import type { BoardData } from "./types";
 
