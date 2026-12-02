@@ -21,6 +21,7 @@ router.register("desks/reservations", views.ReservationViewSet, basename="desk-r
 
 urlpatterns = [
     path("displays/frame/", views_display.FrameView.as_view(), name="display-frame"),
+    path("displays/board/", views_display.BoardView.as_view(), name="display-board"),
     path("displays/event/", views_display.EventView.as_view(), name="display-event"),
     path(
         "desks/manage/displays/", views_display_admin.DisplayListView.as_view(),
