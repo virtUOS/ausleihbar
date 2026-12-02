@@ -113,6 +113,7 @@ def whoami(request):
     basicbar-auth; ``set_language`` and ``logout_view`` are the package's,
     wired by ``basicbar_auth.urls``."""
     from desksharing import rights as desk_rights
+    from lti.views import instructor_course
 
     payload = whoami_payload(request)
     user = request.user
@@ -166,6 +167,9 @@ def whoami(request):
             ),
             "blocked_permanently": bool(user.blocked_permanently),
             "active_strikes": strikes.active_strike_count(user),
+            # LTI: the course an instructor launched from (title + URL of
+            # its "Kurs verknüpfen" page), null otherwise.
+            "lti_course": instructor_course(request),
         }
     )
 

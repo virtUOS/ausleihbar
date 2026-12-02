@@ -551,6 +551,7 @@ ISSUER = "https://lms.example.edu"
 CLIENT_ID = "ausleihbar-client"
 DEPLOYMENT = "deployment-1"
 TOOL_LAUNCH = "http://testserver/lti/launch/"
+ORIGIN = "http://testserver"
 INSTRUCTOR = ["http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor"]
 LEARNER = ["http://purl.imsglobal.org/vocab/lis/v2/membership#Learner"]
 
@@ -710,12 +711,33 @@ class InstructorLaunchTests(LaunchTestCase):
         set_link_active(off, False)
         response = self.launch(sub="co-teacher")
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(response["Location"].endswith("/lti/course/"))
+        # An active link: straight to the pool, not the course page.
+        self.assertTrue(response["Location"].endswith(f"/pools/{personal.pk}"))
         user = self.lti_user("co-teacher")
         self.assertTrue(link.access_group.members.filter(pk=user.pk).exists())
         self.assertFalse(off.access_group.members.filter(pk=user.pk).exists())
         self.assertIn(personal.pk, eligible_pool_ids(user))
         self.assertFalse(roles.is_lender(user))
+
+    def test_linked_course_opens_the_pool_directly(self):
+        """Once the course is linked, instructors skip the course page."""
+        create_link(platform=self.platform, context_id="course-42", pool=self.pool)
+        response = self.launch()
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].endswith(f"/pools/{self.pool.pk}"))
+        # The course page stays reachable, announced via whoami.
+        whoami = self.client.get("/api/whoami/").json()
+        self.assertEqual(
+            whoami["lti_course"],
+            {"title": "Biologie 101", "url": "http://testserver/lti/course/"},
+        )
+        self.assertEqual(self.get_de("/lti/course/").status_code, 200)
+
+    def test_only_switched_off_links_still_show_course_page(self):
+        link, _ = create_link(platform=self.platform, context_id="course-42", pool=self.pool)
+        set_link_active(link, False)
+        response = self.launch()
+        self.assertEqual(response["Location"], "http://testserver/lti/course/")
 
     def test_link_switches_an_inactive_link_back_on(self):
         _, user = self._instructor_with_pool()
@@ -821,8 +843,10 @@ class InstructorLaunchTests(LaunchTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "In Ausleihbar öffnen")
         # A one-time hand-off link, not the course page itself.
-        self.assertContains(response, 'href="http://testserver/lti/continue/')
-        self.assertNotContains(response, 'href="http://testserver/lti/course/"')
+        self.assertContains(
+            response, 'method="post" action="http://testserver/lti/continue/'
+        )
+        self.assertNotContains(response, '"http://testserver/lti/course/"')
         self.assertContains(response, 'target="_blank"')
         # Allowed in the LMS frame, no inline script/style.
         self.assertIn("frame-ancestors", response["Content-Security-Policy"])
@@ -927,9 +951,16 @@ class LearnerLaunchTests(LaunchTestCase):
         response = self._launch_learner(framed=True)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "In Ausleihbar öffnen")
-        self.assertContains(response, 'href="http://testserver/lti/continue/')
+        self.assertContains(
+            response, 'method="post" action="http://testserver/lti/continue/'
+        )
         self.assertNotContains(response, f"/pools/{self.pool.pk}")
         self.assertContains(response, 'target="_blank"')
+
+    def test_whoami_has_no_course_for_learners(self):
+        create_link(platform=self.platform, context_id="course-42", pool=self.pool)
+        self._launch_learner()
+        self.assertIsNone(self.client.get("/api/whoami/").json()["lti_course"])
 
     def test_learner_session_cannot_use_instructor_pages(self):
         from accounts.testing import make_lender
@@ -1089,17 +1120,15 @@ class HandoffTests(LaunchTestCase):
     def _continue_urls(self, response):
         import re
 
-        return re.findall(r'href="(http://testserver/lti/continue/[^"]+)"',
+        return re.findall(r'action="(http://testserver/lti/continue/[^"]+)"',
                           response.content.decode())
 
     def _fresh_client(self):
         return self.client_class()
 
     def _confirm(self, tab, url):
-        """GET the confirmation page, then POST it (the button)."""
-        page = tab.get(url, HTTP_ACCEPT_LANGUAGE="de")
-        self.assertEqual(page.status_code, 200)
-        return tab.post(url, HTTP_ACCEPT_LANGUAGE="de")
+        """The framed page's button: a same-origin POST into a new tab."""
+        return tab.post(url, HTTP_ACCEPT_LANGUAGE="de", HTTP_ORIGIN=ORIGIN)
 
     def test_get_shows_confirmation_and_never_logs_in(self):
         response = self.launch(framed=True)
@@ -1143,15 +1172,45 @@ class HandoffTests(LaunchTestCase):
         self.assertContains(page, "Biologie 101")
         self.assertEqual(int(tab.session["_auth_user_id"]), self.lti_user().pk)
 
-    def test_post_needs_csrf_token(self):
+    def test_post_from_elsewhere_only_shows_confirmation(self):
+        """Login CSRF: a POST without our Origin never logs in."""
         response = self.launch(framed=True)
         [url] = self._continue_urls(response)
+        for headers in ({}, {"HTTP_ORIGIN": "https://evil.example"},
+                        {"HTTP_ORIGIN": "null"}):
+            with self.subTest(headers=headers):
+                tab = self._fresh_client()
+                page = tab.post(url, HTTP_ACCEPT_LANGUAGE="de", **headers)
+                self.assertEqual(page.status_code, 200)
+                self.assertContains(page, "Weiter als Frida Lehrend")
+                self.assertNotIn("_auth_user_id", tab.session)
+        # The token survived: the real button still works.
+        self.assertEqual(self._confirm(self._fresh_client(), url).status_code, 302)
+
+    def test_framed_button_needs_no_csrf_token(self):
+        """The frame may have no CSRF cookie; Origin is the check."""
+        response = self.launch(framed=True)
+        [url] = self._continue_urls(response)
+        self.assertNotIn("csrfmiddlewaretoken", response.content.decode())
         tab = self.client_class(enforce_csrf_checks=True)
-        self.assertEqual(tab.post(url).status_code, 403)
-        self.assertNotIn("_auth_user_id", tab.session)
-        tab.get(url)
-        token = tab.cookies[settings.CSRF_COOKIE_NAME].value
-        response = tab.post(url, {"csrfmiddlewaretoken": token})
+        response = tab.post(url, HTTP_ORIGIN=ORIGIN)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(int(tab.session["_auth_user_id"]), self.lti_user().pk)
+
+    def test_someone_else_signed_in_is_asked_first(self):
+        response = self.launch(framed=True)
+        [url] = self._continue_urls(response)
+        other = User.objects.create_user(
+            username="other2", first_name="Otto", last_name="Anders"
+        )
+        tab = self._fresh_client()
+        tab.force_login(other)
+        page = tab.post(url, HTTP_ACCEPT_LANGUAGE="de", HTTP_ORIGIN=ORIGIN)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Du bist gerade als Otto Anders angemeldet.")
+        self.assertEqual(int(tab.session["_auth_user_id"]), other.pk)
+        # The confirmation page's own button switches.
+        response = tab.post(url, {"confirm": "1"}, HTTP_ORIGIN=ORIGIN)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(int(tab.session["_auth_user_id"]), self.lti_user().pk)
 

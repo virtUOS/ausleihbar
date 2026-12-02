@@ -7,7 +7,9 @@ The generic machinery (platform registrations, OIDC login, JWKS, user
 provisioning) comes from basicbar-lti; this module decides what a launch
 means here:
 
-- **Instructor** → the "Kurs verknüpfen" page (``lti-course``): the course's
+- **Instructor** of a course without an active link → the "Kurs verknüpfen"
+  page (``lti-course``); with active links → the pool(s) like a learner, the
+  page stays reachable from the shop (whoami ``lti_course``). The page lists the course's
   links, the lecturer's managed pools to link, and — when
   ``LtiSetting.instructors_create_pools`` is on — "create my own pool".
 - **Learner** → joins the system access groups of the course's active links
@@ -26,10 +28,10 @@ validated launch (``SESSION_KEY``), never from form fields.
 The session set inside the LMS frame often doesn't reach the new tab
 (SameSite cookies, blocked third-party cookies), so the framed page's links
 go through a one-time hand-off (``lti-continue``): a random token in the
-shared (database) cache, valid ``HANDOFF_TTL`` seconds. Its page asks
-"Weiter als ‹name›"; the confirming POST deletes the token, logs the new tab
-in as the launched user and restores the course session before redirecting
-to the target.
+shared (database) cache, valid ``HANDOFF_TTL`` seconds. The framed page's
+buttons POST it into a new tab; a same-origin POST deletes the token, logs
+the new tab in as the launched user and restores the course session before
+redirecting to the target. Anything else gets the "Weiter als ‹name›" page.
 """
 import logging
 import secrets
@@ -131,35 +133,51 @@ def _handoff_user(request, data):
     return get_user_model().objects.filter(pk=data.get("user_id"), is_active=True).first()
 
 
+def _same_origin(request) -> bool:
+    """The POST came from a page of this site (``Origin`` header).
+
+    Browsers send ``Origin`` on every form POST; an attacker's page can't
+    forge it. A missing or opaque (``null``) origin counts as foreign."""
+    origin = request.headers.get("Origin", "")
+    return bool(origin) and origin == f"{request.scheme}://{request.get_host()}"
+
+
 def _display_name(user) -> str:
     return user.get_full_name() or user.get_username()
 
 
+@csrf_exempt
 @require_http_methods(["GET", "POST"])
 def lti_continue(request, token):
     """Hand-off of a framed launch (see ``handoff_url``).
 
-    GET only shows a confirmation page "Weiter als ‹name›" — it never logs
-    in or touches the session, so a link sent to someone else can't sign
-    them in unnoticed (login CSRF). The page's POST button (CSRF-protected,
-    same origin) consumes the token, logs in, restores the course session
-    and redirects. Unknown, used or expired → friendly page."""
+    The framed page's button POSTs here into a new tab: a POST from a page
+    of this site (``_same_origin``) consumes the token, logs in, restores
+    the course session and redirects — one click from the LMS into
+    Ausleihbar. The frame often has no usable CSRF cookie (third-party
+    context), so the Origin check replaces Django's token check here.
+
+    Everything else only shows the confirmation page "Weiter als ‹name›"
+    and never logs in or touches the session: a GET (a link sent to someone
+    else can't sign them in unnoticed — login CSRF), a POST from another
+    site or without ``Origin``, and a POST in a browser where someone else
+    is signed in (the page names them first; its own button is same-origin
+    and then switches). Unknown, used or expired → friendly page."""
     key = HANDOFF_PREFIX + token
     data = cache.get(key) if len(token) <= 64 else None
     user = _handoff_user(request, data)
     if user is None:
         return _handoff_expired(request)
-    if request.method == "GET":
-        current = request.user if request.user.is_authenticated else None
+    current = request.user if request.user.is_authenticated else None
+    confirmed = request.POST.get("confirm") == "1"
+    other = current is not None and current.pk != user.pk
+    if request.method == "GET" or not _same_origin(request) or (other and not confirmed):
         return render(
             request,
             "lti/handoff.html",
             {
                 "name": _display_name(user),
-                "other": (
-                    _display_name(current)
-                    if current is not None and current.pk != user.pk else ""
-                ),
+                "other": _display_name(current) if other else "",
             },
         )
     # ``delete`` reports whether this request removed the row: of two
@@ -240,7 +258,11 @@ def lti_launch(request):
     }
     request.session[SESSION_KEY] = course
 
-    if instructor:
+    if instructor and not pools:
+        # Nothing to open yet: the instructor first links the course. Once
+        # it is linked, instructors land in the pool like everyone else and
+        # reach this page through the shop's "Kurs-Verknüpfung bearbeiten"
+        # (whoami ``lti_course``).
         entries = [(_("Link course"), request.build_absolute_uri(reverse("lti-course")))]
     else:
         entries = [(p.name, pool_url(p)) for p in pools]
@@ -260,6 +282,20 @@ def lti_launch(request):
     if len(entries) == 1:
         return redirect(entries[0][1])
     return render(request, "lti/pools.html", {"title": title, "entries": entries})
+
+
+def instructor_course(request):
+    """The instructor's launched course for the shop (whoami ``lti_course``):
+    ``{"title", "url"}`` while the session holds an instructor launch, else
+    ``None``."""
+    found = _course_session(request)
+    if found is None:
+        return None
+    _platform, data = found
+    return {
+        "title": data.get("title") or data.get("context_id") or "",
+        "url": request.build_absolute_uri(reverse("lti-course")),
+    }
 
 
 def _course_session(request):
