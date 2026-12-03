@@ -450,6 +450,9 @@ Catalog models live in `backend/catalog/models.py`; users in `backend/accounts/m
   config `board_pools`/`board_groups`/`board_theme`, claimed by app admins
   like door signs). Name visibility via `privacy.board_member_ids` /
   `board_slot_text`; shows bookings, never presence.
+  `board_content` `staff|items`: item boards (`desksharing.item_board_view`)
+  list the self-service units of the board's active lending pools, states
+  from `item_view`, today's slots with booking codes, no names or filtering.
 
 ## Documentation
 - **Full product concept:** `docs/concept.md` — read it when working on

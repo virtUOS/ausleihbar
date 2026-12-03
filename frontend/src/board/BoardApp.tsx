@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { API_BASE_URL } from "../api";
 import BoardScreen from "./BoardScreen";
+import ItemBoardScreen from "./ItemBoardScreen";
 import type { BoardState, BoardTheme } from "./types";
 
 const SECRET_KEY = "ausleihbar.board.secret";
@@ -69,9 +70,10 @@ export default function BoardApp() {
 
   useBoardTheme(state?.state === "board" ? state.theme : "auto");
 
+  const items = state?.state === "board" && state.content === "items";
   useEffect(() => {
-    document.title = t("Who is here today?");
-  }, [t]);
+    document.title = items ? t("What is free?") : t("Who is here today?");
+  }, [t, items]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000);
@@ -156,7 +158,11 @@ export default function BoardApp() {
   if (state?.state === "board") {
     return (
       <div className="h-screen w-screen">
-        <BoardScreen data={state} now={now} offlineAsOf={offline ? lastOk : null} />
+        {state.content === "items" ? (
+          <ItemBoardScreen data={state} now={now} offlineAsOf={offline ? lastOk : null} />
+        ) : (
+          <BoardScreen data={state} now={now} offlineAsOf={offline ? lastOk : null} />
+        )}
       </div>
     );
   }

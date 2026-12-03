@@ -166,6 +166,7 @@ def build_board_view(display, now: datetime) -> dict:
     member_ids = privacy.board_member_ids(display)
     return {
         "state": "board",
+        "content": "staff",
         "theme": display.board_theme,
         "name": display.name,
         "pools": [p.name for p in enabled],

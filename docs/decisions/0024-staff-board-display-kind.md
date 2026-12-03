@@ -40,6 +40,22 @@ Drosselung für Geräte gibt es bereits bei den Türschildern.
   `board-options/`, Vorschau `<id>/board/`). Kein neuer Dienst, keine neue
   Umgebungsvariable.
 
+## Nachtrag 2026-12: Inhalt „Gegenstände“
+- **Ein Typ, ein Schalter:** Statt einer dritten Display-Art hat ein Board
+  `board_content` (`staff` | `items`). Kopplung, Secret, Sperre, Drosselung,
+  Kiosk-Seite und Verwaltung bleiben dieselben; nur der Builder
+  (`desksharing.item_board_view`) und der Bildschirm („Was ist frei?“)
+  unterscheiden sich.
+- **Quelle:** alle nicht ausgemusterten Selbstbedienungs-Gegenstände der
+  gewählten aktiven Verleih-Pools (statt Arbeitsplatz-Abteilungen); Zustände
+  wie am Gegenstands-Türschild (`item_view`), dazu die heutigen Zeitfenster.
+- **Keine Personendaten:** nur Zeiten und Buchungscode, nie die ausleihende
+  Person; keine Zugriffsgruppen, der Bildschirm ist wie Gegenstands-
+  Türschilder öffentlich im Raum. Es kommen keine neuen gespeicherten
+  Personendaten hinzu.
+- Wechsel Mitarbeitende → Gegenstände leert die Gruppen; zurück braucht
+  wieder Gruppen.
+
 ## Consequences
 - Wiederverwendet werden Kopplung, Sperre, Drosselung und Verwaltungsseite;
   Teil 3 (DigiLab-Gegenstandsübersicht) kann denselben Weg gehen.

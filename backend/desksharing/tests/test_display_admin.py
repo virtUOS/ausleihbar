@@ -221,7 +221,7 @@ class DisplayAdminTests(TestCase):
         self.assertEqual(
             set(r.json()),
             {"id", "name", "panel", "room", "resource", "target_kind", "pool_name", "last_seen_at",
-             "battery_mv", "firmware", "paired_at", "kind", "theme", "pools", "groups"},
+             "battery_mv", "firmware", "paired_at", "kind", "theme", "content", "pools", "groups"},
         )
 
     def test_claim_unknown_or_expired_code_404(self):

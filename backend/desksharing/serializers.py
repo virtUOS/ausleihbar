@@ -842,11 +842,12 @@ class DisplaySerializer(serializers.ModelSerializer):
     pools = serializers.SerializerMethodField()
     groups = serializers.SerializerMethodField()
     theme = serializers.CharField(source="board_theme", read_only=True)
+    content = serializers.CharField(source="board_content", read_only=True)
 
     class Meta:
         model = Display
         fields = [
-            "id", "kind", "theme", "pools", "groups", "name", "panel", "room", "resource", "target_kind", "pool_name", "last_seen_at",
+            "id", "kind", "content", "theme", "pools", "groups", "name", "panel", "room", "resource", "target_kind", "pool_name", "last_seen_at",
             "battery_mv", "firmware", "paired_at",
         ]
         read_only_fields = fields
@@ -857,11 +858,14 @@ class DisplaySerializer(serializers.ModelSerializer):
     def get_pools(self, display) -> list[dict]:
         if display.kind != Display.Kind.BOARD:
             return []
-        # Only enabled departments: a switched-off one is neither shown nor
-        # accepted back on save.
+        # Only enabled departments (staff board) or active pools (item
+        # board): a switched-off one is neither shown nor accepted back on save.
+        if display.board_content == Display.BoardContent.ITEMS:
+            pools = display.board_pools.filter(is_active=True)
+        else:
+            pools = display.board_pools.filter(desk_settings__enabled=True)
         return [{"id": p.pk, "name": p.name} for p in sorted(
-            display.board_pools.filter(desk_settings__enabled=True),
-            key=lambda p: (p.name, p.pk))]
+            pools, key=lambda p: (p.name, p.pk))]
 
     def get_groups(self, display) -> list[dict]:
         if display.kind != Display.Kind.BOARD:

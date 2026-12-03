@@ -17,7 +17,7 @@ from accounts.permissions import IsAdmin
 from accounts.models import AccessGroup
 from catalog.models import Resource, ResourcePool
 
-from . import board_view, displays, door_render, door_session, rights
+from . import displays, door_render, door_session, item_board_view, rights
 from .door_view import build_door_view
 from .models import Display, Room
 from .serializers import DisplaySerializer
@@ -107,12 +107,22 @@ def _id_list(value, detail, code) -> list[int]:
     return list(dict.fromkeys(value))
 
 
-def _board_pools(value):
+def _board_content(value) -> str:
+    if value not in Display.BoardContent.values:
+        raise ValidationError({"detail": "Invalid content.", "code": "invalid_content"})
+    return value
+
+
+def _board_pools(value, content=Display.BoardContent.STAFF):
     ids = _id_list(value, "Give a list of pool ids.", "invalid_pools")
-    pools = list(ResourcePool.objects.filter(pk__in=ids, desk_settings__enabled=True))
+    if content == Display.BoardContent.ITEMS:
+        pools = list(ResourcePool.objects.filter(pk__in=ids, is_active=True))
+        detail = "Pick active lending pools only."
+    else:
+        pools = list(ResourcePool.objects.filter(pk__in=ids, desk_settings__enabled=True))
+        detail = "Pick desk departments only."
     if len(pools) != len(ids):
-        raise ValidationError({
-            "detail": "Pick desk departments only.", "code": "invalid_pools"})
+        raise ValidationError({"detail": detail, "code": "invalid_pools"})
     return pools
 
 
@@ -163,8 +173,16 @@ class BoardOptionsView(APIView):
     def get(self, request):
         pools = ResourcePool.objects.filter(desk_settings__enabled=True).order_by("name", "pk")
         groups = AccessGroup.objects.filter(system_all=False).order_by("name", "pk")
+        lending = ResourcePool.objects.filter(
+            is_active=True,
+            pk__in=Resource.objects.filter(
+                product__use_type="onsite", product__requires_handout=False,
+                **LIVE_TARGET,
+            ).exclude(status=Resource.Status.RETIRED).values("resource_pool_id"),
+        ).order_by("name", "pk")
         return Response({
             "pools": [{"id": p.pk, "name": p.name} for p in pools],
+            "lending_pools": [{"id": p.pk, "name": p.name} for p in lending],
             "groups": [{"id": g.pk, "name": g.name} for g in groups],
         })
 
@@ -208,8 +226,11 @@ class DisplayClaimView(APIView):
         if peek is not None and (peek.kind == Display.Kind.BOARD) != want_board:
             return _wrong_kind()
         if want_board:
-            pools = _board_pools(request.data.get("pools"))
-            groups = _board_groups(request.data.get("groups"))
+            content = _board_content(
+                request.data.get("content", Display.BoardContent.STAFF))
+            pools = _board_pools(request.data.get("pools"), content)
+            groups = ([] if content == Display.BoardContent.ITEMS
+                      else _board_groups(request.data.get("groups")))
             theme = _board_theme(request.data.get("theme", Display.BoardTheme.AUTO))
             room = resource = None
         else:
@@ -232,6 +253,7 @@ class DisplayClaimView(APIView):
             display.name = name or display.name
             if want_board:
                 display.board_theme = theme
+                display.board_content = content
             display.paired_at = now
             display.pairing_code = ""
             display.pairing_expires_at = None
@@ -263,10 +285,24 @@ class DisplayDetailView(APIView):
             data = request.data
             if is_board and not {"room", "resource"}.isdisjoint(data):
                 return _wrong_kind()
-            if not is_board and not {"pools", "groups", "theme"}.isdisjoint(data):
+            if not is_board and not {"pools", "groups", "theme", "content"}.isdisjoint(data):
                 return _wrong_kind()
-            pools = _board_pools(data["pools"]) if "pools" in data else None
-            groups = _board_groups(data["groups"]) if "groups" in data else None
+            content = display.board_content
+            if "content" in data:
+                content = _board_content(data["content"])
+            changed = content != display.board_content
+            if changed and "pools" not in data:
+                raise ValidationError({
+                    "detail": "Give the pools together with a new content.",
+                    "code": "invalid_pools"})
+            pools = _board_pools(data["pools"], content) if "pools" in data else None
+            items = content == Display.BoardContent.ITEMS
+            # A staff board needs groups: switching to staff must bring them.
+            groups = (_board_groups(data.get("groups"))
+                      if ("groups" in data or changed) and not items else None)
+            if changed:
+                display.board_content = content
+                display.last_etag = ""
             if "theme" in data:
                 display.board_theme = _board_theme(data["theme"])
             if "name" in request.data:
@@ -281,7 +317,9 @@ class DisplayDetailView(APIView):
             display.save()
             if pools is not None:
                 display.board_pools.set(pools)
-            if groups is not None:
+            if items and changed:
+                display.board_groups.clear()
+            elif groups is not None:
                 display.board_groups.set(groups)
         return Response(DisplaySerializer(display).data)
 
@@ -312,7 +350,7 @@ class BoardPreviewView(APIView):
         display = _visible(request.user).filter(pk=pk, kind=Display.Kind.BOARD).first()
         if display is None:
             raise NotFound()
-        return Response(board_view.build_board_view(display, timezone.now()))
+        return Response(item_board_view.build_board_payload(display, timezone.now()))
 
 
 class RoomDoorPreviewView(APIView):

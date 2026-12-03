@@ -48,3 +48,13 @@ export function pageOfLetter(pages: BoardRow[][], letter: string): number {
     rows.some((row) => row.kind === "person" && row.person.letter === letter),
   );
 }
+
+/** Splits ``count`` fixed-height rows into pages of index ranges that fit
+ *  ``available`` pixels (at least one row per page); ``available`` ≤ 0 (not
+ *  measured yet) → one page. */
+export function pageRanges(count: number, available: number, rowHeight: number): [number, number][] {
+  const size = available > 0 ? Math.max(1, Math.floor(available / rowHeight)) : Math.max(1, count);
+  const pages: [number, number][] = [];
+  for (let start = 0; start < count; start += size) pages.push([start, Math.min(count, start + size)]);
+  return pages;
+}
