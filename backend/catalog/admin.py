@@ -8,6 +8,7 @@ from modeltranslation.admin import TranslationAdmin
 
 from .models import (
     Category,
+    DataRegisterAck,
     Favorite,
     NotificationSetting,
     Page,
@@ -60,6 +61,11 @@ class WelcomeSettingAdmin(ReadOnlyImageMixin, admin.ModelAdmin):
     readonly_fields = ("current_image",)
 admin.site.register(ShopSetting)
 admin.site.register(TrashSetting)
+
+
+@admin.register(DataRegisterAck)
+class DataRegisterAckAdmin(admin.ModelAdmin):
+    readonly_fields = ("snapshot", "acknowledged_by", "acknowledged_at")
 
 
 @admin.register(Favorite)

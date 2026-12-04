@@ -6970,6 +6970,7 @@ class CategoriesToProductTypesMigrationTests(TransactionTestCase):
     BEFORE = ("catalog", "0047_rich_text_html")
     AFTER = ("catalog", "0050_remove_category")
     STEPS = (
+        ("0075_dataregisterack", False),
         ("0074_privacy_checkin", False),
         ("0073_product_checkin_release_minutes_and_more", False),
         ("0072_resourcepool_is_personal", False),

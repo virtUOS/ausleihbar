@@ -68,6 +68,7 @@ def _managed_pool_ids(user):
 from .navigation import CategoryTree, daily_first, product_category_groups
 from .models import (
     Category,
+    DataRegisterAck,
     Favorite,
     NotificationSetting,
     Page,
@@ -2081,6 +2082,36 @@ class DataRegisterView(APIView):
         return Response(
             {"collected": active_entries(), "not_collected": NOT_COLLECTED}
         )
+
+
+class DataRegisterStatusView(APIView):
+    """Admin: has the data register changed since it was last confirmed?"""
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        from common.data_register import register_status
+
+        return Response(register_status())
+
+
+class DataRegisterAcknowledgeView(APIView):
+    """Admin: confirm the current register (stores snapshot, user, time)."""
+
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        from common.data_register import active_entries, register_status, snapshot
+
+        DataRegisterAck.objects.update_or_create(
+            pk=1,
+            defaults={
+                "snapshot": snapshot(active_entries()),
+                "acknowledged_by": request.user,
+                "acknowledged_at": timezone.now(),
+            },
+        )
+        return Response(register_status())
 
 
 class ManagePageViewSet(PositionOrderedMixin, viewsets.ModelViewSet):

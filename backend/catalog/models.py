@@ -878,6 +878,32 @@ class Favorite(TimeStampedModel):
         return f"{self.user} ♥ {self.product}"
 
 
+class DataRegisterAck(models.Model):
+    """Singleton (pk=1): the data register as an admin last confirmed it.
+
+    ``snapshot`` maps entry key to ``{"category", "hash"}``
+    (``common.data_register.snapshot``); a difference to the current register
+    tells admins the privacy page needs a review.
+    """
+
+    snapshot = models.JSONField(default=dict)
+    acknowledged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return "Data register confirmation"
+
+
 class TrashSetting(models.Model):
     """Singleton (pk=1): how long trashed objects are kept before purge (#7)."""
 

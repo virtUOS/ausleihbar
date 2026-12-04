@@ -13,6 +13,8 @@ purpose: it feeds a legal page of a German university.
 a coverage test checks that no personal-data field is left unmapped.
 """
 
+import hashlib
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from importlib import import_module
@@ -77,6 +79,45 @@ def active_entries() -> list[dict]:
         for e in all_entries()
         if e.active()
     ]
+
+
+def snapshot(entries: list[dict]) -> dict:
+    """``{key: {"category", "hash"}}`` of the published entries; the hash
+    covers the whole entry, so any change to its text shows up."""
+    return {
+        e["key"]: {
+            "category": e["category"],
+            "hash": hashlib.sha256(
+                json.dumps(e, sort_keys=True).encode("utf-8")
+            ).hexdigest(),
+        }
+        for e in entries
+    }
+
+
+def register_status() -> dict:
+    """Whether the published register differs from what an admin last
+    confirmed (``catalog.DataRegisterAck``). Lists category names only."""
+    from catalog.models import DataRegisterAck
+
+    ack = DataRegisterAck.objects.filter(pk=1).first()
+    confirmed = (ack.snapshot if ack else None) or {}
+    current = snapshot(active_entries())
+    added = [v["category"] for k, v in current.items() if k not in confirmed]
+    removed = [v["category"] for k, v in confirmed.items() if k not in current]
+    updated = [
+        v["category"]
+        for k, v in current.items()
+        if k in confirmed and confirmed[k].get("hash") != v["hash"]
+    ]
+    at = ack.acknowledged_at if ack else None
+    return {
+        "changed": bool(added or removed or updated),
+        "added": added,
+        "removed": removed,
+        "updated": updated,
+        "acknowledged_at": at.isoformat() if at else None,
+    }
 
 
 def _administration_retention() -> str:
@@ -167,7 +208,9 @@ ENTRIES: list[Entry] = [
         "im Papierkorb (z. B. Pools, Produkte, Gegenstände) wird gespeichert, "
         "wer sie gelöscht hat. Bei Registrierungsschlüsseln für "
         "Lernplattformen wird gespeichert, wer sie ausgestellt hat, mit "
-        "einer optionalen Notiz.",
+        "einer optionalen Notiz. Wenn Administrierende Änderungen am "
+        "Datenverzeichnis der Datenschutzseite bestätigen, wird gespeichert, "
+        "wer das wann getan hat.",
         purpose="Nachvollziehbarkeit von Änderungen durch Administrierende "
         "und Verleihende, Wiederherstellung aus dem Papierkorb.",
         legal_basis="Art. 6 Abs. 1 lit. e DSGVO.",
@@ -187,6 +230,7 @@ ENTRIES: list[Entry] = [
             "catalog.Section.deleted_by",
             "basicbar_lti.LtiRegistrationToken.created_by",
             "basicbar_lti.LtiRegistrationToken.note",
+            "catalog.DataRegisterAck.acknowledged_by",
         ),
     ),
 ]
@@ -252,6 +296,7 @@ EXCEPTIONS: dict[str, str] = {
     **_content("desksharing.Place", ("name",), "name of a desk or meeting room"),
     "desksharing.Place.plan_symbol": "position of a place on the floor plan",
     "desksharing.Place.qr_token": "token of a place's QR label",
+    "catalog.DataRegisterAck.snapshot": "register keys, category names and content hashes, no personal data",
     "basicbar_lti.LtiRegistrationToken.token_hash": "hash of a one-time registration secret",
     # One hop from a user-linked model (``personal_fields``):
     "catalog.ProductImage.product": "gallery image of a product",
