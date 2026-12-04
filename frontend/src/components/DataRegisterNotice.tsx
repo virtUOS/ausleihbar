@@ -59,18 +59,22 @@ export function DataRegisterNotice() {
       <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{t("The data register of the privacy page has changed")}</p>
-        <ul className="mt-1 space-y-0.5 break-words">
-          {lines.map(([text, items]) => (items.length > 0 ? <li key={text}>{text}</li> : null))}
-        </ul>
+        {status.acknowledged_at === null ? (
+          <p className="mt-1">{t("The data register has not been reviewed yet.")}</p>
+        ) : (
+          <ul className="mt-1 space-y-0.5 break-words">
+            {lines.map(([text, items]) => (items.length > 0 ? <li key={text}>{text}</li> : null))}
+          </ul>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <Link to="/pages/privacy" className="underline underline-offset-2">
+          <Link to="/pages/privacy" className="rounded underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
             {t("Open privacy page")}
           </Link>
           <button
             type="button"
             onClick={acknowledge}
             disabled={busy}
-            className="rounded-md border border-amber-300 px-2 py-1 font-medium hover:bg-amber-100 disabled:opacity-60 dark:border-amber-700 dark:hover:bg-amber-900/50"
+            className="rounded-md border border-amber-300 px-2 py-1 font-medium hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-60 dark:border-amber-700 dark:hover:bg-amber-900/50"
           >
             {t("Reviewed")}
           </button>

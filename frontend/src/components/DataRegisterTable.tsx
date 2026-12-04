@@ -28,35 +28,7 @@ export function DataRegisterTable() {
         {t("Overview of processed data")}
       </h2>
 
-      <div className="mt-3 hidden overflow-x-auto rounded-xl border border-slate-200 sm:block dark:border-slate-800">
-        <table className="w-full text-left text-sm text-slate-800 dark:text-slate-200">
-          <thead className="bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-            <tr>
-              {FIELDS.map(([field, label]) => (
-                <th key={field} scope="col" className="px-3 py-2">
-                  {t(label)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {data.collected.map((entry) => (
-              <tr key={entry.key} className="align-top">
-                {FIELDS.map(([field]) => (
-                  <td
-                    key={field}
-                    className={`px-3 py-2 ${field === "category" ? "font-medium text-slate-900 dark:text-slate-100" : ""}`}
-                  >
-                    {entry[field]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <ul className="mt-3 space-y-3 sm:hidden">
+      <ul className="mt-3 space-y-3">
         {data.collected.map((entry) => (
           <li
             key={entry.key}
@@ -65,9 +37,9 @@ export function DataRegisterTable() {
             <h3 className="font-semibold text-slate-900 dark:text-slate-100">{entry.category}</h3>
             <dl className="mt-2 space-y-2">
               {FIELDS.slice(1).map(([field, label]) => (
-                <div key={field}>
-                  <dt className="text-xs font-semibold text-slate-600 dark:text-slate-400">{t(label)}</dt>
-                  <dd className="break-words">{entry[field]}</dd>
+                <div key={field} className="sm:grid sm:grid-cols-[10rem_1fr] sm:gap-3">
+                  <dt className="text-xs font-semibold text-slate-600 sm:pt-0.5 dark:text-slate-400">{t(label)}</dt>
+                  <dd className="min-w-0 break-words">{entry[field]}</dd>
                 </div>
               ))}
             </dl>

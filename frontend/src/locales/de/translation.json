@@ -2506,5 +2506,6 @@
   "Changed: {{items}}": "Geändert: {{items}}",
   "Open privacy page": "Datenschutzseite öffnen",
   "Reviewed": "Geprüft",
+  "The data register has not been reviewed yet.": "Das Datenverzeichnis wurde noch nicht geprüft.",
   "Data register marked as reviewed.": "Datenverzeichnis als geprüft markiert."
 }
