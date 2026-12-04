@@ -2070,6 +2070,19 @@ class PageDetailView(APIView):
         return Response(PageDetailSerializer(page).data)
 
 
+class DataRegisterView(APIView):
+    """Public data register for the privacy page (``/data-register/``)."""
+
+    permission_classes = []
+
+    def get(self, request):
+        from common.data_register import NOT_COLLECTED, active_entries
+
+        return Response(
+            {"collected": active_entries(), "not_collected": NOT_COLLECTED}
+        )
+
+
 class ManagePageViewSet(PositionOrderedMixin, viewsets.ModelViewSet):
     """Admin CRUD for content pages (Imprint, Privacy, …).
 
