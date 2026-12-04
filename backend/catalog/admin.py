@@ -67,6 +67,10 @@ admin.site.register(TrashSetting)
 class DataRegisterAckAdmin(admin.ModelAdmin):
     readonly_fields = ("snapshot", "acknowledged_by", "acknowledged_at")
 
+    def has_add_permission(self, request):
+        # An empty row would reset the confirmation.
+        return False
+
 
 @admin.register(Favorite)
 class FavoriteAdmin(admin.ModelAdmin):

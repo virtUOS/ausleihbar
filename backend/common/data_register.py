@@ -103,13 +103,18 @@ def register_status() -> dict:
     ack = DataRegisterAck.objects.filter(pk=1).first()
     confirmed = (ack.snapshot if ack else None) or {}
     current = snapshot(active_entries())
-    added = [v["category"] for k, v in current.items() if k not in confirmed]
-    removed = [v["category"] for k, v in confirmed.items() if k not in current]
-    updated = [
+    # Several entries may share a category: list each category once.
+    added = list(dict.fromkeys(
+        v["category"] for k, v in current.items() if k not in confirmed
+    ))
+    removed = list(dict.fromkeys(
+        v["category"] for k, v in confirmed.items() if k not in current
+    ))
+    updated = list(dict.fromkeys(
         v["category"]
         for k, v in current.items()
         if k in confirmed and confirmed[k].get("hash") != v["hash"]
-    ]
+    ))
     at = ack.acknowledged_at if ack else None
     return {
         "changed": bool(added or removed or updated),

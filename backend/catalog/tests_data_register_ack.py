@@ -73,6 +73,9 @@ class DataRegisterAckTests(APITestCase):
         setting.save()
         data = self.client.get(self.status_url).json()
         self.assertIn(ACCOUNT, data["updated"])
+        self.assertEqual(data["added"], [])
+        self.assertEqual(data["removed"], [])
+        self.assertEqual(len(data["updated"]), len(set(data["updated"])))
         self.assertTrue(data["changed"])
 
     def test_non_admin_forbidden(self):
