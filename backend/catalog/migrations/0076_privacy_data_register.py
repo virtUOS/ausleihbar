@@ -11,7 +11,8 @@ Betroffenen" becomes "Rechte der Betroffenen" (purpose, legal basis and
 retention now come from the register). Only an unpublished page that still
 carries both seeded headings is touched, so an admin's own edits are never
 overwritten (idempotent). Reversible while the replacement is unchanged: the
-removed inventory is restored from the copy kept below.
+removed inventory and banner sentence are restored from the copies kept
+below (not on published pages).
 """
 import re
 
@@ -31,6 +32,17 @@ NEW = (
     "Vorgaben des Betriebs: <em>(durch den Betrieb zu ergänzen)</em>.</p>\n"
     "<p><strong>Entwurf:</strong> Rechtsgrundlagen und Speicherdauern in der "
     "Übersicht sind mit der/dem Datenschutzbeauftragten abzustimmen.</p>\n"
+)
+
+# Second sentence of the draft banner (the bold first sentence stays).
+BANNER_OLD = (
+    "Dieser Text listet die im System gespeicherten personenbezogenen Daten "
+    "auf und ist die Grundlage für die Datenschutz- erklärung. Er muss "
+    "aktualisiert werden, sobald sich die gespeicherten Daten ändern."
+)
+BANNER_NEW = (
+    "Die Übersicht der verarbeiteten Daten unten auf dieser Seite wird aus dem "
+    "System erzeugt; der übrige Text wird von Hand gepflegt."
 )
 
 # The inventory as seeded (0019 + 0028 + 0046 + 0074), for the reverse step.
@@ -99,13 +111,16 @@ def replace_inventory(apps, schema_editor):
         value = getattr(page, field, None)
         if not value:
             continue
+        banner = _pattern(BANNER_OLD).search(value)
+        if banner is not None:
+            value = value[: banner.start()] + BANNER_NEW + value[banner.end():]
+            changed = True
         start = _pattern(START).search(value)
         end = _pattern(END).search(value)
-        if start is None or end is None or start.start() >= end.start():
-            continue
-        value = value[: start.start()] + NEW + RIGHTS + value[end.end():]
+        if start is not None and end is not None and start.start() < end.start():
+            value = value[: start.start()] + NEW + RIGHTS + value[end.end():]
+            changed = True
         setattr(page, field, value)
-        changed = True
     if changed:
         page.save()
 
@@ -113,15 +128,20 @@ def replace_inventory(apps, schema_editor):
 def restore_inventory(apps, schema_editor):
     Page = apps.get_model("catalog", "Page")
     page = Page.objects.filter(slug="privacy").first()
-    if page is None:
+    if page is None or page.is_published:
         return
     changed = False
     for field in FIELDS:
         value = getattr(page, field, None)
-        if not value or NEW + RIGHTS not in value:
+        if not value:
             continue
-        setattr(page, field, value.replace(NEW + RIGHTS, OLD + END, 1))
-        changed = True
+        if BANNER_NEW in value:
+            value = value.replace(BANNER_NEW, BANNER_OLD, 1)
+            changed = True
+        if NEW + RIGHTS in value:
+            value = value.replace(NEW + RIGHTS, OLD + END, 1)
+            changed = True
+        setattr(page, field, value)
     if changed:
         page.save()
 

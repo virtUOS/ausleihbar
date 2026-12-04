@@ -64,7 +64,10 @@ class PrivacyRegisterMigrationTests(TestCase):
             "<h2>Gespeicherte Daten</h2>",
         )
         self._page(edited)
-        self.assertEqual(self._forward().body_de, edited)
+        body = self._forward().body_de
+        # The inventory is untouched (only the banner sentence changes).
+        self.assertIn("<h3>Benutzerkonto</h3>", body)
+        self.assertNotIn("Übersicht unten auf dieser Seite", body)
 
     def test_no_page_is_fine(self):
         migration.replace_inventory(apps, None)
@@ -85,3 +88,34 @@ class PrivacyRegisterMigrationTests(TestCase):
         page.save()
         migration.restore_inventory(apps, None)
         self.assertIn("Übersicht dort", Page.objects.get(slug="privacy").body_de)
+
+    def test_replaces_banner_sentence_keeps_bold_sentence(self):
+        self._page()
+        body = self._forward().body_de
+        self.assertNotIn("Dieser Text listet", body)
+        self.assertIn("wird aus dem System erzeugt; der übrige Text wird von Hand", body)
+        self.assertIn("<strong>Entwurf – nicht veröffentlichen", body)
+
+    def test_edited_banner_does_not_block_main_replacement(self):
+        edited = SEEDED.replace("Dieser Text listet", "Unser Text listet")
+        self._page(edited)
+        body = self._forward().body_de
+        self.assertIn("Unser Text listet", body)
+        self.assertNotIn("<h3>Benutzerkonto</h3>", body)
+
+    def test_edited_main_anchor_still_replaces_banner(self):
+        edited = SEEDED.replace(
+            "<h2>Welche personenbezogenen Daten werden gespeichert?</h2>",
+            "<h2>Gespeicherte Daten</h2>",
+        )
+        self._page(edited)
+        body = self._forward().body_de
+        self.assertIn("Gespeicherte Daten", body)
+        self.assertIn("Hand gepflegt", body)
+
+    def test_backward_skips_published_page(self):
+        self._page()
+        self._forward()
+        Page.objects.filter(slug="privacy").update(is_published=True)
+        migration.restore_inventory(apps, None)
+        self.assertIn("Übersicht unten auf dieser Seite", Page.objects.get(slug="privacy").body_de)
