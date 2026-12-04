@@ -1543,3 +1543,23 @@ export interface PoolCourse {
   created_at: string;
   updated_at: string;
 }
+
+export interface DataRegisterEntry {
+  key: string;
+  category: string;
+  data: string;
+  purpose: string;
+  legal_basis: string;
+  retention: string;
+}
+export interface DataRegister {
+  collected: DataRegisterEntry[];
+  not_collected: string[];
+}
+export interface DataRegisterStatus {
+  changed: boolean;
+  added: string[];
+  removed: string[];
+  updated: string[];
+  acknowledged_at: string | null;
+}

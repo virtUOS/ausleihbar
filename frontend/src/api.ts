@@ -73,6 +73,8 @@ import type {
   Branding,
   PageLink,
   PageDetail,
+  DataRegister,
+  DataRegisterStatus,
   CmsPage,
   CmsPageInput,
   PoolAvailability,
@@ -1297,6 +1299,13 @@ export const api = {
   getFooterPages: () => getJson<PageLink[]>("/api/pages/"),
   /** Public read of one published page by slug. */
   getPage: (slug: string) => getJson<PageDetail>(`/api/pages/${slug}/`),
+  /** Public data register shown on the privacy page. */
+  getDataRegister: () => getJson<DataRegister>("/api/data-register/"),
+  /** App admins: has the register changed since it was last confirmed? */
+  getDataRegisterStatus: () =>
+    getJson<DataRegisterStatus>("/api/manage/data-register/status/"),
+  acknowledgeDataRegister: () =>
+    mutate<DataRegisterStatus>("/api/manage/data-register/acknowledge/", "POST", {}),
   listPages: () => getJson<Paginated<CmsPage>>("/api/manage/pages/?page_size=2000"),
   createPage: (data: CmsPageInput) =>
     mutate<CmsPage>("/api/manage/pages/", "POST", data),
