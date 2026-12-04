@@ -82,23 +82,27 @@ ENTRIES: list[Entry] = [
         key="common.session",
         category="Sitzung",
         data="Technisch notwendige Cookies: ein Sitzungs-Cookie nach der "
-        "Anmeldung (die zugehörige Sitzung wird auf dem Server gespeichert) "
-        "und ein Cookie zum Schutz vor Formular-Fälschung (CSRF).",
+        "Anmeldung und ein Cookie zum Schutz vor Formular-Fälschung (CSRF). "
+        "Auf dem Server wird zur Sitzung ein Datensatz gespeichert, der auch "
+        "das ID-Token des Hochschul-Logins (Name, E-Mail-Adresse und "
+        "übermittelte Attribute) enthält.",
         purpose="Aufrechterhaltung der angemeldeten Sitzung und Schutz vor "
         "Missbrauch.",
         legal_basis="Art. 6 Abs. 1 lit. e DSGVO; § 25 Abs. 2 TDDDG "
         "(unbedingt erforderlich).",
-        retention="Bis zur Abmeldung bzw. zum Ablauf der Sitzung; die "
-        "Sitzungsdaten werden danach gelöscht.",
+        retention="Die Sitzung endet mit der Abmeldung oder nach 14 Tagen. Der "
+        "Sitzungsdatensatz auf dem Server bleibt bis zur Bereinigung "
+        "abgelaufener Sitzungen durch den Betrieb bestehen.",
     ),
 ]
 
 # Explicit reassurances. Each claim was checked against the code.
 NOT_COLLECTED: list[str] = [
     "Es werden keine Profilbilder oder Dateien von Ausleihenden gespeichert.",
-    "Inhalte von E-Mails werden nicht gespeichert; protokolliert wird nur, "
-    "an wen und wann eine Erinnerung wegen überfälliger Gegenstände "
-    "gesendet wurde.",
+    "Versandte E-Mails werden nicht archiviert; darin enthaltene Freitexte "
+    "(Bestätigungsnachricht, Verwarnungsnotiz) sind Teil der Buchungs- bzw. "
+    "Verwarnungsdaten. Protokolliert wird zusätzlich, an wen und wann eine "
+    "Erinnerung wegen überfälliger Gegenstände gesendet wurde.",
     "Es werden keine Tracking- oder Analyse-Cookies gesetzt.",
     "Meldungen über blockierte Inhalte (Content-Security-Policy) enthalten "
     "keine personenbezogenen Daten; gespeichert werden nur der Seitenpfad "

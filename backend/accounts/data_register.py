@@ -23,7 +23,7 @@ def _account_retention() -> str:
         window = "1 Jahr" if years == 1 else f"{years} Jahre"
     return base + (
         f"Konten ohne Aktivität seit {window} und ohne laufende Ausleihe "
-        "werden automatisch anonymisiert (Name, E-Mail-Adresse, Kennungen "
+        "werden automatisch anonymisiert; Administrierende sind davon ausgenommen (Name, E-Mail-Adresse, Kennungen "
         "und freie Texte werden entfernt; die Vorgangshistorie bleibt "
         "ohne Personenbezug erhalten)."
     )
@@ -47,13 +47,13 @@ ENTRIES = [
         data="Name, E-Mail-Adresse, Nutzerkennung und OIDC-Kennung (Subject) "
         "sowie die bei der Anmeldung übermittelten Attribute (Claims, z. B. "
         "Gruppen- oder Zugehörigkeitsangaben des Hochschul-Logins), "
-        "bevorzugte Sprache, Zeitpunkt der letzten Anmeldung und der "
+        "bevorzugte Sprache, bei lokalen Konten (nur Administrations-Notzugänge) der Passwort-Hash, Zeitpunkt der letzten Anmeldung und der "
         "Verifizierung sowie der Sperrstatus.",
         purpose="Anmeldung, Zuordnung von Ausleihen, Benachrichtigung per "
         "E-Mail, Zugriffssteuerung über Gruppen und Sperrung bei "
         "Verstößen.",
         legal_basis="Art. 6 Abs. 1 lit. e DSGVO (Wahrnehmung einer Aufgabe im "
-        "öffentlichen Interesse – Ausleihe von Hochschulgeräten).",
+        "öffentlichen Interesse – Ausleihe von Gegenständen der Hochschule).",
         retention=_account_retention,
         fields=(
             "accounts.User.username",
@@ -81,8 +81,10 @@ ENTRIES = [
         "verwalten darf.",
         legal_basis="Art. 6 Abs. 1 lit. e DSGVO.",
         retention="Bis zur Entfernung aus der Gruppe bzw. zur Anonymisierung "
-        "oder Löschung des Kontos; automatisch ermittelte Zugehörigkeiten "
-        "werden nicht gespeichert, sondern bei der Anmeldung berechnet.",
+        "oder Löschung des Kontos; über Login-Attribute ermittelte Gruppenzugehörigkeiten "
+        "werden nicht gespeichert, sondern bei Bedarf berechnet; nur die "
+        "Administrationsrolle, die aus einer Gruppe des Hochschul-Logins "
+        "abgeleitet wird, wird am Konto gespeichert.",
         fields=(
             "accounts.AccessGroup.members",
             "accounts.User.is_staff",
