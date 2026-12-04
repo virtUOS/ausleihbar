@@ -393,7 +393,7 @@ university IdP instead and drop this service.
 
 **Schedule these on every install:** `release_cart_holds`,
 `send_confirmation_mails`, `send_overdue_reminders`, `send_pickup_reminders`, `expire_uncollected_bookings`, `refresh_holidays`,
-`purge_trash`. The remaining ones only matter once you use that feature.
+`purge_trash`, `clearsessions`. The remaining ones only matter once you use that feature.
 
 | Command | Cadence | Purpose | If you don't schedule it |
 |---|---|---|---|
@@ -406,6 +406,7 @@ university IdP instead and drop this service.
 | `review_defects` | daily/weekly | Nudge lenders about long-standing defective units. | Lenders get no defect-review reminders. |
 | `notify_missing_products` | hourly | For an upcoming pickup whose unit is overdue (not returned), rebook it to a free unit or warn the borrower ahead of time (`--dry-run` to preview). Only fires for products with a `missing_notice_lead` set. | Borrowers aren't warned in advance when a device won't be back in time; no automatic rebooking of overdue units. |
 | `purge_trash` | daily | Hard-delete catalog objects (products, resources, pools, …) that have sat in the trash past the retention window (default 30 days; configurable via `GET/PUT /api/manage/trash-setting/`; `--dry-run` to preview). | Soft-deleted objects stay restorable in the trash indefinitely and are never permanently removed. |
+| `clearsessions` | daily | Django's built-in command: delete expired login sessions from the database (a session row holds the ID token of the SSO login with name, e-mail and claims; sessions expire after 14 days without logout). | Expired session rows — including that personal data — stay in the database (and backups) indefinitely. |
 | `cleanup_rich_images` | weekly | Delete uploaded rich-text images no longer referenced anywhere (incl. trashed rows and all language columns) and older than `--days` (default 7, protects fresh uploads; `--dry-run` to preview). | Orphaned rich-text images stay in media storage indefinitely. |
 | `release_unstarted_items` | every 5 min | Item check-in (self-service hourly products with *check-in required*): release items whose borrower has not checked in by the deadline (start or submission time + the product's release minutes, at most the period end) as "Nicht wahrgenommen", cancel bookings whose items are all released and mail the borrower. No automatic strike. Only needed once a product requires check-in. | Items that require a check-in and missed it keep blocking their slots until the nightly `expire_uncollected_bookings` run releases them (door signs and the QR page already show them as not taken up after the deadline). |
 | `desks_tick` | every 5 min | Desksharing: release reservations without check-in after the short grace while places of their kind are scarce, otherwise mark them "potentially free" after the normal grace (grace and scarcity per department and kind). Only needed when desksharing is enabled. | Unused desk and meeting room reservations are never released or marked potentially free. |
@@ -969,6 +970,7 @@ example (these cover a normal install):
 */5 * * * *   cd /opt/ausleihbar && docker compose -f docker-compose.prod.yml exec -T backend python manage.py release_unstarted_items
 30 3 * * *    cd /opt/ausleihbar && docker compose -f docker-compose.prod.yml exec -T backend python manage.py purge_trash
 45 3 * * 0    cd /opt/ausleihbar && docker compose -f docker-compose.prod.yml exec -T backend python manage.py cleanup_rich_images
+0  4 * * *    cd /opt/ausleihbar && docker compose -f docker-compose.prod.yml exec -T backend python manage.py clearsessions
 ```
 
 (`release_unstarted_items` is harmless without check-in products: it only
