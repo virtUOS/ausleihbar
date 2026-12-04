@@ -90,9 +90,10 @@ ENTRIES: list[Entry] = [
         "Missbrauch.",
         legal_basis="Art. 6 Abs. 1 lit. e DSGVO; § 25 Abs. 2 TDDDG "
         "(unbedingt erforderlich).",
-        retention="Die Sitzung endet mit der Abmeldung oder nach 14 Tagen. Der "
-        "Sitzungsdatensatz auf dem Server bleibt bis zur Bereinigung "
-        "abgelaufener Sitzungen durch den Betrieb bestehen.",
+        retention="Mit der Abmeldung endet die Sitzung und der Sitzungsdatensatz "
+        "auf dem Server wird gelöscht. Ohne Abmeldung läuft die Sitzung "
+        "nach 14 Tagen ab; der abgelaufene Datensatz bleibt dann bis zur "
+        "Bereinigung durch den Betrieb bestehen.",
     ),
 ]
 

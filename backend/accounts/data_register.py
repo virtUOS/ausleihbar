@@ -23,9 +23,10 @@ def _account_retention() -> str:
         window = "1 Jahr" if years == 1 else f"{years} Jahre"
     return base + (
         f"Konten ohne Aktivität seit {window} und ohne laufende Ausleihe "
-        "werden automatisch anonymisiert; Administrierende sind davon ausgenommen (Name, E-Mail-Adresse, Kennungen "
+        "werden automatisch anonymisiert (Name, E-Mail-Adresse, Kennungen "
         "und freie Texte werden entfernt; die Vorgangshistorie bleibt "
-        "ohne Personenbezug erhalten)."
+        "ohne Personenbezug erhalten). Administrierende sind davon "
+        "ausgenommen."
     )
 
 
@@ -47,8 +48,9 @@ ENTRIES = [
         data="Name, E-Mail-Adresse, Nutzerkennung und OIDC-Kennung (Subject) "
         "sowie die bei der Anmeldung übermittelten Attribute (Claims, z. B. "
         "Gruppen- oder Zugehörigkeitsangaben des Hochschul-Logins), "
-        "bevorzugte Sprache, bei lokalen Konten (nur Administrations-Notzugänge) der Passwort-Hash, Zeitpunkt der letzten Anmeldung und der "
-        "Verifizierung sowie der Sperrstatus.",
+        "bevorzugte Sprache, bei lokalen Konten (nur "
+        "Administrations-Notzugänge) der Passwort-Hash, Zeitpunkt der "
+        "letzten Anmeldung und der Verifizierung sowie der Sperrstatus.",
         purpose="Anmeldung, Zuordnung von Ausleihen, Benachrichtigung per "
         "E-Mail, Zugriffssteuerung über Gruppen und Sperrung bei "
         "Verstößen.",
