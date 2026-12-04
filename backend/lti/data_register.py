@@ -23,10 +23,13 @@ ENTRIES = [
         key="lti.course_pools",
         category="Kurs-Pools über Lernplattformen",
         data="Beim Aufruf aus einer Lernplattform (LTI) übermittelt diese "
-        "Name, E-Mail-Adresse, eine plattforminterne Nutzerkennung, Rollen "
-        "im Kurs und Kursangaben (Kennung und Titel). Bei Konten, die über "
-        "die Lernplattform angelegt wurden, werden diese Angaben am Konto "
-        "gespeichert. Gespeichert werden außerdem die Verknüpfung der "
+        "Angaben zur Person und zum Kurs, u. a. Name, E-Mail-Adresse, eine "
+        "plattforminterne Nutzerkennung, Rollen im Kurs und Kursangaben "
+        "(Kennung und Titel) sowie ggf. weitere Kennungen der Plattform wie "
+        "Benutzername oder Personenkennung. Bei Konten, die über die "
+        "Lernplattform angelegt wurden, werden alle mit dem Aufruf "
+        "übermittelten Angaben am Konto gespeichert und bei jedem Aufruf "
+        "aktualisiert. Gespeichert werden außerdem die Verknüpfung der "
         "Nutzerkennung der Lernplattform mit dem Konto, die Mitgliedschaft "
         "in der Gruppe eines Kurses, die Verknüpfung eines Kurses mit einem "
         "Pool (Kurskennung, Kurstitel, anlegende Lehrperson) und bei "

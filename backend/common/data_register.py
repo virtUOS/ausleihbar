@@ -236,8 +236,6 @@ EXCEPTIONS: dict[str, str] = {
     "catalog.Resource.storage_location": "where an item is stored",
     "catalog.Resource.owning_institution": "organisational unit owning an item",
     "catalog.Resource.procuring_institution": "organisational unit that bought an item",
-    "catalog.Resource.condition_note": "lenders' note on an item's condition",
-    "catalog.Resource.defect_note": "lenders' description of an item's defect",
     **_content(
         "catalog.ResourcePool",
         ("name", "description", "address", "room", "directions", "email_note"),
@@ -246,8 +244,6 @@ EXCEPTIONS: dict[str, str] = {
     "catalog.ResourcePool.pool_id": "pool slug",
     "catalog.ResourcePool.accent_color": "pool colour",
     "catalog.ResourcePool.opening_hours": "pool opening hours",
-    "catalog.ResourcePool.email": "pool's public contact address, published in the shop on purpose",
-    "catalog.ResourcePool.phone": "pool's public contact number, published in the shop on purpose",
     "catalog.ResourcePool.defect_gitlab_url": "GitLab project URL of a pool (configuration)",
     "catalog.ResourcePool.defect_gitlab_token": "GitLab access token (secret, not personal)",
     "accounts.AccessGroup.name": "name of a group",
@@ -257,38 +253,87 @@ EXCEPTIONS: dict[str, str] = {
     "desksharing.Place.plan_symbol": "position of a place on the floor plan",
     "desksharing.Place.qr_token": "token of a place's QR label",
     "basicbar_lti.LtiRegistrationToken.token_hash": "hash of a one-time registration secret",
+    # One hop from a user-linked model (``personal_fields``):
+    "catalog.ProductImage.product": "gallery image of a product",
+    "catalog.ProductSetImage.product_set": "gallery image of a set",
+    "catalog.ProductSetItem.product": "product contained in a set",
+    "catalog.ProductSetItem.product_set": "set a product belongs to",
+    "lending.Block.product": "product a closure applies to",
+    "lending.Block.resource": "item a closure applies to",
+    "lending.Block.resource_pool": "pool a closure applies to",
+    "lending.Block.reason": "public reason of a closure (e.g. holiday)",
+    **_content("desksharing.Room", ("name",), "name of a room"),
+    "desksharing.Room.pool": "department a room belongs to",
+    "desksharing.DeskSettings.pool": "department the settings belong to",
+    "desksharing.DeskSettings.assistant_group": "group of a department's assistants",
+    "desksharing.DeskSettings.business_hours": "department business hours",
+    "desksharing.DeskSettings.status_presets": "department's status suggestions",
+    "desksharing.Display.resource": "item a sign is attached to",
+    "desksharing.Display.name": "name of a display",
+    "desksharing.Display.firmware": "firmware version of a display",
+    "desksharing.Display.last_etag": "cache tag of a display's last frame",
+    "desksharing.Display.pairing_code": "short-lived pairing code of a display",
+    "desksharing.Display.secret_hash": "hash of a display's device secret",
+    "desksharing.Display.ui_state": "button-session state of a display (no person)",
 }
+
+
+def _is_text(field) -> bool:
+    return isinstance(field, (models.TextField, models.JSONField)) or (
+        isinstance(field, models.CharField) and not field.choices
+    )
 
 
 def personal_fields() -> set[str]:
     """Fields of all installed models that look like personal data
-    (``app_label.Model.field``): relations to the user model, e-mail and IP
-    fields, and — on the user model or a model with a user relation — free
-    text (``TextField``, ``CharField`` without choices) and ``JSONField``.
-    Auto-created fields and reverse relations never count."""
+    (``app_label.Model.field``):
+
+    - relations to the user model, e-mail and IP fields;
+    - on the user model or a model with a user relation ("user-linked"):
+      free text (``TextField``, ``CharField`` without choices) and
+      ``JSONField``;
+    - one hop further, on models with a FK/O2O to a user-linked model
+      (e.g. a booking position of a booking): that relation and their free
+      text / JSON.
+
+    Auto-created fields and reverse relations never count. Limit: models two
+    or more hops away from a user, and personal data in other field types
+    (dates, numbers, flags), are only covered where an entry maps them by
+    hand."""
     user_model = apps.get_model(settings.AUTH_USER_MODEL)
+    concrete = [m for m in apps.get_models() if not m._meta.proxy]
+
+    def relations(model):
+        return [
+            f for f in (*model._meta.fields, *model._meta.many_to_many)
+            if f.is_relation and not f.auto_created
+        ]
+
+    linked = {
+        m for m in concrete
+        if m is user_model or any(f.related_model is user_model for f in relations(m))
+    }
     found: set[str] = set()
-    for model in apps.get_models():
-        if model._meta.proxy:
-            continue
+    for model in concrete:
         own = [
             f for f in (*model._meta.local_fields, *model._meta.local_many_to_many)
             if not f.auto_created
         ]
-        links_user = model is user_model or any(
-            f.is_relation and f.related_model is user_model
-            for f in (*model._meta.fields, *model._meta.many_to_many)
-        )
+        hops = {
+            f for f in relations(model)
+            if (f.many_to_one or f.one_to_one)
+            and f.related_model in linked and f.related_model is not user_model
+        }
+        near_user = model in linked or bool(hops)
         for field in own:
             if field.is_relation:
-                personal = field.related_model is user_model
+                personal = field.related_model is user_model or (
+                    model not in linked and field in hops
+                )
             elif isinstance(field, (models.EmailField, models.GenericIPAddressField)):
                 personal = True
             else:
-                personal = links_user and (
-                    isinstance(field, (models.TextField, models.JSONField))
-                    or (isinstance(field, models.CharField) and not field.choices)
-                )
+                personal = near_user and _is_text(field)
             if personal:
                 found.add(f"{model._meta.label}.{field.name}")
     return found

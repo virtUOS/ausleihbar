@@ -271,7 +271,7 @@ def set_hide_name(user, hide: bool) -> None:
 # Retention ----------------------------------------------------------------
 
 
-def _retention_by_pool() -> dict[int, int]:
+def retention_by_pool() -> dict[int, int]:
     """Retention days of every pool that has places, bookings or series
     (default when unset)."""
     pool_ids = set(
@@ -287,14 +287,14 @@ def _retention_by_pool() -> dict[int, int]:
     return {pid: configured.get(pid, DEFAULT_RETENTION_DAYS) for pid in pool_ids}
 
 
-def _personal_data():
+def personal_data_q():
     return Q(holder__isnull=False) | Q(booked_by__isnull=False) | ~Q(comment="") | Q(
         series__isnull=False
     )
 
 
 def _anonymize(qs) -> int:
-    rows = qs.filter(_personal_data())
+    rows = qs.filter(personal_data_q())
     # Record a no-show before the holder link goes (same rule as
     # ``desks_tick``, which skips anonymized rows).
     rows.filter(
@@ -322,7 +322,7 @@ def anonymize_due(now=None) -> dict:
     counts = {
         "reservations": 0, "series": 0, "absences": 0, "requests": 0, "display_events": 0,
     }
-    retention = _retention_by_pool()
+    retention = retention_by_pool()
     with transaction.atomic():
         # Opted-out desk holders: right after the end (series: after the
         # last day or the cancellation).

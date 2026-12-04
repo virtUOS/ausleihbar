@@ -85,7 +85,10 @@ OPTIONAL_KEYS = {
     "catalog.ai",
     "catalog.translation",
 }
-ALWAYS_KEYS = {"common.browser_storage", "common.recipients", "common.administration"}
+ALWAYS_KEYS = {
+    "common.browser_storage", "common.recipients", "common.administration",
+    "catalog.pool_contacts", "catalog.item_notes",
+}
 SERVICES_OFF = {
     "AI_PROVIDER": "none",
     "CONTENT_TRANSLATION_PROVIDER": "none",
@@ -251,3 +254,31 @@ class OptionalAreaTests(TestCase):
             self.assertTrue(all(isinstance(v, str) and v for v in item.values()), item)
         self.assertIn("desksharing.room_signs", {e["key"] for e in entries})
 
+    def _desk_retention(self):
+        entries = {e["key"]: e for e in active_entries()}
+        return entries["desksharing.reservations"]["retention"]
+
+    def test_desk_retention_counts_default_for_data_without_department(self):
+        from desksharing.models import DisplayEvent
+
+        self._enable_desks(days=30)
+        self.assertIn("30 Tage nach Ende", self._desk_retention())
+        DisplayEvent.objects.create(display_label="Tür", action="book")
+        text = self._desk_retention()
+        self.assertIn("30", text)
+        self.assertIn("90", text)
+
+    def test_desk_retention_counts_absence_of_person_in_no_department(self):
+        from datetime import date
+
+        from accounts.models import User
+        from desksharing.models import Absence
+
+        self._enable_desks(days=30)
+        person = User.objects.create_user("nobody", password="x")
+        Absence.objects.create(
+            user=person, start_date=date(2027, 1, 4), end_date=date(2027, 1, 5)
+        )
+        text = self._desk_retention()
+        self.assertIn("30", text)
+        self.assertIn("90", text)

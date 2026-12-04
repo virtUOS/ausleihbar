@@ -8,6 +8,9 @@ display entries only while a display of that kind is paired. Retention texts
 read the departments' live ``retention_days`` (``privacy.anonymize_due``).
 """
 
+from django.contrib.auth import get_user_model
+from django.db.models import Q
+
 from common.data_register import Entry
 
 LEGAL_BASIS = "Art. 6 Abs. 1 lit. e DSGVO."
@@ -46,17 +49,48 @@ def _board(content: str) -> bool:
 
 
 def _retention_range() -> tuple[int, int]:
-    """Lowest and highest retention of the departments whose data the
-    retention pass handles (those with places, bookings or series) plus the
-    enabled ones."""
-    from . import privacy
-    from .models import DeskSettings
+    """Lowest and highest retention ``privacy.anonymize_due`` applies to the
+    stored data: the departments with places, bookings or series, the
+    enabled ones, the departments of door-display events, and the default
+    for data without a department (bookings, series and events without one,
+    absences of people in no department)."""
+    from . import privacy, rights
+    from .models import Absence, DeskSettings, DisplayEvent, Reservation, Series
 
-    days = set(privacy._retention_by_pool().values()) | set(
+    default = privacy.DEFAULT_RETENTION_DAYS
+    by_pool = privacy.retention_by_pool()
+    days = set(by_pool.values()) | set(
         DeskSettings.objects.filter(
             enabled=True, pool__is_active=True, pool__deleted_at__isnull=True
         ).values_list("retention_days", flat=True)
     )
+    # Door-display events: their department's setting, else the default.
+    event_pools = set(
+        DisplayEvent.objects.filter(pool__isnull=False).values_list("pool_id", flat=True)
+    )
+    configured = dict(
+        DeskSettings.objects.filter(pool_id__in=event_pools).values_list(
+            "pool_id", "retention_days"
+        )
+    )
+    days |= {configured.get(pid, default) for pid in event_pools}
+    # Data without a department falls back to the default.
+    if (
+        Reservation.objects.filter(pool__isnull=True)
+        .filter(privacy.personal_data_q()).exists()
+        or Series.objects.filter(pool__isnull=True)
+        .filter(Q(holder__isnull=False) | Q(booked_by__isnull=False) | ~Q(comment=""))
+        .exists()
+        or DisplayEvent.objects.filter(pool__isnull=True).exists()
+    ):
+        days.add(default)
+    # Absences: the shortest retention of the person's departments.
+    absent_users = get_user_model().objects.filter(
+        pk__in=Absence.objects.values("user_id")
+    )
+    for user in absent_users:
+        pools = rights.member_pool_ids(user)
+        days.add(min((by_pool.get(p, default) for p in pools), default=default))
     if not days:
         days = {privacy.DEFAULT_RETENTION_DAYS}
     return min(days), max(days)
@@ -177,7 +211,9 @@ ENTRIES = [
         "Person und eintragende Person. Ein Grund oder eine Art der "
         "Abwesenheit wird nicht gespeichert. Angezeigt wird eine "
         "Abwesenheit nur der Person selbst sowie den Administrierenden "
-        "und Assistenzen des Pools.",
+        "und Assistenzen des Pools. Andere sehen den festen Arbeitsplatz "
+        "einer abwesenden Person in dieser Zeit als frei; auf "
+        "Anzeigetafeln erscheint sie an ganztägig abwesenden Tagen nicht.",
         purpose="Freigabe gebuchter und fester Arbeitsplätze während der "
         "Abwesenheit.",
         legal_basis=LEGAL_BASIS,
@@ -274,7 +310,8 @@ ENTRIES = [
         category="Türschilder an Räumen",
         data="Türschilder zeigen öffentlich die heutige Belegung der Plätze "
         "eines Raums: bei Arbeitsplätzen den Namen der gebuchten Person "
-        "(nicht bei Personen, die ihren Namen verbergen) und ggf. ihren "
+        "bzw. der Person mit festem Arbeitsplatz (nicht bei Personen, die "
+        "ihren Namen verbergen) und ggf. ihren "
         "persönlichen Status, bei Besprechungsräumen den Kommentar oder "
         "den Namen. Über die Tasten am Schild lassen sich Buchungen ein- "
         "und auschecken und Besprechungsräume spontan ohne Personenbezug "
@@ -287,6 +324,8 @@ ENTRIES = [
         fields=(
             "desksharing.Reservation.display",
             "desksharing.DisplayEvent.reservation",
+            "desksharing.DisplayEvent.pool",
+            "desksharing.DisplayEvent.display_label",
             "desksharing.DisplayEvent.place",
             "desksharing.DisplayEvent.room",
             "desksharing.DisplayEvent.action",

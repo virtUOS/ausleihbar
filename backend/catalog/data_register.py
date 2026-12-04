@@ -27,6 +27,43 @@ def _translation_used() -> bool:
 
 ENTRIES = [
     Entry(
+        key="catalog.pool_contacts",
+        category="Kontaktangaben der Pools",
+        data="Vom Verleihteam gepflegte Kontaktangaben eines Pools "
+        "(E-Mail-Adresse und Telefonnummer). Sie können eine Person aus "
+        "dem Verleihteam nennen und werden im Katalog veröffentlicht.",
+        purpose="Erreichbarkeit des Verleihteams für Ausleihende.",
+        legal_basis="Art. 6 Abs. 1 lit. e DSGVO.",
+        retention="Bis zur Änderung durch das Verleihteam oder zur Löschung "
+        "des Pools.",
+        fields=(
+            "catalog.ResourcePool.email",
+            "catalog.ResourcePool.phone",
+        ),
+    ),
+    Entry(
+        key="catalog.item_notes",
+        category="Zustands- und Defektnotizen",
+        data="Freitexte des Verleihteams zum Zustand und zu Defekten eines "
+        "Gegenstands sowie der Verlauf der Defekte (Meldung, Behebung, "
+        "ggf. Link auf ein GitLab-Ticket). Die Texte beschreiben den "
+        "Gegenstand, können aber eine Person erwähnen (z. B. bei der "
+        "Rückgabe festgestellte Schäden).",
+        purpose="Pflege des Bestands und Behebung von Defekten.",
+        legal_basis="Art. 6 Abs. 1 lit. e DSGVO.",
+        retention="Bis zur Änderung durch das Verleihteam bzw. bis zur "
+        "endgültigen Löschung des Gegenstands.",
+        fields=(
+            "catalog.Resource.condition_note",
+            "catalog.Resource.defect_note",
+            "catalog.ResourceDefect.resource",
+            "catalog.ResourceDefect.note",
+            "catalog.ResourceDefect.created_at",
+            "catalog.ResourceDefect.resolved_at",
+            "catalog.ResourceDefect.gitlab_issue_url",
+        ),
+    ),
+    Entry(
         key="catalog.favorites",
         category="Merkliste",
         data="Von angemeldeten Personen als Favorit markierte Produkte.",

@@ -49,5 +49,9 @@ class DataRegisterCoverageTests(SimpleTestCase):
             "accounts.AccessGroup.members",   # M2M to the user model
         ):
             self.assertIn(name, found)
+        # One hop: relations to and free text on models next to a user-linked one.
+        self.assertIn("lending.BookingItem.booking", found)
+        self.assertIn("desksharing.DisplayEvent.reservation", found)
+        self.assertIn("catalog.ResourceDefect.note", found)
         self.assertNotIn("lending.Booking.id", found)
         self.assertNotIn("lending.Booking.status", found)  # CharField with choices
