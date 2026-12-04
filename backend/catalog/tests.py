@@ -5876,7 +5876,23 @@ class ComplementaryProductTests(APITestCase):
         self.assertEqual(self._complements(self.a), [self.b.id])
 
 
-class PrivacyFreeTextMigrationTests(TestCase):
+class _PreRegisterPrivacyPage:
+    """The earlier privacy-draft migrations are tested against the page as
+    they left it; 0076 (ADR-0025) has since replaced the inventory section, so
+    step it back first."""
+
+    def setUp(self):
+        import importlib
+
+        from django.apps import apps
+
+        super().setUp()
+        importlib.import_module(
+            "catalog.migrations.0076_privacy_data_register"
+        ).restore_inventory(apps, None)
+
+
+class PrivacyFreeTextMigrationTests(_PreRegisterPrivacyPage, TestCase):
     """Migration 0046 extends the seeded privacy draft (#26, #38).
 
     By the time the test DB is built, migration 0047 (#5) has already run and
@@ -5933,7 +5949,7 @@ class PrivacyFreeTextMigrationTests(TestCase):
         self.assertEqual(self._page().body_de, "Eigener Text der Datenschutzstelle.")
 
 
-class PrivacyCheckinMigrationTests(TestCase):
+class PrivacyCheckinMigrationTests(_PreRegisterPrivacyPage, TestCase):
     """Data step 0074: check-in and item door signs in the privacy draft."""
 
     CHECKIN_LINE = "der Zeitpunkt des <strong>Check-ins</strong>"
@@ -6970,6 +6986,7 @@ class CategoriesToProductTypesMigrationTests(TransactionTestCase):
     BEFORE = ("catalog", "0047_rich_text_html")
     AFTER = ("catalog", "0050_remove_category")
     STEPS = (
+        ("0076_privacy_data_register", False),
         ("0075_dataregisterack", False),
         ("0074_privacy_checkin", False),
         ("0073_product_checkin_release_minutes_and_more", False),
