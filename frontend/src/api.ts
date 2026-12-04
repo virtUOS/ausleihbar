@@ -1304,8 +1304,8 @@ export const api = {
   /** App admins: has the register changed since it was last confirmed? */
   getDataRegisterStatus: () =>
     getJson<DataRegisterStatus>("/api/manage/data-register/status/"),
-  acknowledgeDataRegister: () =>
-    mutate<DataRegisterStatus>("/api/manage/data-register/acknowledge/", "POST", {}),
+  acknowledgeDataRegister: (fingerprint: string) =>
+    mutate<DataRegisterStatus>("/api/manage/data-register/acknowledge/", "POST", { fingerprint }),
   listPages: () => getJson<Paginated<CmsPage>>("/api/manage/pages/?page_size=2000"),
   createPage: (data: CmsPageInput) =>
     mutate<CmsPage>("/api/manage/pages/", "POST", data),

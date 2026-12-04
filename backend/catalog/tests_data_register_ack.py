@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from accounts.models import RetentionSetting
+from accounts.models import RetentionSetting, StrikeSetting
 from accounts.testing import make_lender
 from catalog.models import DataRegisterAck, ResourcePool
 from common.data_register import active_entries
@@ -26,8 +26,10 @@ class DataRegisterAckTests(APITestCase):
         self.status_url = reverse("data-register-status")
         self.ack_url = reverse("data-register-acknowledge")
 
-    def ack(self):
-        return self.client.post(self.ack_url)
+    def ack(self, fingerprint=None):
+        if fingerprint is None:
+            fingerprint = self.client.get(self.status_url).json()["fingerprint"]
+        return self.client.post(self.ack_url, {"fingerprint": fingerprint}, format="json")
 
     def test_fresh_install_changed(self):
         data = self.client.get(self.status_url).json()
@@ -85,5 +87,28 @@ class DataRegisterAckTests(APITestCase):
         for user in (lender, None):
             self.client.force_authenticate(user)
             self.assertEqual(self.client.get(self.status_url).status_code, 403)
-            self.assertEqual(self.client.post(self.ack_url).status_code, 403)
+            self.assertEqual(self.client.post(self.ack_url, {}, format="json").status_code, 403)
         self.assertFalse(DataRegisterAck.objects.exists())
+
+    def test_stale_fingerprint_conflicts_and_stores_nothing(self):
+        res = self.ack(fingerprint="stale")
+        self.assertEqual(res.status_code, 409)
+        self.assertEqual(res.json()["code"], "register_changed")
+        self.assertTrue(res.json()["status"]["changed"])
+        self.assertFalse(DataRegisterAck.objects.exists())
+        res = self.client.post(self.ack_url, {}, format="json")
+        self.assertEqual(res.status_code, 409)
+        self.assertFalse(DataRegisterAck.objects.exists())
+
+    def test_matching_fingerprint_acknowledges(self):
+        fp = self.client.get(self.status_url).json()["fingerprint"]
+        self.assertEqual(self.ack(fp).status_code, 200)
+        self.assertTrue(DataRegisterAck.objects.filter(pk=1).exists())
+
+    def test_public_register_creates_no_settings_rows(self):
+        RetentionSetting.objects.all().delete()
+        StrikeSetting.objects.all().delete()
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(reverse("data-register")).status_code, 200)
+        self.assertFalse(RetentionSetting.objects.exists())
+        self.assertFalse(StrikeSetting.objects.exists())

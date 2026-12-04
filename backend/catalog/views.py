@@ -22,7 +22,7 @@ from django.utils import timezone, translation
 from modeltranslation.utils import build_localized_fieldname
 from modeltranslation.utils import get_language as mt_get_language
 from django.utils.dateparse import parse_date
-from rest_framework import mixins, permissions, serializers as drf_serializers, viewsets
+from rest_framework import mixins, permissions, serializers as drf_serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -2067,7 +2067,11 @@ class PageDetailView(APIView):
     permission_classes = []
 
     def get(self, request, slug):
-        page = get_object_or_404(Page, slug=slug, is_published=True)
+        pages = Page.objects.filter(slug=slug)
+        # Admins also read drafts (to review what they confirm).
+        if not (request.user.is_authenticated and roles.is_app_admin(request.user)):
+            pages = pages.filter(is_published=True)
+        page = get_object_or_404(pages)
         return Response(PageDetailSerializer(page).data)
 
 
@@ -2101,12 +2105,27 @@ class DataRegisterAcknowledgeView(APIView):
     permission_classes = [IsAdmin]
 
     def post(self, request):
-        from common.data_register import active_entries, register_status, snapshot
+        from common.data_register import (
+            active_entries,
+            fingerprint,
+            register_status,
+            snapshot,
+        )
 
+        snap = snapshot(active_entries())
+        if request.data.get("fingerprint") != fingerprint(snap):
+            return Response(
+                {
+                    "detail": "The data register has changed in the meantime.",
+                    "code": "register_changed",
+                    "status": register_status(),
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
         DataRegisterAck.objects.update_or_create(
             pk=1,
             defaults={
-                "snapshot": snapshot(active_entries()),
+                "snapshot": snap,
                 "acknowledged_by": request.user,
                 "acknowledged_at": timezone.now(),
             },

@@ -54,6 +54,11 @@ export function PageView() {
 
   return (
     <article className="pb-10">
+      {!data.is_published && (
+        <p className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          {t("This page is not published - only administrators can see it.")}
+        </p>
+      )}
       <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
         {data.title}
       </h1>

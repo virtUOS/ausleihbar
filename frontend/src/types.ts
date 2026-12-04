@@ -899,6 +899,7 @@ export interface PageDetail {
   title: string;
   body: string;
   updated_at: string;
+  is_published: boolean;
 }
 
 /** Admin view of a content page, including drafts. */
@@ -1557,6 +1558,7 @@ export interface DataRegister {
   not_collected: string[];
 }
 export interface DataRegisterStatus {
+  fingerprint: string;
   changed: boolean;
   added: string[];
   removed: string[];

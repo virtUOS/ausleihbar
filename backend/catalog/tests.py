@@ -27,6 +27,7 @@ from catalog.inventory import default_qr_code_id
 from catalog.pdf_extract import PdfTextError, extract_pdf_text
 from .models import (
     Category,
+    DataRegisterAck,
     Page,
     Product,
     ProductSet,
@@ -3592,6 +3593,16 @@ class PageApiTests(APITestCase):
         self.assertEqual(res.data["body"], "# Impressum")
 
     def test_public_detail_hides_unpublished(self):
+        self.assertEqual(self.client.get("/api/pages/privacy/").status_code, 404)
+
+    def test_admin_reads_unpublished_detail(self):
+        self.client.force_login(self.admin)
+        res = self.client.get("/api/pages/privacy/")
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.data["is_published"])
+
+    def test_normal_user_cannot_read_unpublished_detail(self):
+        self.client.force_login(self.borrower)
         self.assertEqual(self.client.get("/api/pages/privacy/").status_code, 404)
 
     def test_borrower_cannot_manage(self):
@@ -11620,3 +11631,15 @@ class DocsDemoSeedTests(TestCase):
         self.assertEqual(
             get_user_model().objects.get(username="alex").id, summary["users"]["alex"]
         )
+
+
+class DataRegisterAckModelTests(TestCase):
+    def test_singleton_row_str_and_user(self):
+        user = get_user_model().objects.create_user(username="ack")
+        ack = DataRegisterAck.objects.create(
+            pk=1, snapshot={"k": {"category": "C", "hash": "h"}}, acknowledged_by=user
+        )
+        ack.refresh_from_db()
+        self.assertEqual(ack.acknowledged_by, user)
+        self.assertEqual(ack.snapshot["k"]["category"], "C")
+        self.assertTrue(str(ack))

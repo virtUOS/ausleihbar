@@ -9,7 +9,8 @@ from common.data_register import Entry
 def _account_retention() -> str:
     from .models import RetentionSetting
 
-    setting = RetentionSetting.load()
+    # Read-only: this runs on an anonymous public endpoint, never create.
+    setting = RetentionSetting.objects.filter(pk=1).first() or RetentionSetting()
     base = "Bis zur Löschung des Kontos. "
     if not setting.enabled:
         return base + (
@@ -33,7 +34,8 @@ def _account_retention() -> str:
 def _strike_retention() -> str:
     from .models import StrikeSetting
 
-    days = StrikeSetting.load().strike_expiry_days
+    setting = StrikeSetting.objects.filter(pk=1).first() or StrikeSetting()
+    days = setting.strike_expiry_days
     return (
         f"Eine Verwarnung gilt {days} Tage; danach wird sie nicht mehr "
         "gewertet, bleibt aber bis zur Anonymisierung bzw. Löschung des "

@@ -122,6 +122,13 @@ def snapshot(entries: list[dict]) -> dict:
     }
 
 
+def fingerprint(snap: dict) -> str:
+    """sha256 over the whole snapshot (stable JSON): what an admin saw."""
+    return hashlib.sha256(
+        json.dumps(snap, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+
+
 def register_status() -> dict:
     """Whether the published register differs from what an admin last
     confirmed (``catalog.DataRegisterAck``). Lists category names only."""
@@ -144,6 +151,7 @@ def register_status() -> dict:
     ))
     at = ack.acknowledged_at if ack else None
     return {
+        "fingerprint": fingerprint(current),
         "changed": bool(added or removed or updated),
         "added": added,
         "removed": removed,

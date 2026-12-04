@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api } from "../api";
+import { api, ApiError } from "../api";
 import { useToast } from "./Toast";
 import type { DataRegisterStatus } from "../types";
 
@@ -42,9 +42,17 @@ export function DataRegisterNotice() {
   async function acknowledge() {
     setBusy(true);
     try {
-      setStatus(await api.acknowledgeDataRegister());
+      setStatus(await api.acknowledgeDataRegister(status!.fingerprint));
       toast.success(t("Data register marked as reviewed."));
     } catch (err) {
+      const fresh = (err instanceof ApiError && err.status === 409
+        ? (err.data as { status?: DataRegisterStatus } | undefined)?.status
+        : undefined);
+      if (fresh) {
+        setStatus(fresh);
+        toast.warning(t("The data register has changed in the meantime - please review it again."));
+        return;
+      }
       toast.error(err instanceof Error ? err.message : t("Failed."));
     } finally {
       setBusy(false);
