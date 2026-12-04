@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from importlib import import_module
 
 from django.apps import apps
+from django.conf import settings
+from django.db import models
 
 
 def always() -> bool:
@@ -77,6 +79,22 @@ def active_entries() -> list[dict]:
     ]
 
 
+def _administration_retention() -> str:
+    from catalog.models import TrashSetting
+
+    days = TrashSetting.objects.filter(pk=1).values_list(
+        "retention_days", flat=True
+    ).first() or TrashSetting._meta.get_field("retention_days").default
+    return (
+        "Protokolleinträge werden nicht automatisch gelöscht; sie bleiben "
+        "auch nach der Anonymisierung eines Kontos erhalten. Die Angabe, "
+        f"wer einen Eintrag gelöscht hat, wird nach {days} Tagen mit dem "
+        "Eintrag aus dem Papierkorb endgültig gelöscht. "
+        "Registrierungsschlüssel bleiben bis zu ihrer Löschung durch "
+        "Administrierende gespeichert."
+    )
+
+
 ENTRIES: list[Entry] = [
     Entry(
         key="common.session",
@@ -94,8 +112,85 @@ ENTRIES: list[Entry] = [
         "auf dem Server wird gelöscht. Ohne Abmeldung läuft die Sitzung "
         "nach 14 Tagen ab; der abgelaufene Datensatz bleibt dann bis zur "
         "Bereinigung durch den Betrieb bestehen.",
+        fields=(
+            "sessions.Session.session_data",
+            "basicbar_auth.UserSession.user",
+            "basicbar_auth.UserSession.session_key",
+        ),
+    ),
+    Entry(
+        key="common.browser_storage",
+        category="Speicher im Browser",
+        data="Im Browser (Local Storage) werden nur Bedienungseinstellungen "
+        "abgelegt: Sprache, Farbschema, zuletzt gewählter Pool und je Pool "
+        "die zuletzt gewählte Etage bei den Arbeitsplätzen, Plan- oder "
+        "Listenansicht und Sortierung, auf- oder zugeklappte Bereiche, "
+        "zuletzt geöffnete Seite und Pool-Auswahl im Verwaltungs- und "
+        "Verleihbereich. Für die Dauer des Browser-Tabs (Session Storage) "
+        "werden die Seite, zu der nach der Anmeldung zurückgekehrt wird, "
+        "und ein Merker für den automatischen Anmeldeversuch gespeichert. "
+        "Ein als Anzeigetafel eingerichteter Browser speichert dort seine "
+        "Gerätekennung, mit der er sich beim Server ausweist.",
+        purpose="Bedienkomfort (Einstellungen bleiben erhalten) und "
+        "Wiedererkennung einer Anzeigetafel.",
+        legal_basis="Art. 6 Abs. 1 lit. e DSGVO; § 25 Abs. 2 TDDDG "
+        "(unbedingt erforderlich).",
+        retention="Bis die Angaben im Browser gelöscht werden; die Angaben "
+        "im Session Storage bis zum Schließen des Tabs. Auf dem Server "
+        "werden sie nicht gespeichert.",
+    ),
+    Entry(
+        key="common.recipients",
+        category="Empfänger und Übermittlungen",
+        data="E-Mail-Benachrichtigungen (z. B. Buchungsbestätigungen, "
+        "Erinnerungen, Verwarnungen) werden mit Name, E-Mail-Adresse und "
+        "dem Inhalt der Nachricht über den konfigurierten Mailserver "
+        "versandt. Die Anmeldung erfolgt über den Identitätsanbieter des "
+        "Hochschul-Logins (OpenID Connect): Er übermittelt Name, "
+        "E-Mail-Adresse, Kennung und Attribute; meldet sich eine Person "
+        "dort ab, teilt er dies der Anwendung mit, die dann die Sitzungen "
+        "dieser Person beendet.",
+        purpose="Benachrichtigung der Nutzenden und Anmeldung über das "
+        "zentrale Hochschul-Login.",
+        legal_basis="Art. 6 Abs. 1 lit. e DSGVO.",
+        retention="Die Anwendung speichert versandte Nachrichten nicht. Die "
+        "Speicherung beim Mailserver und beim Identitätsanbieter richtet "
+        "sich nach deren Betrieb.",
+    ),
+    Entry(
+        key="common.administration",
+        category="Verwaltungsprotokoll",
+        data="Änderungen im technischen Administrationsbereich werden mit "
+        "handelnder Person, Zeitpunkt, Art der Änderung, Bezeichnung des "
+        "geänderten Datensatzes (bei Konten z. B. Name oder Nutzerkennung) "
+        "und einer Änderungsbeschreibung protokolliert. Bei Katalogeinträgen "
+        "im Papierkorb (z. B. Pools, Produkte, Gegenstände) wird gespeichert, "
+        "wer sie gelöscht hat. Bei Registrierungsschlüsseln für "
+        "Lernplattformen wird gespeichert, wer sie ausgestellt hat, mit "
+        "einer optionalen Notiz.",
+        purpose="Nachvollziehbarkeit von Änderungen durch Administrierende "
+        "und Verleihende, Wiederherstellung aus dem Papierkorb.",
+        legal_basis="Art. 6 Abs. 1 lit. e DSGVO.",
+        retention=_administration_retention,
+        fields=(
+            "admin.LogEntry.user",
+            "admin.LogEntry.action_time",
+            "admin.LogEntry.object_id",
+            "admin.LogEntry.object_repr",
+            "admin.LogEntry.change_message",
+            "catalog.Category.deleted_by",
+            "catalog.Product.deleted_by",
+            "catalog.ProductSet.deleted_by",
+            "catalog.ProductType.deleted_by",
+            "catalog.Resource.deleted_by",
+            "catalog.ResourcePool.deleted_by",
+            "catalog.Section.deleted_by",
+            "basicbar_lti.LtiRegistrationToken.created_by",
+            "basicbar_lti.LtiRegistrationToken.note",
+        ),
     ),
 ]
+
 
 # Explicit reassurances. Each claim was checked against the code.
 NOT_COLLECTED: list[str] = [
@@ -112,3 +207,88 @@ NOT_COLLECTED: list[str] = [
     "Missbrauchsbegrenzung werden sie nur flüchtig im Arbeitsspeicher "
     "gezählt.",
 ]
+
+
+# Fields the coverage heuristic flags that hold no personal data, each with
+# the reason. Catalog content sits on models that merely record who trashed
+# them (``deleted_by``); the reason applies to every language variant.
+def _content(model: str, names: tuple[str, ...], reason: str, langs=("", "_de", "_en")):
+    return {f"{model}.{name}{lang}": reason for name in names for lang in langs}
+
+
+_CATALOG_TEXT = "catalog content written by lenders/admins about the object, not a person"
+EXCEPTIONS: dict[str, str] = {
+    **_content("catalog.Category", ("name", "description"), _CATALOG_TEXT),
+    **_content("catalog.Section", ("title", "description"), _CATALOG_TEXT),
+    **_content("catalog.ProductType", ("name", "description"), _CATALOG_TEXT),
+    "catalog.ProductType.attribute_schema": "attribute template of a product type",
+    **_content("catalog.ProductSet", ("name", "description"), _CATALOG_TEXT),
+    **_content(
+        "catalog.Product",
+        ("title", "short_description", "description", "return_info"),
+        _CATALOG_TEXT,
+    ),
+    "catalog.Product.attributes": "product properties (e.g. weight, connectors)",
+    "catalog.Resource.attributes": "device properties of an item (e.g. last maintenance)",
+    "catalog.Resource.inventory_number": "identifier of an item",
+    "catalog.Resource.qr_code_id": "identifier of an item's QR label",
+    "catalog.Resource.serial_number": "manufacturer serial number of an item",
+    "catalog.Resource.storage_location": "where an item is stored",
+    "catalog.Resource.owning_institution": "organisational unit owning an item",
+    "catalog.Resource.procuring_institution": "organisational unit that bought an item",
+    "catalog.Resource.condition_note": "lenders' note on an item's condition",
+    "catalog.Resource.defect_note": "lenders' description of an item's defect",
+    **_content(
+        "catalog.ResourcePool",
+        ("name", "description", "address", "room", "directions", "email_note"),
+        "pool configuration shown in the shop",
+    ),
+    "catalog.ResourcePool.pool_id": "pool slug",
+    "catalog.ResourcePool.accent_color": "pool colour",
+    "catalog.ResourcePool.opening_hours": "pool opening hours",
+    "catalog.ResourcePool.email": "pool's public contact address, published in the shop on purpose",
+    "catalog.ResourcePool.phone": "pool's public contact number, published in the shop on purpose",
+    "catalog.ResourcePool.defect_gitlab_url": "GitLab project URL of a pool (configuration)",
+    "catalog.ResourcePool.defect_gitlab_token": "GitLab access token (secret, not personal)",
+    "accounts.AccessGroup.name": "name of a group",
+    "accounts.AccessGroup.description": "description of a group",
+    "accounts.AccessGroup.claim_key": "claim rule of a group (which login attribute to match)",
+    **_content("desksharing.Place", ("name",), "name of a desk or meeting room"),
+    "desksharing.Place.plan_symbol": "position of a place on the floor plan",
+    "desksharing.Place.qr_token": "token of a place's QR label",
+    "basicbar_lti.LtiRegistrationToken.token_hash": "hash of a one-time registration secret",
+}
+
+
+def personal_fields() -> set[str]:
+    """Fields of all installed models that look like personal data
+    (``app_label.Model.field``): relations to the user model, e-mail and IP
+    fields, and — on the user model or a model with a user relation — free
+    text (``TextField``, ``CharField`` without choices) and ``JSONField``.
+    Auto-created fields and reverse relations never count."""
+    user_model = apps.get_model(settings.AUTH_USER_MODEL)
+    found: set[str] = set()
+    for model in apps.get_models():
+        if model._meta.proxy:
+            continue
+        own = [
+            f for f in (*model._meta.local_fields, *model._meta.local_many_to_many)
+            if not f.auto_created
+        ]
+        links_user = model is user_model or any(
+            f.is_relation and f.related_model is user_model
+            for f in (*model._meta.fields, *model._meta.many_to_many)
+        )
+        for field in own:
+            if field.is_relation:
+                personal = field.related_model is user_model
+            elif isinstance(field, (models.EmailField, models.GenericIPAddressField)):
+                personal = True
+            else:
+                personal = links_user and (
+                    isinstance(field, (models.TextField, models.JSONField))
+                    or (isinstance(field, models.CharField) and not field.choices)
+                )
+            if personal:
+                found.add(f"{model._meta.label}.{field.name}")
+    return found

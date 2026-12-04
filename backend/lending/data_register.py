@@ -5,6 +5,14 @@
 
 from common.data_register import Entry
 
+
+def _checkin_used() -> bool:
+    from catalog.models import Product
+
+    # Default manager: trashed products don't count.
+    return Product.objects.filter(checkin_required=True).exists()
+
+
 ENTRIES = [
     Entry(
         key="lending.bookings",
@@ -34,6 +42,11 @@ ENTRIES = [
             "lending.Booking.confirmation_mailed_at",
             "lending.Booking.duration_override",
             "lending.Booking.submitted_at",
+            "lending.Booking.resource_pool",
+            "lending.Booking.created_at",
+            "lending.BookingItem.booking",
+            "lending.BookingItem.resource",
+            "lending.BookingItem.created_at",
             "lending.BookingItem.period",
             "lending.BookingItem.is_active",
             "lending.BookingItem.handed_out_at",
@@ -64,5 +77,26 @@ ENTRIES = [
             "lending.BookingItem.overdue_return_reminded_at",
             "lending.BookingItem.overdue_pool_notified_at",
         ),
+    ),
+    Entry(
+        key="lending.checkin",
+        category="Check-in bei Vor-Ort-Nutzung",
+        data="Bei Gegenständen mit Check-in: ob für eine Buchungsposition "
+        "ein Check-in nötig ist, Zeitpunkt des Check-ins (über den QR-Code "
+        "am Gegenstand oder durch das Verleihteam) und Zeitpunkt der "
+        "automatischen Freigabe, wenn der Check-in nicht rechtzeitig "
+        "erfolgt („Nicht wahrgenommen“). Über die Freigabe wird die "
+        "ausleihende Person per E-Mail informiert; eine Verwarnung wird "
+        "dabei nicht ausgesprochen.",
+        purpose="Freigabe nicht genutzter Zeiten für andere Ausleihende.",
+        legal_basis="Art. 6 Abs. 1 lit. e DSGVO.",
+        retention="Wie die zugehörige Buchung: bis zur Anonymisierung oder "
+        "Löschung des Kontos; danach ohne Personenbezug als Verlauf.",
+        fields=(
+            "lending.BookingItem.checkin_required",
+            "lending.BookingItem.checked_in_at",
+            "lending.BookingItem.released_at",
+        ),
+        active=_checkin_used,
     ),
 ]

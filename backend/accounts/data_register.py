@@ -59,6 +59,7 @@ ENTRIES = [
         retention=_account_retention,
         fields=(
             "accounts.User.username",
+            "accounts.User.password",
             "accounts.User.first_name",
             "accounts.User.last_name",
             "accounts.User.email",
