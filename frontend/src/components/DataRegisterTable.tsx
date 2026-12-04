@@ -15,8 +15,9 @@ const FIELDS = [
 ] as const satisfies ReadonlyArray<readonly [keyof DataRegisterEntry, string]>;
 
 /** Code-maintained overview of the processed personal data, shown below the
- *  prose of the privacy page. The texts come localized from the API. A failed
- *  fetch renders nothing, so the prose of the page still shows. */
+ *  prose of the privacy page. The entry texts come from the API in German
+ *  only (legal text of a German university); only the column labels are
+ *  translated. A failed fetch renders nothing, so the prose still shows. */
 export function DataRegisterTable() {
   const { t } = useTranslation();
   const { data } = useFetch(() => api.getDataRegister(), []);

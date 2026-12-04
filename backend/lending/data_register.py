@@ -7,10 +7,20 @@ from common.data_register import Entry
 
 
 def _checkin_used() -> bool:
+    from django.db.models import Q
+
     from catalog.models import Product
 
-    # Default manager: trashed products don't count.
-    return Product.objects.filter(checkin_required=True).exists()
+    from .models import BookingItem
+
+    # Default manager: a trashed product doesn't switch the area on, but
+    # stored check-in or release times keep it on.
+    return (
+        Product.objects.filter(checkin_required=True).exists()
+        or BookingItem.objects.filter(
+            Q(checked_in_at__isnull=False) | Q(released_at__isnull=False)
+        ).exists()
+    )
 
 
 ENTRIES = [

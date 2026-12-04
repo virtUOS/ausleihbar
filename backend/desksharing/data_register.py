@@ -3,25 +3,74 @@
 
 """Personal-data register entries of desksharing and the displays.
 
-Desk entries are shown while a live department has desksharing enabled;
-display entries only while a display of that kind is paired. Retention texts
-read the departments' live ``retention_days`` (``privacy.anonymize_due``).
+Desk entries are shown while a live department has desksharing enabled or
+while rows of their kind are still stored (e.g. after desksharing was
+switched off); the room-sign entry while a door sign is paired to a room or
+its button log still holds events. Retention texts quote the range of the
+departments' ``retention_days`` settings (``privacy.anonymize_due``).
 """
 
-from django.contrib.auth import get_user_model
 from django.db.models import Q
 
-from common.data_register import Entry
+from common.data_register import Entry, per_call
 
 LEGAL_BASIS = "Art. 6 Abs. 1 lit. e DSGVO."
 
 
+@per_call
 def _desks_enabled() -> bool:
     from .models import DeskSettings
 
     return DeskSettings.objects.filter(
         enabled=True, pool__is_active=True, pool__deleted_at__isnull=True
     ).exists()
+
+
+def _stored(*querysets) -> bool:
+    return any(qs.exists() for qs in querysets)
+
+
+def _reservations_active() -> bool:
+    from . import privacy
+    from .models import Place, Reservation, Series
+
+    return _desks_enabled() or _stored(
+        Reservation.objects.filter(privacy.personal_data_q()),
+        Series.objects.filter(
+            Q(holder__isnull=False) | Q(booked_by__isnull=False) | ~Q(comment="")
+        ),
+        Place.objects.filter(fixed_owner__isnull=False),
+    )
+
+
+def _absences_active() -> bool:
+    from .models import Absence
+
+    return _desks_enabled() or _stored(Absence.objects.all())
+
+
+def _requests_active() -> bool:
+    from .models import ReleaseRequest, SwapRequest
+
+    return _desks_enabled() or _stored(
+        SwapRequest.objects.all(), ReleaseRequest.objects.all()
+    )
+
+
+def _preferences_active() -> bool:
+    from .models import DeskProfile, FavoritePlace, NotificationPreference
+
+    return _desks_enabled() or _stored(
+        DeskProfile.objects.all(),
+        NotificationPreference.objects.all(),
+        FavoritePlace.objects.all(),
+    )
+
+
+def _personal_status_active() -> bool:
+    from .models import PersonalStatus
+
+    return _desks_enabled() or _stored(PersonalStatus.objects.all())
 
 
 def _door_signs(**target) -> bool:
@@ -32,67 +81,38 @@ def _door_signs(**target) -> bool:
 
 
 def _room_signs() -> bool:
-    return _door_signs(room__isnull=False)
+    from .models import DisplayEvent
+
+    # The button log outlives an unpaired sign until its retention ends.
+    return _door_signs(room__isnull=False) or _stored(DisplayEvent.objects.all())
 
 
 def _item_signs() -> bool:
+    # Item signs store nothing of their own; config decides.
     return _door_signs(resource__isnull=False, resource__deleted_at__isnull=True)
 
 
 def _board(content: str) -> bool:
     from .models import Display
 
-    # A board is paired once claimed (``is_paired``).
+    # Boards store nothing of their own; a board is paired once claimed
+    # (``is_paired``).
     return Display.objects.filter(
         kind=Display.Kind.BOARD, paired_at__isnull=False, board_content=content
     ).exists()
 
 
+@per_call
 def _retention_range() -> tuple[int, int]:
-    """Lowest and highest retention ``privacy.anonymize_due`` applies to the
-    stored data: the departments with places, bookings or series, the
-    enabled ones, the departments of door-display events, and the default
-    for data without a department (bookings, series and events without one,
-    absences of people in no department)."""
-    from . import privacy, rights
-    from .models import Absence, DeskSettings, DisplayEvent, Reservation, Series
+    """Lowest and highest retention ``privacy.anonymize_due`` may apply:
+    every department's ``retention_days`` setting plus the default (data
+    without a department, departments without settings). Settings only, so
+    the published text doesn't change with the stored data."""
+    from . import privacy
+    from .models import DeskSettings
 
-    default = privacy.DEFAULT_RETENTION_DAYS
-    by_pool = privacy.retention_by_pool()
-    days = set(by_pool.values()) | set(
-        DeskSettings.objects.filter(
-            enabled=True, pool__is_active=True, pool__deleted_at__isnull=True
-        ).values_list("retention_days", flat=True)
-    )
-    # Door-display events: their department's setting, else the default.
-    event_pools = set(
-        DisplayEvent.objects.filter(pool__isnull=False).values_list("pool_id", flat=True)
-    )
-    configured = dict(
-        DeskSettings.objects.filter(pool_id__in=event_pools).values_list(
-            "pool_id", "retention_days"
-        )
-    )
-    days |= {configured.get(pid, default) for pid in event_pools}
-    # Data without a department falls back to the default.
-    if (
-        Reservation.objects.filter(pool__isnull=True)
-        .filter(privacy.personal_data_q()).exists()
-        or Series.objects.filter(pool__isnull=True)
-        .filter(Q(holder__isnull=False) | Q(booked_by__isnull=False) | ~Q(comment=""))
-        .exists()
-        or DisplayEvent.objects.filter(pool__isnull=True).exists()
-    ):
-        days.add(default)
-    # Absences: the shortest retention of the person's departments.
-    absent_users = get_user_model().objects.filter(
-        pk__in=Absence.objects.values("user_id")
-    )
-    for user in absent_users:
-        pools = rights.member_pool_ids(user)
-        days.add(min((by_pool.get(p, default) for p in pools), default=default))
-    if not days:
-        days = {privacy.DEFAULT_RETENTION_DAYS}
+    days = set(DeskSettings.objects.values_list("retention_days", flat=True))
+    days.add(privacy.DEFAULT_RETENTION_DAYS)
     return min(days), max(days)
 
 
@@ -202,7 +222,7 @@ ENTRIES = [
             "desksharing.Series.created_at",
             "desksharing.Place.fixed_owner",
         ),
-        active=_desks_enabled,
+        active=_reservations_active,
     ),
     Entry(
         key="desksharing.absences",
@@ -225,7 +245,7 @@ ENTRIES = [
             "desksharing.Absence.end_date",
             "desksharing.Absence.created_at",
         ),
-        active=_desks_enabled,
+        active=_absences_active,
     ),
     Entry(
         key="desksharing.requests",
@@ -251,7 +271,7 @@ ENTRIES = [
             "desksharing.SwapRequest.status",
             "desksharing.SwapRequest.created_at",
         ),
-        active=_desks_enabled,
+        active=_requests_active,
     ),
     Entry(
         key="desksharing.preferences",
@@ -281,7 +301,7 @@ ENTRIES = [
             "desksharing.FavoritePlace.place",
             "desksharing.FavoritePlace.created_at",
         ),
-        active=_desks_enabled,
+        active=_preferences_active,
     ),
     Entry(
         key="desksharing.personal_status",
@@ -303,7 +323,7 @@ ENTRIES = [
             "desksharing.PersonalStatus.until",
             "desksharing.PersonalStatus.set_at",
         ),
-        active=_desks_enabled,
+        active=_personal_status_active,
     ),
     Entry(
         key="desksharing.room_signs",

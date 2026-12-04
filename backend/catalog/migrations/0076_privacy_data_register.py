@@ -8,11 +8,18 @@ The section "Welche personenbezogenen Daten werden gespeichert?" is replaced
 by a short intro pointing to the register shown below the page text, and the
 placeholder heading "Zweck, Rechtsgrundlage, Aufbewahrung, Rechte der
 Betroffenen" becomes "Rechte der Betroffenen" (purpose, legal basis and
-retention now come from the register). Only an unpublished page that still
-carries both seeded headings is touched, so an admin's own edits are never
-overwritten (idempotent). Reversible while the replacement is unchanged: the
-removed inventory and banner sentence are restored from the copies kept
-below (not on published pages).
+retention now come from the register). The draft banner's second sentence
+is replaced too.
+
+Published pages are never touched. On an unpublished page each part is
+handled on its own: the banner sentence is replaced wherever it is still
+found as seeded (even when the headings are gone), and the inventory section
+is replaced only while both seeded headings are still present in that
+order — whatever stands between them, edited or not, is replaced with it.
+Text outside these parts stays as it is. Idempotent. Reversible while the
+replacements are unchanged: the seeded inventory and banner sentence are
+restored from the copies kept below (not on published pages; edits made to
+the inventory before the migration are not restored).
 """
 import re
 

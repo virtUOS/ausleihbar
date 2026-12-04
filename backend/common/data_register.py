@@ -13,9 +13,11 @@ purpose: it feeds a legal page of a German university.
 a coverage test checks that no personal-data field is left unmapped.
 """
 
+import functools
 import hashlib
 import json
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass
 from importlib import import_module
 
@@ -26,6 +28,27 @@ from django.db import models
 
 def always() -> bool:
     return True
+
+
+# Results of ``per_call`` helpers while ``active_entries`` runs.
+_call_cache: ContextVar[dict | None] = ContextVar("data_register_call_cache", default=None)
+
+
+def per_call(fn: Callable[[], object]) -> Callable[[], object]:
+    """Compute a shared helper (e.g. a retention range several entries
+    quote) once per ``active_entries`` call instead of once per entry.
+    Outside such a call it simply runs."""
+
+    @functools.wraps(fn)
+    def wrapper():
+        cache = _call_cache.get()
+        if cache is None:
+            return fn()
+        if fn not in cache:
+            cache[fn] = fn()
+        return cache[fn]
+
+    return wrapper
 
 
 @dataclass(frozen=True)
@@ -67,18 +90,22 @@ def all_entries() -> list[Entry]:
 
 def active_entries() -> list[dict]:
     """The entries shown on the privacy page, retention resolved to text."""
-    return [
-        {
-            "key": e.key,
-            "category": e.category,
-            "data": e.data,
-            "purpose": e.purpose,
-            "legal_basis": e.legal_basis,
-            "retention": e.retention_text(),
-        }
-        for e in all_entries()
-        if e.active()
-    ]
+    token = _call_cache.set({})
+    try:
+        return [
+            {
+                "key": e.key,
+                "category": e.category,
+                "data": e.data,
+                "purpose": e.purpose,
+                "legal_basis": e.legal_basis,
+                "retention": e.retention_text(),
+            }
+            for e in all_entries()
+            if e.active()
+        ]
+    finally:
+        _call_cache.reset(token)
 
 
 def snapshot(entries: list[dict]) -> dict:
