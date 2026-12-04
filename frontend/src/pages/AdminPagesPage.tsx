@@ -9,6 +9,7 @@ import { useToast } from "../components/Toast";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useFetch } from "../useFetch";
+import { DataRegisterNotice } from "../components/DataRegisterNotice";
 import { AdminTabs } from "../components/AdminTabs";
 import { ErrorBox, Loading } from "../components/Status";
 import { EditButton, DeleteButton } from "../components/RowActions";
@@ -103,6 +104,7 @@ export function AdminPagesPage() {
       <h1 className="mb-3 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
         {t("Administration")}
       </h1>
+      <DataRegisterNotice />
       <AdminTabs />
 
       <div className="mb-1 mt-4 flex items-center justify-between">

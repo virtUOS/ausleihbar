@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useFetch } from "../useFetch";
+import { DataRegisterNotice } from "../components/DataRegisterNotice";
 import { AdminTabs } from "../components/AdminTabs";
 import { BlockDaysManager } from "../components/BlockDaysManager";
 import type { HolidaySetting, Paginated, ResourcePool } from "../types";
@@ -25,6 +26,7 @@ export function AdminPage() {
   return (
     <div>
       <h1 className="mb-3 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{t("Administration")}</h1>
+      <DataRegisterNotice />
       <AdminTabs />
 
       <HolidayRegion />

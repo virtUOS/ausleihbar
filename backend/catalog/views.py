@@ -22,7 +22,7 @@ from django.utils import timezone, translation
 from modeltranslation.utils import build_localized_fieldname
 from modeltranslation.utils import get_language as mt_get_language
 from django.utils.dateparse import parse_date
-from rest_framework import mixins, permissions, serializers as drf_serializers, viewsets
+from rest_framework import mixins, permissions, serializers as drf_serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -68,6 +68,7 @@ def _managed_pool_ids(user):
 from .navigation import CategoryTree, daily_first, product_category_groups
 from .models import (
     Category,
+    DataRegisterAck,
     Favorite,
     NotificationSetting,
     Page,
@@ -2066,8 +2067,70 @@ class PageDetailView(APIView):
     permission_classes = []
 
     def get(self, request, slug):
-        page = get_object_or_404(Page, slug=slug, is_published=True)
+        pages = Page.objects.filter(slug=slug)
+        # Admins also read drafts (to review what they confirm).
+        if not (request.user.is_authenticated and roles.is_app_admin(request.user)):
+            pages = pages.filter(is_published=True)
+        page = get_object_or_404(pages)
         return Response(PageDetailSerializer(page).data)
+
+
+class DataRegisterView(APIView):
+    """Public data register for the privacy page (``/data-register/``)."""
+
+    permission_classes = []
+
+    def get(self, request):
+        from common.data_register import NOT_COLLECTED, active_entries
+
+        return Response(
+            {"collected": active_entries(), "not_collected": NOT_COLLECTED}
+        )
+
+
+class DataRegisterStatusView(APIView):
+    """Admin: has the data register changed since it was last confirmed?"""
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        from common.data_register import register_status
+
+        return Response(register_status())
+
+
+class DataRegisterAcknowledgeView(APIView):
+    """Admin: confirm the current register (stores snapshot, user, time)."""
+
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        from common.data_register import (
+            active_entries,
+            fingerprint,
+            register_status,
+            snapshot,
+        )
+
+        snap = snapshot(active_entries())
+        if request.data.get("fingerprint") != fingerprint(snap):
+            return Response(
+                {
+                    "detail": "The data register has changed in the meantime.",
+                    "code": "register_changed",
+                    "status": register_status(),
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        DataRegisterAck.objects.update_or_create(
+            pk=1,
+            defaults={
+                "snapshot": snap,
+                "acknowledged_by": request.user,
+                "acknowledged_at": timezone.now(),
+            },
+        )
+        return Response(register_status())
 
 
 class ManagePageViewSet(PositionOrderedMixin, viewsets.ModelViewSet):

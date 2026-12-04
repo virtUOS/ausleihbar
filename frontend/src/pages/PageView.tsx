@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { RichText } from "@basicbar/ui";
 import { api, ApiError } from "../api";
 import { Empty, ErrorBox, Loading } from "../components/Status";
+import { DataRegisterTable } from "../components/DataRegisterTable";
 import type { PageDetail } from "../types";
 
 /**
@@ -53,12 +54,18 @@ export function PageView() {
 
   return (
     <article className="pb-10">
+      {!data.is_published && (
+        <p className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          {t("This page is not published - only administrators can see it.")}
+        </p>
+      )}
       <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
         {data.title}
       </h1>
       <div className="mt-4 text-slate-800 dark:text-slate-200">
         <RichText html={data.body} />
       </div>
+      {slug === "privacy" && <DataRegisterTable />}
     </article>
   );
 }

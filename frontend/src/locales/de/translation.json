@@ -2493,5 +2493,21 @@
   "No lending pools available.": "Keine Verleih-Pools vorhanden.",
   "Invalid content.": "Ungültiger Inhalt.",
   "Pick active lending pools only.": "Bitte nur aktive Verleih-Pools wählen.",
-  "Give the pools together with a new content.": "Bitte mit dem neuen Inhalt auch die Pools angeben."
+  "Give the pools together with a new content.": "Bitte mit dem neuen Inhalt auch die Pools angeben.",
+  "Overview of processed data": "Übersicht der verarbeiteten Daten",
+  "Data": "Daten",
+  "Purpose": "Zweck",
+  "Legal basis": "Rechtsgrundlage",
+  "Retention period": "Speicherdauer",
+  "What is not stored": "Was nicht gespeichert wird",
+  "The data register of the privacy page has changed": "Das Datenverzeichnis der Datenschutzseite hat sich geändert",
+  "New: {{items}}": "Neu: {{items}}",
+  "Removed: {{items}}": "Entfallen: {{items}}",
+  "Changed: {{items}}": "Geändert: {{items}}",
+  "The data register has changed in the meantime - please review it again.": "Das Datenverzeichnis hat sich inzwischen geändert – bitte erneut prüfen.",
+  "This page is not published - only administrators can see it.": "Diese Seite ist nicht veröffentlicht – nur Administrierende sehen sie.",
+  "Open privacy page": "Datenschutzseite öffnen",
+  "Reviewed": "Geprüft",
+  "The data register has not been reviewed yet.": "Das Datenverzeichnis wurde noch nicht geprüft.",
+  "Data register marked as reviewed.": "Datenverzeichnis als geprüft markiert."
 }

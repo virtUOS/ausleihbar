@@ -2125,7 +2125,7 @@ class PageDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Page
-        fields = ["slug", "title", "body", "updated_at"]
+        fields = ["slug", "title", "body", "updated_at", "is_published"]
 
 
 class PoolCardSerializer(PoolIsPersonalMixin, serializers.ModelSerializer):

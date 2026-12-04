@@ -459,6 +459,9 @@ Catalog models live in `backend/catalog/models.py`; users in `backend/accounts/m
   features, business rules, or workflows.
 - **Design decisions:** `docs/decisions/` (ADRs) — read the relevant ADR
   before changing an established design; add a new ADR for new decisions.
+- **Privacy data register:** ADR-0025 (`docs/decisions/0025-privacy-data-register.md`)
+  — entries per app in `data_register.py`, public `GET /api/data-register/`,
+  admin confirmation via `catalog.DataRegisterAck`.
 - **Data import/export:** `docs/data-transfer.md` — the admin ZIP round-trip
   (structure + inventory + media) implemented in `catalog/transfer.py`.
 - **Design context:** `PRODUCT.md` (strategy: users, personality,
@@ -515,8 +518,10 @@ Catalog models live in `backend/catalog/models.py`; users in `backend/accounts/m
   (explicit `environment:` blocks, no `env_file`) — otherwise it silently
   falls back to its default in production.
 - When a change adds, removes or alters stored personal data (user fields,
-  free texts, logs, emails), flag that the privacy page (`catalog.Page`
-  slug `privacy`, hand-written) needs a review — it is not generated.
+  free texts, logs, emails), update the data register (`<app>/data_register.py`;
+  the `common.data_register` guard test fails otherwise) — admins then confirm
+  the change on `/admin`. The privacy page text itself stays hand-written
+  (intro, rights, retention/erasure).
 - New models should come with a migration, an admin registration in the
   owning app's `admin.py` and at least a basic test in its `tests.py`.
 - Migrations run inside the container (see commands above), not on the host.

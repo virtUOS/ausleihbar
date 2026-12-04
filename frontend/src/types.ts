@@ -899,6 +899,7 @@ export interface PageDetail {
   title: string;
   body: string;
   updated_at: string;
+  is_published: boolean;
 }
 
 /** Admin view of a content page, including drafts. */
@@ -1542,4 +1543,25 @@ export interface PoolCourse {
   created_by: { id: number; name: string } | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface DataRegisterEntry {
+  key: string;
+  category: string;
+  data: string;
+  purpose: string;
+  legal_basis: string;
+  retention: string;
+}
+export interface DataRegister {
+  collected: DataRegisterEntry[];
+  not_collected: string[];
+}
+export interface DataRegisterStatus {
+  fingerprint: string;
+  changed: boolean;
+  added: string[];
+  removed: string[];
+  updated: string[];
+  acknowledged_at: string | null;
 }
