@@ -118,6 +118,9 @@ const errors = [];
 let count = 0;
 for (const name of readdirSync(backendDir).sort()) {
   if (!name.endsWith(".py")) continue;
+  // Admin ZIP-import errors (`ImportError_`) are shown as plain English, like
+  // catalog/transfer.py's — not translated through the catalog.
+  if (name === "transfer.py") continue;
   const src = readFileSync(path.join(backendDir, name), "utf8");
   for (const stmt of statements(src)) {
     for (const { value, f } of messages(stmt)) {
