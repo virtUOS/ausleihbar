@@ -78,6 +78,7 @@ from .models import (
 )
 from .inventory import default_qr_code_id
 from .services import apply_default_access
+from accounts.transfer_groups import GroupResolver, group_key
 from . import images as uploaded_images, rich_images
 from .rich_images import RICH_IMAGE_EXTENSIONS, process_rich_image
 from .richtext import (
@@ -428,7 +429,12 @@ def _build_archive(scope, pool):
         ]
         manifest["resource_pools"] = [
             {**{f: getattr(p, f) for f in POOL_FIELDS}, "image": media.add(p.image),
-             **_dump_translations(p)}
+             **_dump_translations(p),
+             "access_groups": [
+                 key
+                 for key in (group_key(g) for g in p.access_groups.order_by("name", "pk"))
+                 if key is not None
+             ]}
             for p in pools
         ]
         for p in pools:
@@ -1086,7 +1092,9 @@ def _do_import(manifest, plan, summary, bump, media):
     # 2b. Products of converted categories + each category's product order.
     _import_category_products(plan, categories, writable)
 
-    # 3. Pools (by pool_id).
+    # 3. Pools (by pool_id). One resolver for all access groups of the archive
+    #    (pool visibility here; desk rooms/places reuse it).
+    resolver = GroupResolver(summary, bump)
     for row in manifest.get("resource_pools", []):
         obj, created = _upsert(ResourcePool, pool_id=row["pool_id"])
         for field in POOL_FIELDS:
@@ -1105,7 +1113,22 @@ def _do_import(manifest, plan, summary, bump, media):
         )
         media.rewrite(obj)
         obj.save()
-        if created:
+        if "access_groups" in row:
+            groups = [resolver.resolve(key) for key in row["access_groups"]]
+            if created:
+                obj.access_groups.set(groups)
+            else:
+                # Only gain groups; never drop one (the archive may be partial).
+                obj.access_groups.add(*groups)
+                archive_ids = {g.pk for g in groups}
+                extra = obj.access_groups.filter(system_course__isnull=True).exclude(
+                    pk__in=archive_ids
+                )
+                if extra.exists():
+                    listed = summary.setdefault("pools_with_extra_groups", [])
+                    if obj.pool_id not in listed:
+                        listed.append(obj.pool_id)
+        elif created:
             # ADR-0021: a pool is open exactly when it carries the group.
             apply_default_access(obj)
         bump("created" if created else "updated", "resource_pools")

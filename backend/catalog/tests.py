@@ -7,6 +7,7 @@ import io
 import json
 import shutil
 import tempfile
+import zipfile
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
 from urllib.error import URLError
@@ -3895,6 +3896,7 @@ class TransferTests(APITestCase):
 
         def edit(m):
             row = dict(m["resource_pools"][0], pool_id="fresh")
+            row.pop("access_groups", None)  # older archive: default access
             for key in list(row):
                 if key == "name" or key.startswith("name_"):
                     row[key] = "Fresh"
@@ -4423,6 +4425,155 @@ class TransferTests(APITestCase):
         # as a fresh "created" row (which would mean a duplicate was made).
         self.assertNotIn("products", summary["created"])
         self.assertNotIn("resources", summary["created"])
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class TransferPoolGroupTests(TestCase):
+    """Pool visibility groups in the full-system archive (by group key)."""
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
+
+    def setUp(self):
+        from accounts import roles
+
+        self.all_group = roles.all_users_group()
+        self.pool = ResourcePool.objects.create(name="Lab", pool_id="lab")
+
+    def _archive(self, edit=None):
+        from catalog.transfer import build_archive
+
+        zin = zipfile.ZipFile(io.BytesIO(build_archive("full")))
+        manifest = json.loads(zin.read("manifest.json"))
+        if edit:
+            edit(manifest)
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                data = (json.dumps(manifest) if item.filename == "manifest.json"
+                        else zin.read(item.filename))
+                zout.writestr(item, data)
+        return io.BytesIO(out.getvalue())
+
+    def _as_new_pool(self, groups):
+        """Archive whose pool row is a pool that doesn't exist yet."""
+        def edit(manifest):
+            row = next(r for r in manifest["resource_pools"] if r["pool_id"] == "lab")
+            row["pool_id"] = "fresh"
+            row["name"] = "Fresh"
+            row.pop("name_de", None)
+            row.pop("name_en", None)
+            if groups is None:
+                row.pop("access_groups", None)
+            else:
+                row["access_groups"] = groups
+        return self._archive(edit)
+
+    def _group_names(self, pool_id):
+        return set(ResourcePool.objects.get(pool_id=pool_id)
+                   .access_groups.values_list("name", flat=True))
+
+    def test_export_lists_groups_without_course_groups(self):
+        from catalog.transfer import build_archive
+        import zipfile
+
+        team = AccessGroup.objects.create(name="Team")
+        team.pools.add(self.pool)
+        self.all_group.pools.add(self.pool)
+        manifest = json.loads(
+            zipfile.ZipFile(io.BytesIO(build_archive("full"))).read("manifest.json")
+        )
+        row = next(r for r in manifest["resource_pools"] if r["pool_id"] == "lab")
+        self.assertEqual(
+            {(k["kind"], k["name"]) for k in row["access_groups"]},
+            {("plain", "Team"), ("all", self.all_group.name)},
+        )
+
+    def test_new_pool_gets_exactly_archive_groups(self):
+        from catalog.transfer import import_archive
+
+        summary = import_archive(
+            self._as_new_pool([{"name": "Team", "kind": "plain"}])
+        )
+        self.assertEqual(self._group_names("fresh"), {"Team"})
+        self.assertEqual(summary["access_groups_created"], ["Team"])
+        self.assertNotIn("pools_with_extra_groups", summary)
+
+    def test_new_pool_without_key_gets_all_users_default(self):
+        from catalog.transfer import import_archive
+
+        import_archive(self._as_new_pool(None))
+        self.assertEqual(self._group_names("fresh"), {self.all_group.name})
+
+    def test_new_pool_empty_list_has_no_group(self):
+        from catalog.transfer import import_archive
+
+        import_archive(self._as_new_pool([]))
+        self.assertEqual(self._group_names("fresh"), set())
+
+    def test_existing_pool_only_gains_groups(self):
+        from catalog.transfer import import_archive
+
+        self.all_group.pools.add(self.pool)
+        extra = AccessGroup.objects.create(name="Extra")
+        extra.pools.add(self.pool)
+        archive = self._archive(lambda m: next(
+            r for r in m["resource_pools"] if r["pool_id"] == "lab"
+        ).update(access_groups=[{"name": "Team", "kind": "plain"}]))
+        summary = import_archive(archive)
+        self.assertEqual(
+            self._group_names("lab"), {self.all_group.name, "Extra", "Team"}
+        )
+        self.assertEqual(summary["pools_with_extra_groups"], ["lab"])
+
+    def test_existing_pool_same_groups_not_listed(self):
+        from catalog.transfer import import_archive
+
+        self.all_group.pools.add(self.pool)
+        summary = import_archive(self._archive())
+        self.assertNotIn("pools_with_extra_groups", summary)
+        self.assertEqual(self._group_names("lab"), {self.all_group.name})
+
+    def test_course_group_is_neither_exported_nor_counted_extra(self):
+        from basicbar_lti.models import LtiPlatform
+        from catalog.transfer import import_archive
+        from lti.models import LtiCourseLink
+
+        self.all_group.pools.add(self.pool)
+        platform = LtiPlatform.objects.create(
+            name="Moodle", issuer="https://moodle.example.org", client_id="c",
+            auth_login_url="https://lms.example.org/auth",
+            auth_token_url="https://lms.example.org/token",
+        )
+        LtiCourseLink.objects.create(platform=platform, context_id="c1", pool=self.pool)
+        archive = self._archive()
+        manifest = json.loads(zipfile.ZipFile(archive).read("manifest.json"))
+        row = next(r for r in manifest["resource_pools"] if r["pool_id"] == "lab")
+        self.assertEqual([k["kind"] for k in row["access_groups"]], ["all"])
+        archive.seek(0)
+        summary = import_archive(archive)
+        self.assertNotIn("pools_with_extra_groups", summary)
+
+    def test_round_trip_reimport_idempotent_for_groups(self):
+        from catalog.transfer import import_archive
+
+        AccessGroup.objects.create(name="Team").pools.add(self.pool)
+        archive = self._archive()
+        summary = import_archive(archive)
+        self.assertNotIn("access_groups_created", summary)
+        self.assertEqual(self._group_names("lab"), {"Team"})
+
+    def test_dry_run_creates_no_group(self):
+        from catalog.transfer import import_archive
+
+        summary = import_archive(
+            self._as_new_pool([{"name": "Ghost", "kind": "plain"}]), dry_run=True
+        )
+        self.assertEqual(summary["access_groups_created"], ["Ghost"])
+        self.assertFalse(AccessGroup.objects.filter(name="Ghost").exists())
+        self.assertFalse(ResourcePool.objects.filter(pool_id="fresh").exists())
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
