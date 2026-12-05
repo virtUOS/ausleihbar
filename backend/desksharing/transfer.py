@@ -468,8 +468,10 @@ def _import_plans(rows, floors):
         floor.save(update_fields=["plan", "updated_at"])
 
 
-def _import_templates(rows, floors, summary, zf, dry_run):
-    """Floor templates, re-encoded like an upload; an invalid one is skipped."""
+def _import_templates(rows, floors, summary, bump, zf, dry_run):
+    """Floor templates, re-encoded like an upload; an invalid one is skipped.
+
+    Counted also in a dry run (what would be written)."""
     from .views import IMAGE_CONTENT_TYPES
 
     for row in rows:
@@ -489,6 +491,8 @@ def _import_templates(rows, floors, summary, zf, dry_run):
         except (KeyError, ValueError):
             summary["skipped_media"].append(skipped)
             continue
+        exists = FloorTemplate.objects.filter(floor=floor).exists()
+        bump("updated" if exists else "created", "floor_templates")
         if dry_run:
             continue
         FloorTemplate.objects.update_or_create(
@@ -553,5 +557,5 @@ def import_desks(data: dict, summary: dict, bump, media, resolver, zf) -> None:
     rooms = _import_rooms(data.get("rooms", []), bump, resolver, floors)
     _import_places(data.get("places", []), bump, resolver, rooms, features)
     _import_plans(floor_rows, floors)
-    _import_templates(floor_rows, floors, summary, zf, media.dry_run)
+    _import_templates(floor_rows, floors, summary, bump, zf, media.dry_run)
     _import_settings(data.get("settings", []), summary, bump, resolver)

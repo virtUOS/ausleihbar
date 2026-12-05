@@ -162,8 +162,10 @@ function ImportResult({ summary }: { summary: ImportSummary }) {
   const skipped = summary.skipped_media ?? [];
   const groupsCreated = summary.access_groups_created ?? [];
   const extraGroups = summary.pools_with_extra_groups ?? [];
+  const notOpened = summary.pools_not_opened ?? [];
   const deskOff = summary.desk_settings_disabled ?? [];
-  const hasNotes = groupsCreated.length > 0 || extraGroups.length > 0 || deskOff.length > 0;
+  const hasNotes =
+    groupsCreated.length > 0 || extraGroups.length > 0 || notOpened.length > 0 || deskOff.length > 0;
   return (
     <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-900/50 dark:bg-emerald-950/30">
       <p className="font-semibold text-emerald-800 dark:text-emerald-300">
@@ -197,6 +199,13 @@ function ImportResult({ summary }: { summary: ImportSummary }) {
           <li>
             {t("Pools with additional groups on this server (please check): {{names}}", {
               names: extraGroups.join(", "),
+            })}
+          </li>
+        )}
+        {notOpened.length > 0 && (
+          <li>
+            {t("Pools not opened to all signed-in users (open them by hand if wanted): {{names}}", {
+              names: notOpened.join(", "),
             })}
           </li>
         )}

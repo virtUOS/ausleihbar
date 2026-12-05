@@ -436,11 +436,12 @@ def _build_archive(scope, pool):
         manifest["resource_pools"] = [
             {**{f: getattr(p, f) for f in POOL_FIELDS}, "image": media.add(p.image),
              **_dump_translations(p),
-             "access_groups": [
+             # Whole-system scope only; a pool archive stays as before.
+             **({} if scope == "pool" else {"access_groups": [
                  key
                  for key in (group_key(g) for g in p.access_groups.order_by("name", "pk"))
                  if key is not None
-             ]}
+             ]})}
             for p in pools
         ]
         for p in pools:
@@ -1102,8 +1103,10 @@ def _do_import(manifest, plan, summary, bump, media):
     _import_category_products(plan, categories, writable)
 
     # 3. Pools (by pool_id). One resolver for all access groups of the archive
-    #    (pool visibility here; desk rooms/places reuse it).
+    #    (pool visibility here; desk rooms/places reuse it). Groups go in a
+    #    second pass: a pool may be gated by a later pool's lender group.
     resolver = GroupResolver(summary, bump)
+    pool_rows = []
     for row in manifest.get("resource_pools", []):
         obj, created = _upsert(ResourcePool, pool_id=row["pool_id"])
         for field in POOL_FIELDS:
@@ -1122,14 +1125,25 @@ def _do_import(manifest, plan, summary, bump, media):
         )
         media.rewrite(obj)
         obj.save()
+        bump("created" if created else "updated", "resource_pools")
+        pool_rows.append((obj, created, row))
+    for obj, created, row in pool_rows:
         if "access_groups" in row:
             groups = [resolver.resolve(key) for key in row["access_groups"]]
             if created:
                 obj.access_groups.set(groups)
             else:
+                archive_ids = {g.pk for g in groups}
+                # An import never opens an existing pool to everyone (ADR-0021).
+                all_group = next((g for g in groups if g.system_all), None)
+                if all_group is not None:
+                    groups = [g for g in groups if not g.system_all]
+                    if not obj.access_groups.filter(pk=all_group.pk).exists():
+                        listed = summary.setdefault("pools_not_opened", [])
+                        if obj.pool_id not in listed:
+                            listed.append(obj.pool_id)
                 # Only gain groups; never drop one (the archive may be partial).
                 obj.access_groups.add(*groups)
-                archive_ids = {g.pk for g in groups}
                 extra = obj.access_groups.filter(system_course__isnull=True).exclude(
                     pk__in=archive_ids
                 )
@@ -1140,7 +1154,6 @@ def _do_import(manifest, plan, summary, bump, media):
         elif created:
             # ADR-0021: a pool is open exactly when it carries the group.
             apply_default_access(obj)
-        bump("created" if created else "updated", "resource_pools")
 
     # 5. Sets (by name).
     for row in manifest.get("product_sets", []):

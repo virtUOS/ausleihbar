@@ -112,3 +112,11 @@ class GroupResolverTests(TestCase):
             self.resolver.resolve({"name": "y", "kind": "admin"}).system_admin
         )
         self.assertNotIn("access_groups_created", self.summary)
+
+    def test_resolve_rejects_blank_plain_name(self):
+        for name in ("", "   "):
+            with self.assertRaises(ImportError_):
+                self.resolver.resolve({"name": name, "kind": "plain"})
+        with self.assertRaises(ImportError_):
+            self.resolver.resolve({"kind": "plain"})
+        self.assertFalse(AccessGroup.objects.filter(name__regex=r"^\s*$").exists())

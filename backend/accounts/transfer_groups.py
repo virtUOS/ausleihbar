@@ -70,6 +70,8 @@ class GroupResolver:
                 )
             group = roles.ensure_pool_lender_group(pool)
         elif kind == "plain":
+            if not isinstance(name, str) or not name.strip():
+                raise ImportError_("An access group in the archive has no name.")
             group = AccessGroup.objects.filter(name=name).first()
             if group is None:
                 group = AccessGroup.objects.create(name=name)

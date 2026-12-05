@@ -129,7 +129,8 @@ visibility groups and the desksharing structure — see
 ## Desksharing and access groups
 
 Only the **whole-system** archive carries these; the single-pool archive is
-unchanged. The manifest keys are additive (`VERSION` stays `2`); an archive
+unchanged — it carries no groups at all (no `access_groups` on its pool rows),
+so importing it never touches a pool's groups. The manifest keys are additive (`VERSION` stays `2`); an archive
 without them imports exactly as before. The target must run **2.0** —
 desksharing does not exist in 1.0.
 
@@ -141,6 +142,8 @@ desksharing does not exist in 1.0.
   members by hand afterwards.
 - System groups map to the target's own ("Alle Angemeldeten", "Administratoren",
   "Verleiher ‹Pool›"). LTI course groups are never exported.
+- Plain groups match by their exact name (case-sensitive): "Team" and "team"
+  are different groups, so a differently cased name creates a new empty group.
 - A name that the archive uses for a plain group but that matches an admin,
   lender, system or course group on the target aborts the whole import.
 - A pool lender group reference ("Verleiher ‹Pool›") resolves to the target
@@ -152,6 +155,10 @@ desksharing does not exist in 1.0.
   no group. An **existing** pool only gains missing groups, never loses one;
   pools that still have additional groups on the target are listed
   (`pools_with_extra_groups`, by `pool_id`) so you can check them.
+- An import **never opens an existing pool** to "Alle Angemeldeten": when the
+  archive lists that group for a pool that exists on the target without it, the
+  group is not added and the pool is listed (`pools_not_opened`, by `pool_id`)
+  — open it by hand in the pool form if wanted.
 
 **Desksharing structure** (buildings, floors, rooms, places, equipment
 features, per-pool desk settings) is matched case-insensitively by name keys:
@@ -165,9 +172,16 @@ aborts the import ("ambiguous").
   one that fails re-processing is skipped and listed under `skipped_media`.
 - Rooms and places carry their groups, equipment, department (pool), override
   flags and active state as in the archive (the sets are replaced).
+  **Caution on a live system:** re-importing replaces the access groups of every
+  room and place in the archive. Future desk bookings whose holders lose the
+  right to book a place through that are cancelled (as when an admin changes
+  the groups by hand) — use the dry run and check the groups first.
 - A place's `qr_token` is kept when no other place holds it. Printed labels
   encode the shop URL (`SHOP_BASE_URL`) at print time, so **reprint the labels
-  on the new server**.
+  on the new server**. The archive's token is applied whenever no *other*
+  place holds it — also to an existing place whose stored token differs, so
+  labels already printed for that place stop working (a blank or clashing
+  archive token never replaces a stored one).
 - A department's desk settings keep `enabled` unless the pool has no access
   group other than "Alle Angemeldeten" or a course group (desksharing can't be
   enabled then): they arrive switched **off** and are listed (`desk_settings_disabled`, by `pool_id`).
@@ -178,7 +192,8 @@ aborts the import ("ambiguous").
   along.
 
 New count keys in the summary: `access_groups`, `buildings`, `floors`, `rooms`,
-`places`, `features`, `desk_settings`.
+`places`, `features`, `desk_settings`, `floor_templates` (templates counted
+also in a dry run; skipped ones are not counted).
 
 **Never exported:** group members and claim rules, reservations, series,
 absences, swap and release requests, fixed owners of places, desk profiles and

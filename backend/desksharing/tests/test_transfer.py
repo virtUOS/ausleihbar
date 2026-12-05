@@ -420,3 +420,34 @@ class DeskImportTests(TestCase):
         self.assertTrue(
             any("desk/templates/0.bin" in s for s in summary["skipped_media"])
         )
+
+    def test_templates_counted_also_in_dry_run(self):
+        data = self.export()
+        wipe_desks()
+        summary = run_import(data, dry_run=True)
+        self.assertEqual(summary["created"]["floor_templates"], 1)
+        summary = run_import(data)
+        self.assertEqual(summary["created"]["floor_templates"], 1)
+        summary = run_import(data, dry_run=True)
+        self.assertEqual(summary["updated"]["floor_templates"], 1)
+        self.assertNotIn("floor_templates", summary["created"])
+
+    def test_skipped_template_not_counted(self):
+        FloorTemplate.objects.update(data=b"not-an-image", content_type="text/plain")
+        data = self.export()
+        wipe_desks()
+        for dry_run in (True, False):
+            summary = run_import(data, dry_run=dry_run)
+            self.assertNotIn("floor_templates", summary["created"])
+            self.assertNotIn("floor_templates", summary["updated"])
+
+    def test_plain_group_clashing_with_admin_group_aborts(self):
+        data = self.export()
+        wipe_desks()
+        AccessGroup.objects.create(name="Dept A", is_admin=True)
+        with self.assertRaises(ImportError_):
+            run_import(data)
+        self.assertFalse(Room.objects.exists())
+        self.assertFalse(Place.objects.exists())
+        self.assertFalse(Floor.objects.exists())
+        self.assertFalse(AccessGroup.objects.filter(name="Helpers").exists())

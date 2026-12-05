@@ -2512,5 +2512,6 @@
   "Data register marked as reviewed.": "Datenverzeichnis als geprüft markiert.",
   "Created empty groups (add members): {{names}}": "Leer angelegte Gruppen (Mitglieder eintragen): {{names}}",
   "Pools with additional groups on this server (please check): {{names}}": "Pools mit zusätzlichen Gruppen auf diesem Server (bitte prüfen): {{names}}",
+  "Pools not opened to all signed-in users (open them by hand if wanted): {{names}}": "Nicht für alle Angemeldeten geöffnete Pools (bei Bedarf von Hand öffnen): {{names}}",
   "Desksharing switched off (pool needs an own access group): {{names}}": "Desksharing ausgeschaltet (Pool braucht eine eigene Zugriffsgruppe): {{names}}"
 }

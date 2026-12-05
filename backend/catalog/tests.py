@@ -4575,6 +4575,56 @@ class TransferPoolGroupTests(TestCase):
         self.assertFalse(AccessGroup.objects.filter(name="Ghost").exists())
         self.assertFalse(ResourcePool.objects.filter(pool_id="fresh").exists())
 
+    def test_pool_gated_by_later_pools_lender_group(self):
+        """Pool "a" visible to pool "b"'s lenders: "b" sorts later in the archive."""
+        from catalog.transfer import import_archive
+
+        pool_a = ResourcePool.objects.create(name="A", pool_id="a")
+        pool_b = ResourcePool.objects.create(name="B", pool_id="b")
+        AccessGroup.objects.get(system_pool=pool_b).pools.add(pool_a)
+        archive = self._archive()
+        ResourcePool.objects.filter(pool_id__in=["a", "b"]).delete()
+        AccessGroup.objects.filter(system_pool__isnull=False).exclude(
+            system_pool=self.pool
+        ).delete()
+        import_archive(archive)
+        pool_a = ResourcePool.objects.get(pool_id="a")
+        self.assertEqual(
+            [g.system_pool.pool_id for g in pool_a.access_groups.all()], ["b"]
+        )
+
+    def test_pool_archive_carries_no_groups(self):
+        from catalog.transfer import build_archive
+
+        AccessGroup.objects.create(name="Team").pools.add(self.pool)
+        manifest = json.loads(zipfile.ZipFile(
+            io.BytesIO(build_archive("pool", pool=self.pool))
+        ).read("manifest.json"))
+        for row in manifest["resource_pools"]:
+            self.assertNotIn("access_groups", row)
+
+    def test_existing_pool_never_opened_to_all(self):
+        from catalog.transfer import import_archive
+
+        archive = self._archive(lambda m: next(
+            r for r in m["resource_pools"] if r["pool_id"] == "lab"
+        ).update(access_groups=[
+            {"name": self.all_group.name, "kind": "all"},
+            {"name": "Team", "kind": "plain"},
+        ]))
+        summary = import_archive(archive)
+        self.assertEqual(self._group_names("lab"), {"Team"})
+        self.assertEqual(summary["pools_not_opened"], ["lab"])
+
+    def test_new_pool_gets_all_group_from_archive(self):
+        from catalog.transfer import import_archive
+
+        summary = import_archive(self._as_new_pool(
+            [{"name": self.all_group.name, "kind": "all"}]
+        ))
+        self.assertEqual(self._group_names("fresh"), {self.all_group.name})
+        self.assertNotIn("pools_not_opened", summary)
+
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 class TransferOldArchiveTests(TestCase):
