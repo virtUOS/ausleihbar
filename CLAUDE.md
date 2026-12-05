@@ -463,7 +463,9 @@ Catalog models live in `backend/catalog/models.py`; users in `backend/accounts/m
   — entries per app in `data_register.py`, public `GET /api/data-register/`,
   admin confirmation via `catalog.DataRegisterAck`.
 - **Data import/export:** `docs/data-transfer.md` — the admin ZIP round-trip
-  (structure + inventory + media) implemented in `catalog/transfer.py`.
+  (structure + inventory + media) implemented in `catalog/transfer.py`; the
+  whole-system archive also carries pool visibility groups (by name, created
+  empty) and the desksharing structure (`desksharing/transfer.py`).
 - **Design context:** `PRODUCT.md` (strategy: users, personality,
   anti-references, a11y target) and `DESIGN.md` (visual contract: honey-gold
   accent on warm neutrals, component vocabulary, motion & a11y rules) — read

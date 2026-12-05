@@ -160,13 +160,19 @@ function ImportResult({ summary }: { summary: ImportSummary }) {
   ).sort();
   const converted = Object.entries(summary.converted ?? {}).filter(([, n]) => n > 0);
   const skipped = summary.skipped_media ?? [];
+  const groupsCreated = summary.access_groups_created ?? [];
+  const extraGroups = summary.pools_with_extra_groups ?? [];
+  const notOpened = summary.pools_not_opened ?? [];
+  const deskOff = summary.desk_settings_disabled ?? [];
+  const hasNotes =
+    groupsCreated.length > 0 || extraGroups.length > 0 || notOpened.length > 0 || deskOff.length > 0;
   return (
     <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-900/50 dark:bg-emerald-950/30">
       <p className="font-semibold text-emerald-800 dark:text-emerald-300">
         {summary.dry_run ? t("Dry run — nothing was saved. Would change:") : t("Import complete.")}
       </p>
       <ul className="mt-1 space-y-0.5 text-slate-700 dark:text-slate-200">
-        {keys.length === 0 && converted.length === 0 && skipped.length === 0 && <li>{t("No changes.")}</li>}
+        {keys.length === 0 && converted.length === 0 && skipped.length === 0 && !hasNotes && <li>{t("No changes.")}</li>}
         {keys.map((k) => (
           <li key={k}>
             {k}: {t("{{n}} new", { n: summary.created[k] ?? 0 })}, {t("{{n}} updated", { n: summary.updated[k] ?? 0 })}
@@ -183,6 +189,30 @@ function ImportResult({ summary }: { summary: ImportSummary }) {
             {t("{{count}} invalid image skipped: {{names}}", {
               count: skipped.length,
               names: skipped.join(", "),
+            })}
+          </li>
+        )}
+        {groupsCreated.length > 0 && (
+          <li>{t("Created empty groups (add members): {{names}}", { names: groupsCreated.join(", ") })}</li>
+        )}
+        {extraGroups.length > 0 && (
+          <li>
+            {t("Pools with additional groups on this server (please check): {{names}}", {
+              names: extraGroups.join(", "),
+            })}
+          </li>
+        )}
+        {notOpened.length > 0 && (
+          <li>
+            {t("Pools not opened to all signed-in users (open them by hand if wanted): {{names}}", {
+              names: notOpened.join(", "),
+            })}
+          </li>
+        )}
+        {deskOff.length > 0 && (
+          <li>
+            {t("Desksharing switched off (pool needs an own access group): {{names}}", {
+              names: deskOff.join(", "),
             })}
           </li>
         )}

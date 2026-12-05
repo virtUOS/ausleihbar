@@ -1052,6 +1052,15 @@ export interface ImportSummary {
   /** Storage names of rich-text images the import rejected as invalid (#68);
    *  missing in responses from older backends. */
   skipped_media?: string[];
+  /** Access groups the import created empty (names); present when non-empty. */
+  access_groups_created?: string[];
+  /** Pool ids whose target groups exceed the archive's; present when non-empty. */
+  pools_with_extra_groups?: string[];
+  /** Existing pool ids the import did not open to "Alle Angemeldeten";
+   *  present when non-empty. */
+  pools_not_opened?: string[];
+  /** Pool ids whose desksharing arrived switched off; present when non-empty. */
+  desk_settings_disabled?: string[];
   dry_run?: boolean;
 }
 
