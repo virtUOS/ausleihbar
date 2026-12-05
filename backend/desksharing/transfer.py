@@ -13,11 +13,13 @@ favourites, personal status or displays. Access groups are carried by key
 import copy
 
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from rest_framework import serializers as drf_serializers
 
 from accounts.transfer_groups import group_key
 from catalog import rich_images
 
+from . import place_groups
 from .models import (
     Building,
     DeskAdminSetting,
@@ -87,13 +89,14 @@ def export_desks(zf, media) -> dict:
     ]
 
     floors, rooms, places = [], [], []
-    floor_qs = Floor.objects.select_related("building", "template").order_by(
+    # Never ``select_related("template")``: the blob is fetched per floor.
+    floor_qs = Floor.objects.select_related("building").order_by(
         "building__code", "position", "name", "pk"
     )
     for index, floor in enumerate(floor_qs):
         building = floor.building.code if floor.building_id else None
         template_path = None
-        template = getattr(floor, "template", None)
+        template = FloorTemplate.objects.filter(floor_id=floor.pk).first()
         if template is not None:
             ext = TEMPLATE_EXTENSIONS.get(template.content_type, "bin")
             template_path = f"desk/templates/{index}.{ext}"
@@ -227,6 +230,37 @@ def _set_names(obj, row):
         obj.name = row["name"]
 
 
+def _check_unique_name(obj, scope, what):
+    """The API's name rule (``serializers.UniqueNameMixin``): no other row of
+    ``scope`` may use any of ``obj``'s names in any name column (ignoring case)."""
+    from catalog.transfer import ImportError_
+
+    from .serializers import NAME_COLUMNS
+
+    names = {v.strip() for v in (getattr(obj, c) for c in NAME_COLUMNS) if v and v.strip()}
+    if not names:
+        return
+    clash = Q()
+    for value in names:
+        for col in NAME_COLUMNS:
+            clash |= Q(**{f"{col}__iexact": value})
+    qs = scope.rewrite(False).filter(clash)
+    if obj.pk:
+        qs = qs.exclude(pk=obj.pk)
+    if qs.exists():
+        raise ImportError_(f"{what}: the name is already used by another entry in this system.")
+
+
+def _kind(model, value, current, what):
+    from catalog.transfer import ImportError_
+
+    if not value:
+        return current
+    if value not in model.Kind.values:
+        raise ImportError_(f"{what} has an unknown kind '{value}'.")
+    return value
+
+
 def _pool(pool_id, what):
     from catalog.models import ResourcePool
     from catalog.transfer import ImportError_
@@ -257,6 +291,7 @@ def _import_features(rows, bump, media):
         if created:
             obj = Feature()
         _set_names(obj, row)
+        _check_unique_name(obj, Feature.objects.all(), f"Feature '{row['name']}'")
         obj.save()
         bump("created" if created else "updated", "features")
         # Gallery matched by position, so a re-import doesn't duplicate.
@@ -322,6 +357,7 @@ def _import_floors(rows, bump, by_code):
         obj.position = row.get("position", obj.position)
         obj.scale_px_per_m = row.get("scale_px_per_m")
         obj.is_active = row.get("is_active", True)
+        _check_unique_name(obj, Floor.objects.filter(building=building), f"Floor '{label}'")
         obj.save()  # plan follows once its rooms exist
         bump("created" if created else "updated", "floors")
         floors[(_lower(row.get("building")), _lower(row["name"]))] = obj
@@ -339,10 +375,21 @@ def _floor(floors, row, what):
     return floor
 
 
-def _groups(resolver, keys, current):
-    """Resolved archive groups plus the target's LTI course groups (never exported)."""
+def _groups(resolver, keys, obj, what):
+    """Resolved archive groups plus the target's LTI course groups (never exported).
+
+    Only ordinary groups may restrict a room or place, as in the API."""
+    from catalog.transfer import ImportError_
+
     groups = [resolver.resolve(key) for key in keys or []]
-    return groups + [g for g in current.all() if g.system_course_id is not None]
+    current = obj.access_groups.all() if obj.pk else []
+    for group in groups:
+        if not place_groups.is_ordinary(group):
+            raise ImportError_(
+                f"{what}: access group '{group.name}' is a system or admin group, "
+                "which cannot restrict a room or place."
+            )
+    return groups + [g for g in current if g.system_course_id is not None]
 
 
 def _import_rooms(rows, bump, resolver, floors):
@@ -364,11 +411,13 @@ def _import_rooms(rows, bump, resolver, floors):
         if created:
             obj = Room(floor=floor)
         _set_names(obj, row)
-        obj.kind = row.get("kind") or obj.kind
+        obj.kind = _kind(Room, row.get("kind"), obj.kind, f"Room '{label}'")
         obj.pool = _pool(row.get("pool"), f"Room '{label}'")
         obj.is_active = row.get("is_active", True)
+        _check_unique_name(obj, Room.objects.filter(floor=floor), f"Room '{label}'")
+        groups = _groups(resolver, row.get("access_groups"), obj, f"Room '{label}'")
         obj.save()
-        obj.access_groups.set(_groups(resolver, row.get("access_groups"), obj.access_groups))
+        obj.access_groups.set(groups)
         bump("created" if created else "updated", "rooms")
         rooms[(_lower(row.get("building")), _lower(row.get("floor")), _lower(row["name"]))] = obj
     return rooms
@@ -377,6 +426,8 @@ def _import_rooms(rows, bump, resolver, floors):
 def _import_places(rows, bump, resolver, rooms, features):
     from catalog.transfer import ImportError_, _canon
 
+    from .serializers import clean_plan_symbol
+
     def key(r):
         return (
             _lower(r.get("building")), _lower(r.get("floor")),
@@ -384,6 +435,7 @@ def _import_places(rows, bump, resolver, rooms, features):
         )
 
     _unique_keys(rows, key, "place")
+    imported = set()
     for row in rows:
         label = _label(row.get("building"), row.get("floor"), row.get("room"), row["name"])
         room = rooms.get(key(row)[:3])
@@ -396,7 +448,7 @@ def _import_places(rows, bump, resolver, rooms, features):
         if created:
             obj = Place(room=room)
         _set_names(obj, row)
-        obj.kind = row.get("kind") or obj.kind
+        obj.kind = _kind(Place, row.get("kind"), obj.kind, f"Place '{label}'")
         obj.capacity = row.get("capacity")
         pool = _pool(row.get("pool"), f"Place '{label}'")
         obj.pool = pool
@@ -404,7 +456,18 @@ def _import_places(rows, bump, resolver, rooms, features):
         obj.groups_overridden = bool(row.get("groups_overridden"))
         obj.is_special = bool(row.get("is_special"))
         obj.is_active = row.get("is_active", True)
-        obj.plan_symbol = row.get("plan_symbol")
+        try:
+            obj.plan_symbol = clean_plan_symbol(row.get("plan_symbol"))
+        except drf_serializers.ValidationError as exc:
+            raise ImportError_(f"Place '{label}' has an invalid plan symbol.") from exc
+        floor = room.floor
+        _check_unique_name(
+            obj,
+            Place.objects.filter(room__floor__building_id=floor.building_id)
+            if floor.building_id else Place.objects.filter(room__floor=floor),
+            f"Place '{label}'",
+        )
+        groups = _groups(resolver, row.get("access_groups"), obj, f"Place '{label}'")
         if obj.is_special and obj.fixed_owner_id:
             raise ImportError_(
                 f"Place '{label}' is special in the archive but has a fixed owner "
@@ -429,8 +492,21 @@ def _import_places(rows, bump, resolver, rooms, features):
         obj.features.set([
             features.get(n) or _canon(Feature).get(name__iexact=n) for n in names
         ])
-        obj.access_groups.set(_groups(resolver, row.get("access_groups"), obj.access_groups))
+        obj.access_groups.set(groups)
+        imported.add(obj.pk)
         bump("created" if created else "updated", "places")
+    return imported
+
+
+def _hand_down(rooms, imported):
+    """Places of the target that the archive doesn't list but that follow
+    their room take its (possibly new) department and groups, as after an
+    assignment (``assignment.assign_rooms``)."""
+    for room in rooms.values():
+        Place.objects.filter(room=room, pool_overridden=False).exclude(
+            pk__in=imported
+        ).exclude(pool=room.pool).update(pool=room.pool)
+        place_groups.hand_down(room)
 
 
 def _import_plans(rows, floors):
@@ -507,12 +583,26 @@ def _import_templates(rows, floors, summary, bump, zf, dry_run):
 def _import_settings(rows, summary, bump, resolver):
     from catalog.transfer import ImportError_
 
+    from .serializers import DeskSettingsSerializer, validate_business_hours
+
     for row in rows:
         pool = _pool(row["pool"], "Desk settings")
         obj, created = DeskSettings.objects.get_or_create(pool=pool)
         for field in SETTINGS_FIELDS:
             if field in row:
                 setattr(obj, field, row[field])
+        # The API's field validators (``DeskSettingsSerializer``).
+        try:
+            if "business_hours" in row:
+                obj.business_hours = validate_business_hours(row["business_hours"])
+            if "status_presets" in row:
+                obj.status_presets = DeskSettingsSerializer().validate_status_presets(
+                    row["status_presets"]
+                )
+        except drf_serializers.ValidationError as exc:
+            raise ImportError_(
+                f"Invalid desk settings of pool '{pool.pool_id}': {exc.detail}"
+            ) from exc
         key = row.get("assistant_group")
         obj.assistant_group = resolver.resolve(key) if key else None
         try:
@@ -555,7 +645,8 @@ def import_desks(data: dict, summary: dict, bump, media, resolver, zf) -> None:
     floor_rows = data.get("floors", [])
     floors = _import_floors(floor_rows, bump, by_code)
     rooms = _import_rooms(data.get("rooms", []), bump, resolver, floors)
-    _import_places(data.get("places", []), bump, resolver, rooms, features)
+    imported = _import_places(data.get("places", []), bump, resolver, rooms, features)
+    _hand_down(rooms, imported)
     _import_plans(floor_rows, floors)
     _import_templates(floor_rows, floors, summary, bump, zf, media.dry_run)
     _import_settings(data.get("settings", []), summary, bump, resolver)

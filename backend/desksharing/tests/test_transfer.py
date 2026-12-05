@@ -188,7 +188,7 @@ def wipe_desks():
     ).delete()
 
 
-class DeskImportTests(TestCase):
+class DeskImportBase(TestCase):
     def setUp(self):
         self.group = AccessGroup.objects.create(name="Dept A")
         self.helpers = AccessGroup.objects.create(name="Helpers")
@@ -229,6 +229,8 @@ class DeskImportTests(TestCase):
     def export(self):
         return build_archive("full")
 
+
+class DeskImportTests(DeskImportBase):
     def test_round_trip_into_empty_db(self):
         data = self.export()
         token = self.place.qr_token
@@ -451,3 +453,154 @@ class DeskImportTests(TestCase):
         self.assertFalse(Place.objects.exists())
         self.assertFalse(Floor.objects.exists())
         self.assertFalse(AccessGroup.objects.filter(name="Helpers").exists())
+
+
+class DeskImportValidationTests(DeskImportBase):
+    """Import rows go through the same rules as the API."""
+
+    def edit(self, fn):
+        return rewrite_manifest(self.export(), fn)
+
+    def test_place_name_clash_in_building_aborts(self):
+        data = self.export()
+        self.place.delete()
+        other = Room.objects.create(floor=self.floor, name="15/102", name_de="15/102")
+        with translation.override("de"):
+            Place.objects.create(room=other, name="X", name_de="X", name_en="15/101 a")
+        with self.assertRaisesMessage(ImportError_, "15/101 A"):
+            run_import(data)
+
+    def test_place_rename_via_translation_clash_aborts(self):
+        other = Room.objects.create(floor=self.floor, name="15/102", name_de="15/102")
+        Place.objects.create(room=other, name="Taken", name_de="Taken")
+
+        def rename(manifest):
+            manifest["desks"]["places"][0]["name_en"] = "taken"
+
+        with self.assertRaisesMessage(ImportError_, "15/101 A"):
+            run_import(self.edit(rename))
+
+    def test_floor_name_clash_in_building_aborts(self):
+        data = self.export()
+        Floor.objects.rewrite(False).filter(pk=self.floor.pk).update(name="Old", name_de="Old")
+        with translation.override("de"):
+            Floor.objects.create(building=self.building, name="OG", name_de="OG", name_en="eg")
+        with self.assertRaisesMessage(ImportError_, "EG"):
+            run_import(data)
+
+    def test_room_name_clash_on_floor_aborts(self):
+        data = self.export()
+        Room.objects.rewrite(False).filter(pk=self.room.pk).update(name="Old", name_de="Old")
+        with translation.override("de"):
+            Room.objects.create(floor=self.floor, name="R", name_de="R", name_en="15/101")
+        with self.assertRaisesMessage(ImportError_, "15/101"):
+            run_import(data)
+
+    def test_feature_name_clash_aborts(self):
+        data = self.export()
+        Feature.objects.rewrite(False).filter(pk=self.feature.pk).update(
+            name="Old", name_de="Old", name_en="Old"
+        )
+        with translation.override("de"):
+            Feature.objects.create(name="Bildschirm", name_de="Bildschirm", name_en="monitor")
+        with self.assertRaisesMessage(ImportError_, "Monitor"):
+            run_import(data)
+
+    def test_follower_places_take_room_pool_and_groups(self):
+        data = self.export()
+        group_b = AccessGroup.objects.create(name="Dept B")
+        pool_b = make_pool("PoolB", group_b)
+        Room.objects.filter(pk=self.room.pk).update(pool=pool_b)
+        self.room.access_groups.set([group_b])
+        follower = Place.objects.create(room=self.room, name="15/101 F", name_de="15/101 F")
+        follower.access_groups.set([group_b])
+        overridden = Place.objects.create(
+            room=self.room, name="15/101 O", name_de="15/101 O",
+            pool=pool_b, pool_overridden=True, groups_overridden=True,
+        )
+        overridden.access_groups.set([group_b])
+        run_import(data)
+        follower.refresh_from_db()
+        overridden.refresh_from_db()
+        self.assertEqual(follower.pool, self.pool)
+        self.assertEqual([g.name for g in follower.access_groups.all()], ["Dept A"])
+        self.assertEqual(overridden.pool, pool_b)
+        self.assertEqual([g.name for g in overridden.access_groups.all()], ["Dept B"])
+
+    def test_invalid_business_hours_aborts(self):
+        def bad(manifest):
+            manifest["desks"]["settings"][0]["business_hours"] = {"0": [5, 30]}
+
+        with self.assertRaisesMessage(ImportError_, "poola"):
+            run_import(self.edit(bad))
+
+    def test_invalid_status_presets_aborts(self):
+        def bad(manifest):
+            manifest["desks"]["settings"][0]["status_presets"] = ["x" * 31]
+
+        with self.assertRaisesMessage(ImportError_, "poola"):
+            run_import(self.edit(bad))
+
+    def test_status_presets_normalised(self):
+        def dup(manifest):
+            manifest["desks"]["settings"][0]["status_presets"] = [" Home ", "Home"]
+
+        run_import(self.edit(dup))
+        self.assertEqual(DeskSettings.objects.get(pool=self.pool).status_presets, ["Home"])
+
+    def test_room_with_system_group_aborts(self):
+        self.room.access_groups.add(roles.ensure_pool_lender_group(self.pool))
+        with self.assertRaisesMessage(ImportError_, "15/101"):
+            run_import(self.export())
+
+    def test_place_with_admin_group_aborts(self):
+        self.place.access_groups.add(roles.admin_group())
+        self.place.groups_overridden = True
+        self.place.save()
+        with self.assertRaisesMessage(ImportError_, "15/101 A"):
+            run_import(self.export())
+
+    def test_invalid_plan_symbol_aborts(self):
+        def bad(manifest):
+            manifest["desks"]["places"][0]["plan_symbol"] = {"x": "a"}
+
+        with self.assertRaisesMessage(ImportError_, "15/101 A"):
+            run_import(self.edit(bad))
+
+    def test_plan_symbol_extra_keys_dropped(self):
+        def extra(manifest):
+            manifest["desks"]["places"][0]["plan_symbol"] = {
+                "x": 1, "y": 2, "rotation": 0, "evil": "x"
+            }
+
+        run_import(self.edit(extra))
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.plan_symbol, {"x": 1, "y": 2, "rotation": 0})
+
+    def test_unknown_room_kind_aborts(self):
+        def bad(manifest):
+            manifest["desks"]["rooms"][0]["kind"] = "kitchen"
+
+        with self.assertRaisesMessage(ImportError_, "kitchen"):
+            run_import(self.edit(bad))
+
+    def test_unknown_place_kind_aborts(self):
+        def bad(manifest):
+            manifest["desks"]["places"][0]["kind"] = "sofa"
+
+        with self.assertRaisesMessage(ImportError_, "sofa"):
+            run_import(self.edit(bad))
+
+
+class DeskExportQueryTests(DeskImportBase):
+    def test_floor_query_does_not_join_template(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as ctx:
+            self.export()
+        joined = [
+            q["sql"] for q in ctx.captured_queries
+            if "floortemplate" in q["sql"].lower() and "join" in q["sql"].lower()
+        ]
+        self.assertEqual(joined, [])
