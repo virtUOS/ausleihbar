@@ -1280,3 +1280,9 @@ def _do_import(manifest, plan, summary, bump, media):
         ss.show_new_arrivals = shop.get("show_new_arrivals", True)
         ss.new_product_days = shop.get("new_product_days", ss.new_product_days)
         ss.save()
+
+    # 9. Desksharing structure (full archive only; uses the pools and groups above).
+    if manifest.get("desks"):
+        from desksharing.transfer import import_desks
+
+        import_desks(manifest["desks"], summary, bump, media, resolver, media.zf)

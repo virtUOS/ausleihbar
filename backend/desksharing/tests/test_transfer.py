@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Universität Osnabrück (virtUOS)
 
-"""Desksharing structure in the admin ZIP export."""
+"""Desksharing structure in the admin ZIP export and import."""
 
 import datetime
 import io
@@ -11,10 +11,11 @@ import zipfile
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.test import TestCase
-from django.utils import timezone
+from django.utils import timezone, translation
 
+from accounts import roles
 from accounts.models import AccessGroup
-from catalog.transfer import build_archive
+from catalog.transfer import ImportError_, build_archive, import_archive
 from desksharing.models import (
     Building,
     DeskAdminSetting,
@@ -28,7 +29,7 @@ from desksharing.models import (
     Room,
 )
 from desksharing.tests.test_admin_rights import png
-from desksharing.tests.test_rights import make_pool
+from desksharing.tests.test_rights import make_pool, new_pool
 
 User = get_user_model()
 
@@ -151,3 +152,250 @@ class DeskExportTests(TestCase):
         manifest, names, _ = manifest_of(build_archive("pool", self.pool))
         self.assertNotIn("desks", manifest)
         self.assertFalse([n for n in names if n.startswith("desk/")])
+
+
+def rewrite_manifest(data, fn):
+    """The archive ``data`` with its manifest passed through ``fn``."""
+    src = zipfile.ZipFile(io.BytesIO(data))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as dst:
+        for name in src.namelist():
+            if name == "manifest.json":
+                manifest = json.loads(src.read(name))
+                fn(manifest)
+                dst.writestr(name, json.dumps(manifest))
+            else:
+                dst.writestr(name, src.read(name))
+    return out.getvalue()
+
+
+def run_import(data, dry_run=False):
+    return import_archive(io.BytesIO(data), dry_run=dry_run)
+
+
+def wipe_desks():
+    """Delete the desk structure and every plain access group."""
+    Reservation.objects.all().delete()
+    Place.objects.all().delete()
+    Room.objects.all().delete()
+    Floor.objects.all().delete()
+    Building.objects.all().delete()
+    Feature.objects.all().delete()
+    DeskSettings.objects.all().delete()
+    AccessGroup.objects.filter(
+        system_all=False, system_admin=False,
+        system_pool__isnull=True, system_course__isnull=True,
+    ).delete()
+
+
+class DeskImportTests(TestCase):
+    def setUp(self):
+        self.group = AccessGroup.objects.create(name="Dept A")
+        self.helpers = AccessGroup.objects.create(name="Helpers")
+        self.pool = make_pool("PoolA", self.group, assistant=self.helpers)
+        self.building = Building.objects.create(code="15", description="Main")
+        self.floor = Floor.objects.create(
+            building=self.building, name="EG", name_de="EG", scale_px_per_m=10.0
+        )
+        self.room = Room.objects.create(
+            floor=self.floor, pool=self.pool, name="15/101", name_de="15/101"
+        )
+        self.room.access_groups.set([self.group])
+        self.floor.plan = {
+            "shapes": [
+                {"id": "s1", "type": "room", "points": [[0, 0], [1, 0], [1, 1]],
+                 "room_id": self.room.pk},
+                {"id": "s2", "type": "label", "points": [[2, 2]], "text": "Hall"},
+            ]
+        }
+        self.floor.save()
+        FloorTemplate.objects.create(
+            floor=self.floor, data=png().read(), content_type="image/png"
+        )
+        # As the app writes it: the bare column holds the default language.
+        with translation.override("de"):
+            self.feature = Feature.objects.create(
+                name="Monitor", name_de="Monitor", name_en="Screen"
+            )
+        image = FeatureImage(feature=self.feature, position=0)
+        image.image.save("f.png", ContentFile(png().read()), save=True)
+        self.place = Place.objects.create(
+            room=self.room, name="15/101 A", name_de="15/101 A"
+        )
+        self.place.features.add(self.feature)
+        self.place.access_groups.set([self.group])
+        DeskAdminSetting.load()
+
+    def export(self):
+        return build_archive("full")
+
+    def test_round_trip_into_empty_db(self):
+        data = self.export()
+        token = self.place.qr_token
+        wipe_desks()
+        summary = run_import(data)
+        self.assertEqual(Building.objects.count(), 1)
+        self.assertEqual(Floor.objects.count(), 1)
+        self.assertEqual(Room.objects.count(), 1)
+        self.assertEqual(Place.objects.count(), 1)
+        self.assertEqual(Feature.objects.count(), 1)
+        self.assertEqual(FeatureImage.objects.count(), 1)
+        self.assertEqual(FloorTemplate.objects.count(), 1)
+        for key in ("buildings", "floors", "rooms", "places", "features", "desk_settings"):
+            self.assertEqual(summary["created"][key], 1, key)
+        room = Room.objects.get()
+        floor = Floor.objects.get()
+        shapes = {s["id"]: s for s in floor.plan["shapes"]}
+        self.assertEqual(shapes["s1"]["room_id"], room.pk)
+        self.assertNotIn("room_name", shapes["s1"])
+        self.assertNotIn("room_id", shapes["s2"])
+        self.assertEqual(floor.building.code, "15")
+        place = Place.objects.get()
+        self.assertEqual(place.qr_token, token)
+        self.assertEqual(place.pool, self.pool)
+        self.assertEqual([f.name_de for f in place.features.all()], ["Monitor"])
+        self.assertEqual([g.name for g in place.access_groups.all()], ["Dept A"])
+        self.assertEqual([g.name for g in room.access_groups.all()], ["Dept A"])
+        self.assertEqual(Feature.objects.get().name_en, "Screen")
+        settings_ = DeskSettings.objects.get(pool=self.pool)
+        self.assertTrue(settings_.enabled)
+        self.assertEqual(settings_.assistant_group.name, "Helpers")
+        self.assertNotIn("desk_settings_disabled", summary)
+
+    def test_reimport_is_idempotent(self):
+        data = self.export()
+        ids = (self.building.pk, self.floor.pk, self.room.pk, self.place.pk)
+        token = self.place.qr_token
+        summary = run_import(data)
+        for key in ("buildings", "floors", "rooms", "places", "features", "desk_settings"):
+            self.assertEqual(summary["updated"][key], 1, key)
+            self.assertNotIn(key, summary["created"])
+        self.assertNotIn("access_groups_created", summary)
+        self.assertEqual(
+            (Building.objects.get().pk, Floor.objects.get().pk,
+             Room.objects.get().pk, Place.objects.get().pk),
+            ids,
+        )
+        self.assertEqual(Place.objects.get().qr_token, token)
+        self.assertEqual(FeatureImage.objects.count(), 1)
+        self.assertEqual(FloorTemplate.objects.count(), 1)
+        shape = Floor.objects.get().plan["shapes"][0]
+        self.assertEqual(shape["room_id"], self.room.pk)
+
+    def test_clashing_qr_token_not_applied(self):
+        other = Place.objects.create(room=self.room, name="15/101 B", name_de="15/101 B")
+        own = self.place.qr_token
+
+        def clash(manifest):
+            for row in manifest["desks"]["places"]:
+                if row["name"] == "15/101 A":
+                    row["qr_token"] = other.qr_token
+
+        run_import(rewrite_manifest(self.export(), clash))
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.qr_token, own)
+
+    def test_new_place_with_clashing_token_keeps_default(self):
+        data = self.export()
+        token = self.place.qr_token
+        self.place.qr_token = "moved"
+        self.place.save()
+        self.place.name = self.place.name_de = "15/101 Z"
+        self.place.save()
+        Place.objects.create(room=self.room, name="X", name_de="X", qr_token=token)
+        run_import(data)
+        created = Place.objects.get(name="15/101 A")
+        self.assertNotEqual(created.qr_token, token)
+        self.assertTrue(created.qr_token)
+
+    def test_ambiguous_floor_without_building_aborts(self):
+        Floor.objects.create(building=None, name="OG", name_de="OG")
+        data = self.export()
+        Floor.objects.create(building=None, name="og", name_de="og")
+        with self.assertRaisesMessage(ImportError_, "mbiguous"):
+            run_import(data)
+
+    def test_ambiguous_place_aborts(self):
+        data = self.export()
+        Place.objects.create(room=self.room, name="15/101 a", name_de="15/101 a")
+        with self.assertRaisesMessage(ImportError_, "mbiguous"):
+            run_import(data)
+
+    def test_settings_disabled_when_pool_lacks_own_group(self):
+        pool = make_pool("PoolC", roles.all_users_group())
+        data = self.export()
+        summary = run_import(data)
+        self.assertFalse(DeskSettings.objects.get(pool=pool).enabled)
+        self.assertEqual(summary["desk_settings_disabled"], [pool.pool_id])
+        self.assertTrue(DeskSettings.objects.get(pool=self.pool).enabled)
+
+    def test_settings_all_users_assistant_aborts(self):
+        def bad(manifest):
+            manifest["desks"]["settings"][0]["assistant_group"] = {
+                "name": "Alle Angemeldeten", "kind": "all"
+            }
+
+        with self.assertRaises(ImportError_):
+            run_import(rewrite_manifest(self.export(), bad))
+
+    def test_assistant_pool_group_maps_to_target_pool_group(self):
+        pool_b = new_pool("PoolB")
+        lenders = roles.ensure_pool_lender_group(pool_b)
+        settings_ = DeskSettings.for_pool(self.pool)
+        settings_.assistant_group = lenders
+        settings_.save()
+        data = self.export()
+        DeskSettings.objects.all().delete()
+        AccessGroup.objects.filter(pk=lenders.pk).update(name="Renamed lenders")
+        run_import(data)
+        self.assertEqual(
+            DeskSettings.objects.get(pool=self.pool).assistant_group_id, lenders.pk
+        )
+
+    def test_inactive_room_reactivated_by_archive(self):
+        data = self.export()
+        Room.objects.filter(pk=self.room.pk).update(is_active=False)
+        run_import(data)
+        self.room.refresh_from_db()
+        self.assertTrue(self.room.is_active)
+
+    def test_dry_run_writes_nothing(self):
+        data = self.export()
+        wipe_desks()
+        summary = run_import(data, dry_run=True)
+        self.assertTrue(summary["dry_run"])
+        self.assertEqual(summary["created"]["rooms"], 1)
+        self.assertFalse(Room.objects.exists())
+        self.assertFalse(Place.objects.exists())
+        self.assertFalse(FloorTemplate.objects.exists())
+
+    def test_archive_without_desks_unchanged(self):
+        def drop(manifest):
+            del manifest["desks"]
+
+        data = rewrite_manifest(self.export(), drop)
+        Room.objects.filter(pk=self.room.pk).update(is_active=False)
+        summary = run_import(data)
+        self.room.refresh_from_db()
+        self.assertFalse(self.room.is_active)
+        for key in ("buildings", "floors", "rooms", "places", "features", "desk_settings"):
+            self.assertNotIn(key, summary["created"])
+            self.assertNotIn(key, summary["updated"])
+
+    def test_unknown_plan_room_aborts(self):
+        def bad(manifest):
+            manifest["desks"]["floors"][0]["plan"]["shapes"][0]["room_name"] = "nope"
+
+        with self.assertRaisesMessage(ImportError_, "nope"):
+            run_import(rewrite_manifest(self.export(), bad))
+
+    def test_invalid_template_is_skipped(self):
+        FloorTemplate.objects.update(data=b"not-an-image", content_type="text/plain")
+        data = self.export()
+        wipe_desks()
+        summary = run_import(data)
+        self.assertEqual(Floor.objects.count(), 1)
+        self.assertFalse(FloorTemplate.objects.exists())
+        self.assertTrue(
+            any("desk/templates/0.bin" in s for s in summary["skipped_media"])
+        )
