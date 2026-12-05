@@ -1043,9 +1043,22 @@ door signs/boards and item check-in. All new features stay **off** until an
 admin switches them on, but the update needs a few operator steps. Do them in
 this order:
 
-1. **Back up first** — database dump and `media_data` volume, exactly as in
-   the commands under "Upgrading to product types" below, and note the
-   version you come from (§7.5). A ZIP export is *not* a rollback backup.
+1. **Back up first** — a ZIP export is *not* a rollback backup (it carries
+   no bookings, users or history). In `/opt/ausleihbar`:
+   ```bash
+   # database (custom-format dump; uses the db container's POSTGRES_USER/POSTGRES_DB)
+   sudo docker compose -f docker-compose.prod.yml exec -T db \
+     sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > ausleihbar-before-2.0.dump
+   # uploaded files (the media_data volume)
+   sudo docker compose -f docker-compose.prod.yml exec -T backend \
+     tar -C /app/media -czf - . > ausleihbar-media-before-2.0.tar.gz
+   # note the version you are coming from (to go back to it)
+   git rev-parse --short HEAD; grep AUSLEIHBAR_VERSION .env
+   sudo docker compose -f docker-compose.prod.yml images backend
+   ```
+   Going back means: check out / pin that version again, restore the dump
+   (`pg_restore --clean --if-exists -U … -d …`) and the media archive. Keep
+   the files safe (§7.5).
 2. **Switch to the 2.0 line and update.** Source build:
    ```bash
    cd /opt/ausleihbar
@@ -1053,10 +1066,19 @@ this order:
    sudo git checkout release/2.0
    sudo docker compose -f docker-compose.prod.yml up -d --build
    ```
-   Released images: set `AUSLEIHBAR_VERSION=v2.0.0` in `.env`, run `git fetch`
-   and `git checkout release/2.0` (so the `Caddyfile` and compose file arrive
-   too), then `pull` and `up -d` as above. The backend image must be rebuilt
-   or pulled (new dependency `basicbar-lti`); a plain `restart` is not enough.
+   Released images: set `AUSLEIHBAR_VERSION=v2.0.0` in `.env`, then update
+   the repository (so the `Caddyfile` and compose file arrive too) and the
+   images:
+   ```bash
+   cd /opt/ausleihbar
+   sudo git fetch origin
+   sudo git checkout release/2.0
+   sudo git pull
+   sudo docker compose -f docker-compose.prod.yml pull
+   sudo docker compose -f docker-compose.prod.yml up -d
+   ```
+   The backend image must be rebuilt or pulled (new dependency
+   `basicbar-lti`); a plain `restart` is not enough.
    If your `Caddyfile` is still the old locally edited copy, do the one-time
    "env-configured Caddyfile" procedure below first.
 3. **Migrations run automatically** on start (`accounts` 0012–0014, `catalog`
