@@ -11,8 +11,8 @@ area switcher in the header, right after **Lending**. The area only appears
 if your department offers desks and you belong to it.
 
 The area has three tabs: **Overview**, **Book** and **My reservations**. If
-you belong to several departments, pick one at the top with the department
-selector.
+you belong to several departments, pick the right one at the top in the
+**Department** field.
 
 ## The overview
 
@@ -23,7 +23,7 @@ The overview shows what is free and taken on a day:
 - Use the arrows, the date field and **Today** to change the day. Only
   department admins can see past days.
 - **Plan** shows the floor plan, **List** one hour bar per place for each
-  room. With **Plan** you see rooms and places where they are located.
+  room.
 - Set building and floor at the top. The search field finds a place, room,
   building or equipment.
 - The colors: **Booked**, **Your reservation**, **Possibly free** (booked
@@ -114,8 +114,9 @@ example when you leave early.
 separately for desks and meeting rooms. After the short grace period (15
 minutes by default), a reservation is released if places are scarce.
 Otherwise, after the normal grace period (60 minutes), it counts as
-**Possibly free**: you keep the place, but if places become scarce later,
-Ausleihbar releases it. You then get an email with free alternatives. For
+**Possibly free**: you keep the place and get a reminder email; if places become scarce
+later, Ausleihbar releases it. You then get an email with free
+alternatives. For
 all-day reservations this is checked per day.
 
 !!! tip "Running late?"
@@ -167,7 +168,8 @@ If the place you need is already booked, you have two options:
 
 If you receive a request yourself, you accept it (**Accept**, **Accept
 all**) or decline it (**Decline**). Whoever asked can **Withdraw** the
-request. Requests expire when the wanted time begins.
+request. Requests expire: release requests when the wanted time begins, swap
+requests as soon as one of the two reservations begins.
 
 ## Status
 

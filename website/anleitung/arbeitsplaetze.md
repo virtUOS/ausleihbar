@@ -12,7 +12,7 @@ erreichst ihn über den Bereichswechsler in der Kopfzeile, direkt hinter
 anbietet und du dazugehörst.
 
 Der Bereich hat drei Reiter: **Überblick**, **Buchen** und **Meine
-Buchungen**. Mehrere Pools wählst du oben über die Pool-Auswahl.
+Buchungen**. Gehörst du zu mehreren Pools, wählst du oben im Feld **Pool** den passenden.
 
 ## Der Überblick
 
@@ -23,8 +23,7 @@ Der Überblick zeigt, was an einem Tag frei und belegt ist:
 - Mit den Pfeilen, dem Datumsfeld und **Heute** wechselst du den Tag.
   Vergangene Tage sehen nur Verwaltende des Pools.
 - **Plan** zeigt den Grundriss der Etage, **Liste** je Raum eine
-  Stundenleiste pro Platz. Wählst du **Plan**, siehst du die Räume und
-  Plätze dort, wo sie liegen.
+  Stundenleiste pro Platz.
 - Gebäude und Etage stellst du oben ein. Das Suchfeld findet Platz, Raum,
   Gebäude oder Ausstattung.
 - Die Farben: **Gebucht**, **Deine Buchung**, **Potenziell frei** (gebucht,
@@ -123,9 +122,9 @@ wenn du früher gehst.
 für Arbeitsplätze und Besprechungsräume. Nach der kurzen Karenzzeit
 (standardmäßig 15 Minuten) wird eine Buchung freigegeben, wenn Plätze knapp
 sind. Sonst gilt sie nach der normalen Karenzzeit (60 Minuten) als
-**Potenziell frei**: Du behältst den Platz, aber bei Knappheit gibt
-Ausleihbar ihn später frei. Du bekommst dann eine Mail mit freien
-Alternativen. Bei ganztägigen Buchungen wird je Tag geprüft.
+**Potenziell frei**: Du behältst den Platz und bekommst eine
+Erinnerungsmail; werden Plätze später knapp, gibt Ausleihbar ihn frei.
+Dann bekommst du eine Mail mit freien Alternativen. Bei ganztägigen Buchungen wird je Tag geprüft.
 
 !!! tip "Du kommst später?"
     Tippe in der Buchung auf **Ich komme später** und wähle, wie lange du
@@ -176,8 +175,9 @@ Ist der Platz, den du brauchst, schon gebucht, hast du zwei Wege:
 
 Erhältst du selbst eine Anfrage, nimmst du sie an (**Annehmen**,
 **Alle annehmen**) oder lehnst sie ab (**Ablehnen**). Wer gefragt hat,
-kann die Anfrage **Zurückziehen**. Anfragen laufen ab, wenn die
-gewünschte Zeit beginnt.
+kann die Anfrage **Zurückziehen**. Anfragen laufen ab: Freigabe-Anfragen, wenn die
+gewünschte Zeit beginnt, Tausch-Anfragen, sobald eine der beiden Buchungen
+beginnt.
 
 ## Status
 
