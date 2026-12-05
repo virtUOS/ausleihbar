@@ -159,7 +159,7 @@ Jeder Platz hat einen QR-Code. Wer ihn scannt, checkt in seine Buchung ein
 oder bucht einen freien Platz spontan ([so geht das](../anleitung/arbeitsplaetze.md#einchecken)).
 Im Reiter **QR-Etiketten** druckst du die Etiketten: Wähle den **Pool**
 und das **Format** – Etikettenband (Brother P-touch, 24 oder 36 mm),
-Rollen (Brother QL, DYMO) oder einen **A4-Bogen** zum Ausschneiden – und
+Rollen (Brother QL, DYMO) oder einen **A4-Blatt (zum Ausschneiden)** – und
 drucke alle Plätze des Pools. Auf jedem Etikett steht „Scannen: buchen oder
 einchecken“.
 
@@ -191,6 +191,10 @@ Je Art (**Arbeitsplätze**, **Besprechungsräume**) siehst du:
     Platz** markierte Plätze stehen einzeln in der Tabelle **Besondere
     Plätze** – damit der Pool über einen Ausbau entscheiden kann. **Feste
     Plätze** sind nie besonders und zählen immer nur in die Quote.
+
+    Für lange zurückliegende Zeiträume sind die zugewiesenen Stunden zu hoch
+    angesetzt: Abwesenheiten werden nach der Aufbewahrungsfrist gelöscht und
+    lassen sich dann nicht mehr abziehen.
 
 ## Datenschutz und Aufbewahrung
 

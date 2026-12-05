@@ -154,8 +154,7 @@ Every place has a QR code. Scanning it checks the person into their booking
 or books a free place spontaneously
 ([how](../guide/desks.md#checking-in)). On the **QR labels** tab you print
 the labels: choose the **Pool** and the **Format** — label tape (Brother
-P-touch, 24 or 36 mm), rolls (Brother QL, DYMO) or an **A4 sheet** to cut
-out — and print all places of the pool. Each label reads "Scan to book or
+P-touch, 24 or 36 mm), rolls (Brother QL, DYMO) or an **A4 sheet (cut out)** — and print all places of the pool. Each label reads "Scan to book or
 check in".
 
 If you regenerate a place's code (menu on the place on the **Places** tab),
@@ -185,6 +184,10 @@ For each kind (**Desks**, **Meeting rooms**) you see:
     individually in the **Special places** table — so the pool can decide on
     an expansion. **Fixed desks** are never special and count only toward
     the quota.
+
+    For long-past periods the assigned hours are overestimated, because
+    absences are deleted after the retention period and can no longer be
+    subtracted.
 
 ## Privacy and retention
 

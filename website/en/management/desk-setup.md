@@ -34,7 +34,7 @@ Desks have three roles with different rights:
 
 Whoever looks after a pool as a lender is automatically its department
 admin; the administration grants that role as in lending, through the
-"Lender ‹pool›" [access group](people.md#access-groups).
+"Verleiher ‹Pool›" (lender group) [access group](people.md#access-groups).
 
 ## Switching desksharing on
 
