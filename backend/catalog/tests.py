@@ -11639,12 +11639,14 @@ class DocsDemoSeedTests(TestCase):
 
         self.assertEqual(
             set(summary),
-            {"users", "pools", "categories", "products", "resources", "sets", "bookings"},
+            {"users", "pools", "categories", "products", "resources", "sets", "bookings",
+             "desks", "displays", "lti", "checkin_product"},
         )
         self.assertEqual(set(summary["users"]), {"alex", "kim", "sam", "robin"})
         self.assertEqual(summary["users"]["alex"], alex.id)
         self.assertTrue(Category.objects.filter(pk=summary["categories"]["kameras"]).exists())
-        self.assertEqual(ResourcePool.objects.count(), 3)
+        # Three lending pools plus the desk department and the course pool.
+        self.assertEqual(ResourcePool.objects.count(), 5)
         self.assertEqual(len(summary["pools"]), 3)
         interview = ProductSet.objects.get(name_de="Interview-Set")
         self.assertEqual(interview.items.count(), 3)
@@ -11691,8 +11693,16 @@ class DocsDemoSeedTests(TestCase):
         roles.invalidate_cache()
         pools = summary["pools"]
         self.assertEqual(
-            roles.managed_pool_ids(kim), {pools["medienlabor"], pools["podcast-studio"]}
+            roles.managed_pool_ids(kim),
+            {pools["medienlabor"], pools["podcast-studio"], summary["desks"]["pool"]},
         )
+        # Open lending pools carry "Alle Angemeldeten" (ADR-0021), also after --reset.
+        from accounts.eligibility import eligible_pool_ids
+
+        open_ids = eligible_pool_ids(None)
+        self.assertIn(pools["medienlabor"], open_ids)
+        self.assertIn(pools["podcast-studio"], open_ids)
+        self.assertNotIn(pools["makerspace"], open_ids)
         self.assertTrue(roles.is_app_admin(sam))
         self.assertFalse(roles.is_app_admin(kim))
 
@@ -11793,7 +11803,10 @@ class DocsDemoSeedTests(TestCase):
         self.assertTrue(returned.filter(returned_at__gt=Upper("period")).exists())
 
     def test_seed_is_idempotent(self):
+        from basicbar_lti.models import LtiPlatform
+        from desksharing.models import Display, Feature, Floor, Place, Reservation, Room
         from lending.models import Block, Booking
+        from lti.models import LtiCourseLink
 
         def counts():
             return {
@@ -11808,6 +11821,14 @@ class DocsDemoSeedTests(TestCase):
                 "blocks": Block.objects.count(),
                 "strikes": Strike.objects.count(),
                 "groups": AccessGroup.objects.count(),
+                "floors": Floor.objects.count(),
+                "rooms": Room.objects.count(),
+                "places": Place.objects.count(),
+                "features": Feature.objects.count(),
+                "reservations": Reservation.objects.count(),
+                "displays": Display.objects.count(),
+                "course_links": LtiCourseLink.objects.count(),
+                "platforms": LtiPlatform.objects.count(),
             }
 
         self._seed()
@@ -11828,10 +11849,96 @@ class DocsDemoSeedTests(TestCase):
         summary = self._seed("--reset")
         self.assertFalse(Product.all_objects.filter(title="Stray product").exists())
         self.assertFalse(get_user_model().objects.filter(username="stray.user").exists())
-        self.assertEqual(ResourcePool.all_objects.count(), 3)
+        self.assertEqual(ResourcePool.all_objects.count(), 5)
         self.assertEqual(
             get_user_model().objects.get(username="alex").id, summary["users"]["alex"]
         )
+
+    def test_seed_creates_desk_display_and_course_data(self):
+        from accounts.eligibility import eligible_pool_ids
+        from desksharing import displays as display_auth
+        from datetime import datetime, time
+
+        from desksharing.models import DeskSettings, Display, Floor, Place, Reservation
+        from desksharing.serializers import validate_plan
+        from lending import checkin
+        from lending.models import BookingItem
+        from lti.models import LtiCourseLink
+
+        # An in-hours moment today, so the check-in window is open whenever
+        # the test runs (the real seed opens it only during opening hours).
+        moment = timezone.make_aware(datetime.combine(timezone.localdate(), time(11, 7)))
+        with patch("django.utils.timezone.now", return_value=moment):
+            summary = self._seed()
+        User = get_user_model()
+        lea = User.objects.get(username="lea")
+        mika = User.objects.get(username="mika")
+        today = timezone.localdate()
+
+        desks = summary["desks"]
+        pool_id = desks["pool"]
+        self.assertTrue(DeskSettings.objects.get(pool_id=pool_id).enabled)
+        floor = Floor.objects.get(pk=desks["floor"])
+        validate_plan(floor.plan, set(floor.rooms.values_list("pk", flat=True)))
+        room_shapes = [s for s in floor.plan["shapes"] if s["type"] == "room"]
+        self.assertGreaterEqual(len(room_shapes), 2)
+        places = Place.objects.filter(room__floor=floor, pool_id=pool_id)
+        self.assertGreaterEqual(places.filter(plan_symbol__isnull=False).count(), 6)
+        meeting = Place.objects.get(pk=desks["meeting_room"])
+        self.assertEqual(meeting.kind, Place.Kind.MEETING_ROOM)
+        self.assertEqual(places.filter(kind=Place.Kind.MEETING_ROOM).count(), 1)
+        for slug, data in desks["places"].items():
+            self.assertEqual(Place.objects.get(pk=data["id"]).qr_token, data["token"], slug)
+        self.assertEqual(set(desks["rooms"].values()),
+                         set(floor.rooms.values_list("pk", flat=True)))
+
+        todays = [
+            r for r in Reservation.objects.filter(status=Reservation.Status.ACTIVE)
+            if timezone.localtime(r.period.lower).date() == today
+        ]
+        self.assertGreaterEqual(len(todays), 3)
+        mikas = [r for r in todays if r.holder_id == mika.id]
+        self.assertTrue(mikas)
+        self.assertTrue(all(r.holder_hidden and r.place.kind == Place.Kind.DESK for r in mikas))
+        self.assertTrue(mika.desk_profile.hide_name)
+        self.assertTrue(any(r.place_id == meeting.id for r in todays))
+
+        shown = summary["displays"]
+        self.assertTrue(Display.objects.filter(room_id=shown["room_sign_room"]).exists())
+        self.assertTrue(display_auth.valid_secret(shown["board_secret"]))
+        board = Display.objects.get(secret_hash=display_auth.hash_secret(shown["board_secret"]))
+        self.assertEqual(board.kind, Display.Kind.BOARD)
+        self.assertTrue(board.is_paired)
+        self.assertEqual(list(board.board_pools.values_list("pk", flat=True)), [pool_id])
+        self.assertTrue(board.board_groups.exists())
+        item_sign = Display.objects.get(resource_id=shown["item_sign_resource"])
+        self.assertTrue(item_sign.resource.product.is_self_service)
+
+        course_pool = ResourcePool.objects.get(pk=summary["lti"]["pool"])
+        self.assertTrue(course_pool.is_personal)
+        self.assertEqual(course_pool.owner, lea)
+        self.assertTrue(LtiCourseLink.objects.filter(pool=course_pool, is_active=True).exists())
+        self.assertNotIn(course_pool.id, eligible_pool_ids(None))
+
+        product = Product.objects.get(pk=summary["products"][summary["checkin_product"]])
+        self.assertTrue(product.checkin_required)
+        self.assertTrue(product.is_self_service)
+        self.assertEqual(item_sign.resource.product_id, product.id)
+        open_items = [
+            item for item in BookingItem.objects.filter(
+                resource__product=product, checkin_required=True, is_active=True
+            ).select_related("booking", "resource__product")
+            if timezone.localtime(item.period.lower).date() == today
+            and checkin.checkin_error(item, moment) is None
+        ]
+        self.assertTrue(open_items)
+
+        # A plain re-run keeps everything (same secret, same objects).
+        with patch("django.utils.timezone.now", return_value=moment):
+            again = self._seed()
+        self.assertEqual(again["displays"], shown)
+        self.assertEqual(again["desks"], desks)
+        self.assertEqual(again["lti"], summary["lti"])
 
 
 class DataRegisterAckModelTests(TestCase):
