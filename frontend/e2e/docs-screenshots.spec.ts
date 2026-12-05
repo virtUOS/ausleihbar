@@ -45,6 +45,8 @@ const PHONE_UA =
 /** The app's content column is `max-w-3xl` (768 px) centred; desktop shots
  *  keep a margin around it instead of the empty sides of the 1440 viewport. */
 const COLUMN_WIDTH = 896;
+/** The docs backend (the door preview PNG is fetched from it directly). */
+const BACKEND = "http://localhost:8011";
 const COMPOSE = ["compose", "-f", "docker-compose.yml", "-f", "docker-compose.docs.yml", "--profile", "docs"];
 
 interface SeedSummary {
@@ -55,7 +57,21 @@ interface SeedSummary {
   resources: Record<string, { id: number; qr: string }>;
   sets: Record<string, number>;
   bookings: Record<string, string>;
+  desks: {
+    pool: number;
+    floor: number;
+    rooms: Record<string, number>;
+    places: Record<string, { id: number; token: string }>;
+    meeting_room: number;
+  };
+  displays: { room_sign_room: number; board_secret: string; item_sign_resource: number };
+  lti: { pool: number };
+  checkin_product: string;
 }
+
+/** Mika opted out of showing their name at desks: it must never appear in
+ *  the desk overview or on the staff board. */
+const HIDDEN_HOLDER = /Mika/;
 
 function readSeed(): SeedSummary {
   const file = process.env.DOCS_SEED;
@@ -477,6 +493,9 @@ test("website screenshots", async ({ browser }) => {
       const who = kim.getByPlaceholder(L(/Nach Name/, /Search by name/));
       await who.fill("Alex");
       await kim.getByRole("button", { name: /Alex Beispiel/ }).first().click();
+      // Kim also runs the desk department (no items): pick the Medienlabor.
+      await kim.locator("main select").filter({ has: kim.locator(`option[value="${seed.pools.medienlabor}"]`) })
+        .selectOption(String(seed.pools.medienlabor));
       await kim.getByRole("button", { name: /Canon EOS R6 Mark II/ }).first().click();
       await kim.getByText(L("3. Zeitraum", "3. Period")).waitFor();
       const ret = workday(3);
@@ -592,6 +611,158 @@ test("website screenshots", async ({ browser }) => {
       await go(sam, "/functions", L(/^Funktionen$/, /^Functions$/));
       await shot(sam, "admin-funktionen");
     });
+
+    await take("admin-datenschutz", sam, async () => {
+      await go(sam, "/admin", "Administration");
+      const card = sam
+        .getByText(L("Das Datenverzeichnis der Datenschutzseite hat sich geändert", "The data register of the privacy page has changed"))
+        .locator("xpath=ancestor::*[self::section or self::div][.//button][1]");
+      await shot(sam, "admin-datenschutz", { element: card, column: true, pad: 24 });
+    });
+
+    await take("admin-lms", sam, async () => {
+      await go(sam, "/admin/lms", L("Moodle (Beispiel)", "Moodle (example)"));
+      await shot(sam, "admin-lms");
+    });
+
+    await take("admin-anzeigen", sam, async () => {
+      await go(sam, "/admin/displays", L("Infotafel Sekretariat", "Staff board office"));
+      await shot(sam, "admin-anzeigen");
+    });
+
+    await take("tuerschild-vorschau", sam, async () => {
+      // The server-rendered frame of the meeting room's door sign (no hardware).
+      const url = `${BACKEND}/api/desks/manage/rooms/${seed.displays.room_sign_room}/door-preview.png?panel=5.79`;
+      const res = await sam.request.get(url);
+      const type = res.headers()["content-type"] ?? "";
+      if (!res.ok() || !type.startsWith("image/png")) throw new Error(`door preview: ${res.status()} ${type}`);
+      const png = await res.body();
+      fs.writeFileSync(path.join(OUT, "tuerschild-vorschau.png"), png);
+      console.log(`  tuerschild-vorschau.png  ${Math.round(png.length / 1024)} KB`);
+    });
+
+    // ------------------------------------------------ desks (Alex, Sam, Kim)
+    const desks = seed.desks;
+    /** The overview in list view on tomorrow (seeded with bookings incl. the
+     *  opted-out holder's): looks the same at any hour the shots run. */
+    const deskHours = () =>
+      alex.getByRole("group", { name: L("Stunden für D/1.01 C wählen", "Choose hours for D/1.01 C") });
+    const deskOverviewTomorrow = async () => {
+      await go(alex, "/desks", L("Institut für Beispielkunde", "Institute of Example Studies"));
+      await alex.getByRole("button", { name: L("Nächster Tag", "Next day") }).click();
+      await loaded(alex);
+      await alex
+        .getByRole("radio", { name: L("Liste", "List") })
+        .or(alex.getByRole("button", { name: L("Liste", "List"), exact: true }))
+        .first()
+        .click();
+      await deskHours().getByRole("button", { name: "09:00–10:00" }).waitFor();
+      await loaded(alex);
+      const main = (await alex.locator("main").innerText()) ?? "";
+      if (HIDDEN_HOLDER.test(main)) throw new Error("the opted-out holder's name is visible in the desk overview");
+      // Non-vacuous: Mika's reservation on D/1.01 B is there, shown as taken.
+      const row = alex.locator("main li").filter({ has: alex.getByText("D/1.01 B", { exact: true }) }).first();
+      await row.getByText(L("Gebucht", "Booked"), { exact: true }).first().waitFor();
+    };
+
+    await take("arbeitsplaetze-uebersicht", alex, async () => {
+      await deskOverviewTomorrow();
+      await shot(alex, "arbeitsplaetze-uebersicht", { element: alex.locator("main"), column: true, pad: 0 });
+    });
+
+    await take("arbeitsplaetze-buchen", alex, async () => {
+      await deskOverviewTomorrow();
+      const hours = deskHours();
+      await hours.getByRole("button", { name: "09:00–10:00" }).click();
+      await hours.getByRole("button", { name: "14:00–15:00" }).click();
+      await alex.getByText(L("Weitere Optionen", "More options")).waitFor();
+      await shot(alex, "arbeitsplaetze-buchen", {
+        element: alex.locator("main"),
+        before: alex.locator("main").getByRole("heading", { name: "D/1.02", exact: true }),
+        column: true,
+        pad: 0,
+      });
+    });
+
+    await take("arbeitsplaetze-meine", alex, async () => {
+      await go(alex, "/desks/mine", "D/1.01 A");
+      await shot(alex, "arbeitsplaetze-meine", { height: 640 });
+    });
+
+    await take("arbeitsplaetze-qr", alex, async () => {
+      // Scanning the QR code of Alex's place (check-in / spontaneous booking).
+      await go(alex, `/desks/q/${desks.places["d-1-01-a"].token}`, L("Einchecken", "Check in"));
+      await shot(alex, "arbeitsplaetze-qr", { height: 560 });
+    });
+
+    await take("checkin-qr", alex, async () => {
+      // The booth's QR code during Alex's booking: check in to keep it.
+      const booth = Object.values(seed.resources).find((r) => r.id === seed.displays.item_sign_resource);
+      if (!booth) throw new Error("check-in unit missing from the seed summary");
+      await go(alex, `/r/${booth.qr}`, b.alex_checkin_today);
+      await alex.getByRole("button", { name: L("Einchecken", "Check in"), exact: true }).waitFor();
+      await shot(alex, "checkin-qr", { height: 560 });
+    });
+
+    await take("arbeitsplaetze-plaetze", sam, async () => {
+      await go(sam, "/desks/manage/places", "D/1.10");
+      await sam.getByRole("button", { name: L("Alle aufklappen", "Expand all") }).click();
+      await sam.getByText("D/1.01 A").first().waitFor();
+      await shot(sam, "arbeitsplaetze-plaetze");
+    });
+
+    await take("arbeitsplaetze-plan", sam, async () => {
+      await go(sam, `/desks/manage/plans/${desks.floor}`, L("Grundriss bearbeiten", "Edit floor plan"));
+      await sam.locator("main svg").first().waitFor();
+      await shot(sam, "arbeitsplaetze-plan", { full: true }); // the editor uses the full width
+    });
+
+    await take("arbeitsplaetze-einstellungen", kim, async () => {
+      await go(kim, "/desks/manage/settings", L("Desksharing in diesem Pool", "Desksharing in this department"));
+      await shot(kim, "arbeitsplaetze-einstellungen");
+    });
+
+    await take("arbeitsplaetze-statistik", kim, async () => {
+      await go(
+        kim,
+        "/desks/manage/stats",
+        L("Normale Plätze werden als Quote", "Standard places are counted as a quota"),
+      );
+      await shot(kim, "arbeitsplaetze-statistik", { element: kim.locator("main"), column: true, pad: 0 });
+    });
+
+    // ------------------------------------------------ course pool (Lea)
+    const lea = await open("lea");
+    await take("kurs-pool", lea, async () => {
+      await go(lea, `/manage/pools/${seed.lti.pool}/courses`, L("Medienpraxis WiSe 2026/27", "Media practice, winter term 2026/27"));
+      await shot(lea, "kurs-pool", { height: 560 });
+    });
+
+    // ------------------------------------------------ staff board (kiosk, no sign-in)
+    if (want("infotafel")) {
+      const kiosk = await browser.newContext({ viewport: DESKTOP, deviceScaleFactor: 1.5, locale: LOCALE, colorScheme: "light" });
+      contexts.push(kiosk);
+      await kiosk.addInitScript(
+        ([secret, lang]) => {
+          try {
+            localStorage.setItem("ausleihbar.board.secret", secret); // key of src/board/BoardApp.tsx
+            localStorage.setItem("i18nextLng", lang);
+          } catch {
+            /* ignore */
+          }
+        },
+        [seed.displays.board_secret, LANG],
+      );
+      const board = await kiosk.newPage();
+      await take("infotafel", board, async () => {
+        await board.goto("/board");
+        await board.getByText(L("Wer ist heute da?", "Who is here today?")).waitFor({ timeout: 20_000 });
+        await settle(board, 1200);
+        if (HIDDEN_HOLDER.test(await board.locator("body").innerText()))
+          throw new Error("the opted-out holder's name is visible on the staff board");
+        await shot(board, "infotafel", { full: true });
+      });
+    }
   } finally {
     for (const context of contexts) await context.close();
   }
