@@ -271,7 +271,7 @@ def _import_features(rows, bump, media):
             elif existing.image.name != saved:
                 existing.image = saved
                 existing.save(update_fields=["image"])
-        by_name[_lower(obj.name)] = obj
+        by_name[_lower(row["name"])] = obj
     return by_name
 
 
@@ -435,7 +435,7 @@ def _import_places(rows, bump, resolver, rooms, features):
 
 def _import_plans(rows, floors):
     """Store each floor's plan with ``room_name`` mapped to the target room id."""
-    from catalog.transfer import ImportError_
+    from catalog.transfer import ImportError_, _canon
 
     from .serializers import validate_plan
 
@@ -444,7 +444,8 @@ def _import_plans(rows, floors):
         label = _label(row.get("building"), row["name"])
         plan = copy.deepcopy(row.get("plan") or {"shapes": []})
         room_ids = {
-            _lower(name): pk for pk, name in floor.rooms.values_list("pk", "name")
+            _lower(name): pk
+            for pk, name in _canon(Room).filter(floor=floor).values_list("pk", "name")
         }
         shapes = plan.get("shapes") if isinstance(plan, dict) else None
         for shape in shapes if isinstance(shapes, list) else []:

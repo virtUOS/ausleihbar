@@ -352,6 +352,27 @@ class DeskImportTests(TestCase):
             DeskSettings.objects.get(pool=self.pool).assistant_group_id, lenders.pk
         )
 
+    def test_place_pool_differing_from_room_kept(self):
+        other = make_pool("PoolB", self.group)
+        moved = Place.objects.create(
+            room=self.room, name="15/101 B", name_de="15/101 B",
+            pool=other, pool_overridden=True,
+        )
+        unassigned = Place.objects.create(
+            room=self.room, name="15/101 C", name_de="15/101 C",
+        )
+        # Not overridden, so ``Place.save`` would hand it the room's pool.
+        Place.objects.filter(pk=unassigned.pk).update(pool=None)
+        data = self.export()
+        wipe_desks()
+        run_import(data)
+        moved = Place.objects.get(name="15/101 B")
+        self.assertEqual(moved.pool, other)
+        self.assertTrue(moved.pool_overridden)
+        unassigned = Place.objects.get(name="15/101 C")
+        self.assertIsNone(unassigned.pool)
+        self.assertEqual(Place.objects.get(name="15/101 A").pool, self.pool)
+
     def test_inactive_room_reactivated_by_archive(self):
         data = self.export()
         Room.objects.filter(pk=self.room.pk).update(is_active=False)
