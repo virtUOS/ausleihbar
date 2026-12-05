@@ -141,9 +141,12 @@ desksharing does not exist in 1.0.
   members by hand afterwards.
 - System groups map to the target's own ("Alle Angemeldeten", "Administratoren",
   "Verleiher ‹Pool›"). LTI course groups are never exported.
-- A name that matches a group of a different kind on the target (an admin or
-  lender group, a system or course group where the archive has a plain one, or
-  vice versa) aborts the whole import.
+- A name that the archive uses for a plain group but that matches an admin,
+  lender, system or course group on the target aborts the whole import.
+- A pool lender group reference ("Verleiher ‹Pool›") resolves to the target
+  pool's own lender group; an unknown `pool_id` aborts the import.
+- A department's assistants group travels by name too; an assistants group that
+  is "Alle Angemeldeten" or a course group aborts the import.
 - A pool the import **creates** gets exactly the archive's groups; an archive
   row without the key gets the default "Alle Angemeldeten", an empty list means
   no group. An **existing** pool only gains missing groups, never loses one;
@@ -165,9 +168,9 @@ aborts the import ("ambiguous").
 - A place's `qr_token` is kept when no other place holds it. Printed labels
   encode the shop URL (`SHOP_BASE_URL`) at print time, so **reprint the labels
   on the new server**.
-- A department's desk settings keep `enabled` unless the pool has no own access
-  group (desksharing can't be enabled then): they arrive switched **off** and are
-  listed (`desk_settings_disabled`, by `pool_id`).
+- A department's desk settings keep `enabled` unless the pool has no access
+  group other than "Alle Angemeldeten" or a course group (desksharing can't be
+  enabled then): they arrive switched **off** and are listed (`desk_settings_disabled`, by `pool_id`).
 - A place that was moved to a different room on the source is matched by its
   new key, so it is created anew in the new room on re-import; the old one
   stays — deactivate it by hand.
