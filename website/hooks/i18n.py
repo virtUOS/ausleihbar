@@ -35,6 +35,7 @@ PAGES = {
     "anleitung/abholung.md": "guide/pickup-and-return.md",
     "anleitung/mails.md": "guide/emails.md",
     "anleitung/strikes.md": "guide/strikes.md",
+    "anleitung/arbeitsplaetze.md": "guide/desks.md",
     "verwaltung/index.md": "management/index.md",
     "verwaltung/rollen.md": "management/roles.md",
     "verwaltung/tagesuebersicht.md": "management/day-overview.md",
