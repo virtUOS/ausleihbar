@@ -159,7 +159,7 @@ Jeder Platz hat einen QR-Code. Wer ihn scannt, checkt in seine Buchung ein
 oder bucht einen freien Platz spontan ([so geht das](../anleitung/arbeitsplaetze.md#einchecken)).
 Im Reiter **QR-Etiketten** druckst du die Etiketten: Wähle den **Pool**
 und das **Format** – Etikettenband (Brother P-touch, 24 oder 36 mm),
-Rollen (Brother QL, DYMO) oder einen **A4-Blatt (zum Ausschneiden)** – und
+Rollen (Brother QL, DYMO) oder ein **A4-Blatt (zum Ausschneiden)** – und
 drucke alle Plätze des Pools. Auf jedem Etikett steht „Scannen: buchen oder
 einchecken“.
 
