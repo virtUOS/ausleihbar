@@ -50,6 +50,8 @@ PAGES = {
     "verwaltung/katalog.md": "management/catalog.md",
     "verwaltung/einstellungen.md": "management/settings.md",
     "verwaltung/personen.md": "management/people.md",
+    "verwaltung/arbeitsplaetze-einrichten.md": "management/desk-setup.md",
+    "verwaltung/arbeitsplaetze-betreiben.md": "management/desk-operation.md",
     "installation.md": "installation.md",
 }
 EN_PAGES = {en: de for de, en in PAGES.items()}
