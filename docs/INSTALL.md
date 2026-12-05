@@ -1038,6 +1038,88 @@ sudo git diff --stat ORIG_HEAD HEAD -- Caddyfile deploy/caddy docker-compose.pro
 If that lists anything, also recreate Caddy so it reads the new files:
 `sudo docker compose -f docker-compose.prod.yml up -d --force-recreate caddy`.
 
+**Upgrading to 2.0 (from 1.0.x):** 2.0 adds desksharing, LMS course pools,
+door signs/boards and item check-in. All new features stay **off** until an
+admin switches them on, but the update needs a few operator steps. Do them in
+this order:
+
+1. **Back up first** — database dump and `media_data` volume, exactly as in
+   the commands under "Upgrading to product types" below, and note the
+   version you come from (§7.5). A ZIP export is *not* a rollback backup.
+2. **Switch to the 2.0 line and update.** Source build:
+   ```bash
+   cd /opt/ausleihbar
+   sudo git fetch origin
+   sudo git checkout release/2.0
+   sudo docker compose -f docker-compose.prod.yml up -d --build
+   ```
+   Released images: set `AUSLEIHBAR_VERSION=v2.0.0` in `.env`, run `git fetch`
+   and `git checkout release/2.0` (so the `Caddyfile` and compose file arrive
+   too), then `pull` and `up -d` as above. The backend image must be rebuilt
+   or pulled (new dependency `basicbar-lti`); a plain `restart` is not enough.
+   If your `Caddyfile` is still the old locally edited copy, do the one-time
+   "env-configured Caddyfile" procedure below first.
+3. **Migrations run automatically** on start (`accounts` 0012–0014, `catalog`
+   0071–0076, `desksharing` 0001–0029, `lending` 0018–0019, `lti` 0001–0002).
+   None of them deletes 1.0 data, and none of the new 2.0 steps is marked
+   irreversible, but several data steps have no reverse (e.g. `catalog` 0072
+   marks owned pools as personal) — **going back to 1.0 means restoring the
+   backup** from step 1, not migrating down.
+4. **New environment variables** (both optional; both are already forwarded
+   in `docker-compose.prod.yml`):
+   - `DESKS_SUMMARY_HOUR` — default `7`; hour from which `desks_daily` sends
+     the desk summary mails (§4.4, §6.2).
+   - `SESSION_COOKIE_SAMESITE` — default `Lax`; leave it unless an LMS must
+     show the tool in an iframe (§6.3 step 7).
+5. **New cron jobs** — add the lines from §7.2: `release_unstarted_items`
+   (every 5 min; harmless without check-in products), and only if you use the
+   feature `desks_tick` (every 5 min), `desks_daily` (daily, at or after
+   `DESKS_SUMMARY_HOUR`) and `lti_purge_cache` (daily). Each is explained in §6.
+6. **Caddy changed** (`/lti/*` is routed to the backend; `X-Frame-Options` is
+   no longer set on `/lti/*`). After the update, check and recreate Caddy as
+   described above:
+   `sudo docker compose -f docker-compose.prod.yml up -d --force-recreate caddy`
+   (re-label the files for SELinux if `git` rewrote them, Step 10).
+7. **Decisions and checks after the update:**
+   - **Pools and "Alle Angemeldeten":** migration `accounts` 0014 attaches the
+     system group "Alle Angemeldeten" to every pool that was open before (no
+     ordinary access group, not a personal pool), so **existing pools keep
+     their visibility**; pools restricted by groups stay restricted. New pools
+     get the group by default; review each pool's groups in the pool form.
+   - Open `/admin` and **confirm the data register** (new stored data is
+     listed there); then **review the hand-written privacy page**.
+   - Desksharing (§6.2), LMS course pools (§6.3) and door signs/boards
+     (`docs/door-displays.md`) are off until switched on; nothing to do if you
+     don't use them.
+
+**Moving the desk setup from a test instance:** to carry buildings, floors,
+rooms, places, equipment, desk settings and pool groups from a test server to
+production, use the whole-system archive (details and caveats:
+[`data-transfer.md`](data-transfer.md)):
+
+1. Update production to 2.0 first (above).
+2. On the **test** instance: *Admin → Import / Export* → **Export whole
+   system** (`ausleihbar-export.zip`). Treat the file like a database backup.
+3. On **production**: *Import / Export*, choose that file and run the **dry
+   run** first. Read the summary:
+   - `access_groups_created` — groups created **empty**; add their members;
+   - `pools_with_extra_groups` — existing pools that keep additional groups;
+   - `pools_not_opened` — existing pools that were *not* opened to "Alle
+     Angemeldeten"; open them in the pool form if wanted;
+   - `desk_settings_disabled` — departments that arrive switched **off**
+     (no suitable access group yet); enable them after adding groups.
+4. Run the real **Import**. Re-importing **replaces** the access groups of
+   every room and place in the archive; future desk bookings whose holders
+   lose the right to book a place through that are cancelled — so check the
+   dry run on a live system.
+5. Fill the members of the listed empty groups and enable the listed
+   departments (§6.2).
+6. **Re-pair door signs and boards** on `/admin/displays` (devices pair
+   against the new server; see `docs/door-displays.md`).
+7. **Reprint labels:** place QR labels at `/desks/manage/qr` and item labels at
+   `/manage/qr-labels` — printed codes encode the shop URL of the server that
+   printed them.
+
 **Upgrading to the env-configured Caddyfile (one-time, existing installs):**
 earlier versions shipped the `Caddyfile` as a template that you copy-edited on
 the server (domain, `email`, `import` lines — kept across updates with
