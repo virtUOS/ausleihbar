@@ -44,8 +44,8 @@ pool's lenders) can then book desks and meeting rooms. There is no
 campus-wide list of names.
 
 1. Create the pool and give it an access group under
-   [Pools](catalog.md#pools). The **Everyone signed in** group and LMS
-   course groups don't count: "Everyone signed in" opens only lending on a
+   [Pools](catalog.md#pools). The **Alle Angemeldeten** group and LMS
+   course groups don't count: "Alle Angemeldeten" opens only lending on a
    pool, never the desks.
 2. As an admin, open **Desks** in the area switcher. If no pool has
    desksharing yet, you land on the **Set up desksharing** page
@@ -244,7 +244,7 @@ belong to the pool sees exactly that place — no other places and no room
 neighbors — and assistants don't book for them. This suits, for example, a
 place shared with another institute.
 
-**"Everyone signed in" on a room or place** opens it to everyone signed
+**"Alle Angemeldeten" on a room or place** opens it to everyone signed
 in. These people see only the occupancy ("Occupied"), never names, comments
 or fixed owners. On the pool itself the same group opens only lending,
 never the desks. The group is offered in the pickers but never

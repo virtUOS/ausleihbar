@@ -1248,8 +1248,9 @@ class Command(BaseCommand):
         """Alex's booking of the check-in booth today: from the current full
         hour for two hours (ending at midnight at the latest). Check-in
         ignores opening hours, so it is open whenever the seed runs — in the
-        "late" state once the hour has begun (deadline = submission +
-        ``checkin_release_minutes``, capped at the end)."""
+        "late" state once the hour has begun (deadline = period start +
+        ``checkin_release_minutes``, capped at the end). After 23:00 the slot
+        runs to midnight and still covers "now"."""
         start = self._at(self.today, timezone.localtime(self.now).hour)
         end = min(start + timedelta(hours=2), self._at(self.today + timedelta(days=1), 0))
         unit = self.units[CHECKIN_PRODUCT][0]
@@ -1273,7 +1274,7 @@ class Command(BaseCommand):
         self._display(DOOR_SECRET, {
             "kind": Display.Kind.DOOR, "room": meeting_room, "panel": Display.Panel.WIDE,
             "name": self._l(f"Türschild {meeting_room.name}", f"Door sign {meeting_room.name}"),
-            "battery_mv": 3010, "firmware": "1.0.0",
+            "battery_mv": None, "firmware": "1.0.0",
         })
         self._display(BOARD_SECRET, {
             "kind": Display.Kind.BOARD, "board_content": Display.BoardContent.STAFF,
@@ -1284,7 +1285,7 @@ class Command(BaseCommand):
         self._display(ITEM_SECRET, {
             "kind": Display.Kind.DOOR, "resource": booth, "panel": Display.Panel.SMALL,
             "name": self._l("Gegenstandsschild Sprecherkabine", "Item sign voice-over booth"),
-            "battery_mv": 2980, "firmware": "1.0.0",
+            "battery_mv": None, "firmware": "1.0.0",
         })
         self.display_targets = {
             "room_sign_room": meeting_room.pk,

@@ -148,7 +148,7 @@ nie mit Namen.
 </div>
 
 <div class="al-feature" markdown>
-![Arbeitsplätze buchen: Übersicht der Arbeitsplätze und Besprechungsräume mit Etagenplan und freien Plätzen](bilder/arbeitsplaetze-buchen.png)
+![Arbeitsplätze buchen: Übersicht der Arbeitsplätze und Besprechungsräume als Liste mit freien Plätzen](bilder/arbeitsplaetze-buchen.png)
 
 ### Arbeitsplätze und Besprechungsräume
 

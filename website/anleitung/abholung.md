@@ -116,7 +116,7 @@ und wird freigegeben. Ob das gilt, legt das Verleihteam je Produkt fest.
 1. Scanne den **QR-Aufkleber** am Gegenstand mit dem Handy. Er führt auf
    eine Seite (`/r/…`) mit deiner Buchung; melde dich an, falls nötig.
 2. Tippe auf **Einchecken**. Das geht ab **15 Minuten vor Beginn** bis
-   zum Ende des Zeitfensters. Das Verleihteam kann dich auch an der Theke
+   zur Frist (spätestens Ende des Zeitfensters). Das Verleihteam kann dich auch an der Theke
    einchecken.
 
 ![Seite nach dem Scannen des QR-Aufklebers: Gegenstand, Zeitfenster, Buchungsnummer, der Hinweis zur Freigabe und der Knopf „Einchecken“](../bilder/checkin-qr.png)

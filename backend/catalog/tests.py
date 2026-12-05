@@ -11870,7 +11870,7 @@ class DocsDemoSeedTests(TestCase):
         from lti.models import LtiCourseLink
 
         # An in-hours moment today, so the check-in window is open whenever
-        # the test runs (the real seed opens it only during opening hours).
+        # the test runs (check-in itself ignores opening hours).
         moment = timezone.make_aware(datetime.combine(timezone.localdate(), time(11, 7)))
         with patch("django.utils.timezone.now", return_value=moment):
             summary = self._seed()

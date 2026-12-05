@@ -102,7 +102,7 @@ always applies.
 :   Choose the group whose members may book for others and enter absences
     ("No assistants" turns it off). Ordinary access groups and the lender
     groups of other active pools are offered, such as the lending team of a
-    secretariat. "Everyone signed in" and course groups can't be chosen;
+    secretariat. "Alle Angemeldeten" and course groups can't be chosen;
     the pool's own group would add nothing since its members administer the
     pool anyway.
 
@@ -202,7 +202,7 @@ assistants, lenders and admins; they see "Booked" or "Person (hidden)" and
 act on the booking without seeing the name. You choose a person in the
 **For another person** and **Mark someone absent** forms by typing their name
 yourself. **Meeting rooms** always show holder and comment. Whoever reaches
-a place only through "Everyone signed in" sees only the occupancy. A
+a place only through "Alle Angemeldeten" sees only the occupancy. A
 voluntary status follows the name. Door signs and info displays don't show
 hidden names either.
 

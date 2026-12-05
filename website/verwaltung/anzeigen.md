@@ -12,7 +12,7 @@ Seite: Administration → **Verbindungen** → **Türschilder**
 (`/admin/displays`). Die Seite ist **nur für Admins**; Verleihende der
 Pools sehen die Vorschau eines Raumschilds, aber koppeln nichts.
 
-![Seite „Türschilder“: oben die Knöpfe „Aktualisieren“ und „Türschild koppeln“, darunter die gekoppelten Schilder – ein Gegenstandsschild für eine Sprecherkabine, eine Infotafel „Sekretariat“ und ein Türschild für einen Raum – mit Pool, Display-Größe, letztem Kontakt, Batterie und Firmware](../bilder/admin-anzeigen.png)
+![Seite „Türschilder“: oben die Knöpfe „Aktualisieren“ und „Türschild koppeln“, darunter die gekoppelten Schilder – ein Gegenstandsschild für eine Sprecherkabine, eine Infotafel „Sekretariat“ und ein Türschild für einen Raum – mit Pool, Display-Größe, letztem Kontakt und Firmware](../bilder/admin-anzeigen.png)
 
 Türschilder und Infotafeln gehören zu [Arbeitsplätzen](arbeitsplaetze-einrichten.md):
 Ein Schild für einen Raum braucht einen Pool mit Desksharing. Schilder
@@ -56,7 +56,8 @@ Besprechungsräume und Büros mit mehreren Arbeitsplätzen.
 - **Namen:** Das Schild hängt im Flur und zeigt Namen für alle. Personen,
   die ihren Namen [verborgen](../anleitung/arbeitsplaetze.md#datenschutz-deinen-namen-verbergen)
   haben, erscheinen nie – der Arbeitsplatz steht als „belegt“. Besprechungsräume
-  zeigen immer Inhaber oder Inhaberin und Titel. Ein freiwilliger
+  zeigen den Kommentar der Buchung, sonst den Namen des Inhabers oder der
+  Inhaberin. Ein freiwilliger
   persönlicher Status steht in einer Zeile unter dem Namen.
 - **Tasten:** Mit den Tasten am Schild lässt sich eine Buchung ein- und
   auschecken, und ein freier Besprechungsraum wird spontan belegt
@@ -73,8 +74,8 @@ Nutzung vor Ort ohne Ausgabe gebucht wird (Selbstbedienung, z. B. eine
 Sprecherkabine oder ein 3D-Drucker). Wähle dazu beim Koppeln den
 Gegenstand über die Suche nach Inventarnummer oder Produkt.
 
-- **Zustände:** **Frei**, **Reserviert**, **Verspätet** (Check-in
-  verpasst, noch nicht freigegeben), **In Benutzung**, **Geschlossen**
+- **Zustände:** **Frei**, **Reserviert**, **Verspätet** (Zeitfenster
+  hat begonnen, noch nicht eingecheckt; die Frist läuft noch), **In Benutzung**, **Geschlossen**
   oder **Außer Betrieb**, dazu der **Buchungscode**.
 - **Nie ein Name.** Das Schild zeigt Zeiten und Buchungscode, nie die
   ausleihende Person. Die Tasten aktualisieren nur das Bild.

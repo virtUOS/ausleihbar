@@ -147,7 +147,7 @@ any period you choose — with counts, never with names.
 </div>
 
 <div class="al-feature" markdown>
-![Booking desks: overview of desks and meeting rooms with a floor plan and free places](bilder/arbeitsplaetze-buchen.png)
+![Booking desks: overview of desks and meeting rooms as a list with free places](bilder/arbeitsplaetze-buchen.png)
 
 ### Desks and meeting rooms
 
@@ -162,7 +162,7 @@ hide it.
 </div>
 
 <div class="al-feature" markdown>
-![Linking a course to a personal pool: the course Medienpraxis WiSe 2026/27 with platform, member count and an “Active” switch](bilder/kurs-pool.png)
+![Linking a course to a personal pool: the course “Media practice, winter term 2026/27” with platform, member count and an “Active” switch](bilder/kurs-pool.png)
 
 ### Course pools via the LMS
 

@@ -12,7 +12,7 @@ Administration → **Connections** → **Door displays** (`/admin/displays`).
 The page is **for admins only**; lenders of the pools see the preview of a
 room sign but pair nothing.
 
-![The “Door displays” page: at the top the buttons “Refresh” and “Pair display”, below the paired displays — an item sign for a speaker booth, an info board “Sekretariat” and a door sign for a room — with pool, panel size, last contact, battery and firmware](../bilder/admin-anzeigen.png)
+![The “Door displays” page: at the top the buttons “Refresh” and “Pair display”, below the paired displays — the item sign “Item sign voice-over booth”, the info board “Staff board office” and a door sign for a room — with pool, panel size, last contact and firmware](../bilder/admin-anzeigen.png)
 
 Door signs and boards belong to [desks](desk-setup.md): a sign for a room
 needs a pool with desksharing. Signs at items and info boards for items
@@ -50,8 +50,8 @@ offices with several desks.
   when something can be booked. The sign texts are rendered in German.
 - **Names:** the sign hangs in the hallway and shows names to everyone.
   People who have [hidden their name](../guide/desks.md#privacy-hiding-your-name)
-  never appear — the desk shows as occupied. Meeting rooms always show
-  holder and title. A voluntary personal status appears in one line under
+  never appear — the desk shows as occupied. Meeting rooms show
+  the booking's comment, otherwise the holder's name. A voluntary personal status appears in one line under
   the name.
 - **Buttons:** the buttons on the sign check a booking in and out, and a
   free meeting room is taken on the spot (“Spontan belegt”). These actions
@@ -67,7 +67,7 @@ on-site use without handout (self-service, e.g. a speaker booth or a 3D
 printer). When pairing, pick the item by searching for inventory number or
 product.
 
-- **States:** free, reserved, late (check-in missed, not yet released),
+- **States:** free, reserved, late (slot has started, not checked in yet, deadline still running),
   in use, closed or out of service, plus the **booking code**. Like the
   rest of the sign, they are shown in German (Frei, Reserviert,
   Verspätet, In Benutzung, Geschlossen, Außer Betrieb).

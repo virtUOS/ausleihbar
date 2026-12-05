@@ -444,7 +444,7 @@ them on**. None of these happen automatically:
 | **Machine-translation pre-fill** | Off | Set `CONTENT_TRANSLATION_PROVIDER` (+ LibreTranslate URL/key) (§4.2). |
 | **AI features** | Off | Set `AI_PROVIDER=litellm` (+ base URL/key/model) (§4.2). |
 | **Desksharing** | Off per department | Switch it on per department (pool) in the desks settings (§6.2) and schedule `desks_tick` and `desks_daily` (§6). |
-| **LMS course pools (LTI 1.3)** | Off until a platform is registered | Register the LMS under *Administration → Einstellungen → LMS-Plattformen* (§6.3) and schedule `lti_purge_cache` (§6). |
+| **LMS course pools (LTI 1.3)** | Off until a platform is registered | Register the LMS under *Administration → Verbindungen → LMS-Plattformen* (§6.3) and schedule `lti_purge_cache` (§6). |
 | **Prometheus metrics** | Off | Set `METRICS_TOKEN` and scrape `/metrics` — see `docs/monitoring.md`. |
 | **Public holidays** | Off | Pick the region under *Admin → Block days / holiday setting*, then run and schedule `refresh_holidays` (§5, §6). |
 
@@ -497,7 +497,7 @@ until an admin registers the LMS.
    (login, launch and JWKS would otherwise fall through to the web app). After
    `git pull`, recreate Caddy (§7.3: `up -d --force-recreate caddy`).
 3. **Register the tool in the LMS — with a registration link (recommended
-   for Moodle).** Open **Administration → Einstellungen → LMS-Plattformen**
+   for Moodle).** Open **Administration → Verbindungen → LMS-Plattformen**
    (`/admin/lms`) and click **Registrierungs-Link erzeugen** (optionally with
    a note). The page shows the one-time link
    (`https://<host>/lti/register/?token=…`) **once**; it is valid for 7 days
@@ -527,7 +527,7 @@ until an admin registers the LMS.
    `basicbar_lti.W001` warns when `DJANGO_DEBUG` is off). The endpoint
    `/lti/register/` is reachable only with a valid one-time link.
 
-   **Manual registration** (any LMS). Open **Administration → Einstellungen →
+   **Manual registration** (any LMS). Open **Administration → Verbindungen →
    LMS-Plattformen** (`/admin/lms`); the page shows the three tool URLs with
    copy buttons (and the public key):
 

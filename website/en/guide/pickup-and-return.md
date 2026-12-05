@@ -111,7 +111,7 @@ The lending team sets this per product.
 1. Scan the **QR sticker** on the item with your phone. It leads to a page
    (`/r/…`) with your booking; sign in if needed.
 2. Tap **Check in**. This works from **15 minutes before the start** until
-   the end of the time slot. The lending team can also check you in at the
+   the deadline (at the latest the end of the slot). The lending team can also check you in at the
    desk.
 
 ![Page after scanning the QR sticker: item, time slot, booking number, the release notice and the “Check in” button](../bilder/checkin-qr.png)

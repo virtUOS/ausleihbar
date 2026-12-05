@@ -627,7 +627,8 @@ test("website screenshots", async ({ browser }) => {
 
     await take("admin-anzeigen", sam, async () => {
       await go(sam, "/admin/displays", L("Infotafel Sekretariat", "Staff board office"));
-      await shot(sam, "admin-anzeigen");
+      // The element shot spans the whole list, so the third card is never cut off.
+      await shot(sam, "admin-anzeigen", { element: sam.locator("main"), column: true, pad: 0 });
     });
 
     await take("tuerschild-vorschau", sam, async () => {
@@ -691,7 +692,16 @@ test("website screenshots", async ({ browser }) => {
 
     await take("arbeitsplaetze-qr", alex, async () => {
       // Scanning the QR code of Alex's place (check-in / spontaneous booking).
-      await go(alex, `/desks/q/${desks.places["d-1-01-a"].token}`, L("Einchecken", "Check in"));
+      await alex.goto(`/desks/q/${desks.places["d-1-01-a"].token}`);
+      // The sr-only <h2> "Check in" is always there; wait for the result block
+      // (its <h3>) and refuse the "Not possible" / error state.
+      const block = alex.locator('section[aria-labelledby="checkin-title"] h3').first();
+      await block.waitFor({ timeout: 20_000 });
+      await loaded(alex);
+      const role = await block.locator("xpath=..").getAttribute("role");
+      if (role !== "status") {
+        throw new Error(`the QR page shows a non-success state: ${(await block.innerText()).slice(0, 80)}`);
+      }
       await shot(alex, "arbeitsplaetze-qr", { height: 560 });
     });
 
@@ -714,7 +724,7 @@ test("website screenshots", async ({ browser }) => {
     await take("arbeitsplaetze-plan", sam, async () => {
       await go(sam, `/desks/manage/plans/${desks.floor}`, L("Grundriss bearbeiten", "Edit floor plan"));
       await sam.locator("main svg").first().waitFor();
-      await shot(sam, "arbeitsplaetze-plan", { full: true }); // the editor uses the full width
+      await shot(sam, "arbeitsplaetze-plan", { element: sam.locator("main"), pad: 0 }); // the editor uses the full width
     });
 
     await take("arbeitsplaetze-einstellungen", kim, async () => {
@@ -760,6 +770,18 @@ test("website screenshots", async ({ browser }) => {
         await settle(board, 1200);
         if (HIDDEN_HOLDER.test(await board.locator("body").innerText()))
           throw new Error("the opted-out holder's name is visible on the staff board");
+        // Positive control, so the check above is not vacuous: while the seeded
+        // bookings of today (Mika 9-17, Kim 8-16, Alex 10-15) are still ahead or
+        // running, the board must list the visible members (Kim, Alex) — and
+        // only Mika is missing. At night nothing is current: warn, don't fail.
+        const hour = new Date().getHours();
+        const bodyText = await board.locator("body").innerText();
+        if (hour >= 8 && hour < 15) {
+          if (!/Beispiel|Verleih/.test(bodyText))
+            throw new Error("the staff board lists none of today's visible members (positive control failed)");
+        } else {
+          console.warn("  ! infotafel: today's seeded desk bookings are not current; skipped the positive control");
+        }
         await shot(board, "infotafel", { full: true });
       });
     }

@@ -148,7 +148,7 @@ If you are away for a while, enter it under **Absences** (calendar icon,
 reason is stored** – only the period, and only you, the admins and the
 assistants of your department can see it. If you have a fixed desk,
 colleagues can book it during that time. Public holidays and closures are
-greyed out.
+grayed out.
 
 ## Swapping and releasing
 
@@ -193,7 +193,7 @@ desks**.
     “Person (hidden)”. A status is then visible to you only. **Meeting
     rooms** always show name and comment. Door signs and info boards don't
     show hidden names either. Anyone who reaches places only through the
-    **Everyone signed in** group sees just “Occupied”, never names.
+    **Alle Angemeldeten** group sees just “Occupied”, never names.
 
 In the same place you choose for which events you get **Notifications** by
 email, such as the daily summary, reminders about a missing check-in, or

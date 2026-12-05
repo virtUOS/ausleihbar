@@ -46,7 +46,7 @@ pools (LTI 1.3)” (§ 6.3).
 When a lecturer opens Ausleihbar from a course that is not linked yet,
 they land on the **Link course** page.
 
-![The “Courses of Seminar Medienpraxis” page in the lending desk: the pool is marked “Personal”, the table shows the course Medienpraxis WiSe 2026/27 with platform, member count, date and an “Active” switch](../bilder/kurs-pool.png)
+![The “Courses of Media practice seminar” page in the lending desk: the pool is marked “Personal”, the table shows the course “Media practice, winter term 2026/27” with platform, member count, date and an “Active” switch](../bilder/kurs-pool.png)
 
 - **Link one of your pools:** choose a pool you are a lender of and click
   **Link**.
