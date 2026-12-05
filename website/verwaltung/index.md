@@ -107,6 +107,20 @@ rechts in der Kopfzeile. Wie du dich in beiden Bereichen zurechtfindest,
 
 </div>
 
+### Arbeitsplätze
+
+<div class="grid cards" markdown>
+
+-   :material-floor-plan: **[Arbeitsplätze einrichten](arbeitsplaetze-einrichten.md)**
+
+    Gebäude, Etagen, Räume, Plätze, Pläne und Zuordnung zu Pools.
+
+-   :material-desk: **[Arbeitsplätze betreiben](arbeitsplaetze-betreiben.md)**
+
+    Öffnungszeiten, Freigabe, Buchungsfenster, Abwesenheiten, Statistik.
+
+</div>
+
 ### Administration
 
 <div class="grid cards" markdown>
@@ -118,6 +132,14 @@ rechts in der Kopfzeile. Wie du dich in beiden Bereichen zurechtfindest,
 -   :material-tune: **[Einstellungen](einstellungen.md)**
 
     Sperrtage, Warenkorb, Mailtexte, Seiten, Import/Export, Papierkorb.
+
+-   :material-school-outline: **[Kurs-Pools (LMS)](kurs-pools.md)**
+
+    LMS anbinden, Kurse mit Pools verknüpfen, persönliche Pools.
+
+-   :material-monitor-dashboard: **[Türschilder und Infotafeln](anzeigen.md)**
+
+    E-Ink-Schilder und Infotafeln koppeln, Inhalte, Datenschutz.
 
 -   :material-account-group-outline: **[Personen und Zugriff](personen.md)**
 

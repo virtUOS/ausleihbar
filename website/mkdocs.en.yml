@@ -84,4 +84,6 @@ nav:
           - "Catalog: pools, sections, categories, product types": management/catalog.md
           - Settings: management/settings.md
           - People and access: management/people.md
+          - Course pools (LMS): management/course-pools.md
+          - Door signs and boards: management/displays.md
   - Installation: installation.md

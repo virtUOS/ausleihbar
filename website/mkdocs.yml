@@ -157,4 +157,6 @@ nav:
           - "Katalog: Pools, Sparten, Kategorien, Produkttypen": verwaltung/katalog.md
           - Einstellungen: verwaltung/einstellungen.md
           - Personen und Zugriff: verwaltung/personen.md
+          - Kurs-Pools (LMS): verwaltung/kurs-pools.md
+          - Türschilder und Infotafeln: verwaltung/anzeigen.md
   - Installation: installation.md

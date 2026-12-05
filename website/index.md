@@ -46,7 +46,7 @@ sie wieder zurück.
 
 ## Was Ausleihbar kann { .al-section-title }
 
-<p class="al-section-lead">Ein Werkzeug für beide Seiten der Theke: Ausleihende finden und buchen selbst, Verleihteams behalten den Überblick über Ausgaben, Rückgaben und den Bestand.</p>
+<p class="al-section-lead">Ein Werkzeug für beide Seiten der Theke: Ausleihende finden und buchen selbst, Verleihteams behalten den Überblick über Ausgaben, Rückgaben und den Bestand – und seit Version 2.0 gibt es dazu Arbeitsplätze, Kurs-Pools und Anzeigen vor Ort.</p>
 
 <div class="al-features" markdown>
 
@@ -145,6 +145,59 @@ Vergleich der Pools über einen frei wählbaren Zeitraum – mit Anzahlen,
 nie mit Namen.
 
 [:octicons-arrow-right-24: Statistik](verwaltung/statistik.md)
+</div>
+
+<div class="al-feature" markdown>
+![Arbeitsplätze buchen: Übersicht der Arbeitsplätze und Besprechungsräume mit Etagenplan und freien Plätzen](bilder/arbeitsplaetze-buchen.png)
+
+### Arbeitsplätze und Besprechungsräume
+
+Neben Gegenständen lassen sich Arbeitsplätze und Besprechungsräume
+stundenweise buchen: einzeln, über mehrere Tage oder als Serie, mit
+Etagenplan, Check-in per QR-Code und Tausch von Plätzen. Wer seinen Namen
+nicht zeigen möchte, kann ihn verbergen.
+
+[:octicons-arrow-right-24: Arbeitsplätze buchen](anleitung/arbeitsplaetze.md) ·
+[Einrichten](verwaltung/arbeitsplaetze-einrichten.md) ·
+[Betreiben](verwaltung/arbeitsplaetze-betreiben.md)
+</div>
+
+<div class="al-feature" markdown>
+![Verknüpfung eines Kurses mit einem persönlichen Pool: Kurs Medienpraxis WiSe 2026/27 mit Plattform, Mitgliederzahl und Schalter „Aktiv“](bilder/kurs-pool.png)
+
+### Kurs-Pools über das LMS
+
+Lehrende verknüpfen einen Kurs in Moodle, Stud.IP oder ILIAS mit einem Pool.
+Wer Ausleihbar aus dem Kurs öffnet, kann dessen Gegenstände buchen – ohne
+neue Anmeldung, und der Zugang endet mit der Verknüpfung.
+
+[:octicons-arrow-right-24: Kurs-Pools (LMS)](verwaltung/kurs-pools.md)
+</div>
+
+<div class="al-feature" markdown>
+![Infotafel „Wer ist heute da?“ mit Namensliste, Platz und der Zeitleiste der Besprechungsräume](bilder/infotafel.png)
+
+### Türschilder und Infotafeln
+
+E-Ink-Türschilder zeigen, ob ein Raum oder Gegenstand frei ist; Infotafeln
+im Flur zeigen, wer heute da ist oder was frei ist. Der Server zeichnet die
+Bilder, Namen verborgener Personen erscheinen nie, an Gegenständen
+steht nie ein Name.
+
+[:octicons-arrow-right-24: Türschilder und Infotafeln](verwaltung/anzeigen.md)
+</div>
+
+<div class="al-feature" markdown>
+![Seite nach dem Scannen des QR-Aufklebers mit Gegenstand, Zeitfenster, Buchungsnummer und dem Knopf „Einchecken“](bilder/checkin-qr.png)
+
+### Check-in bei Selbstbedienung
+
+Studios, Kabinen oder 3D-Drucker lassen sich ohne Theke nutzen: per
+QR-Aufkleber einchecken, sonst gibt Ausleihbar das Zeitfenster nach einer
+einstellbaren Frist für andere frei.
+
+[:octicons-arrow-right-24: Check-in für Ausleihende](anleitung/abholung.md#check-in-bei-selbstbedienung) ·
+[Einstellung am Produkt](verwaltung/produkte.md#check-in-bei-selbstbedienung)
 </div>
 
 </div>

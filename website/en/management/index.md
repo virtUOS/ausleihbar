@@ -106,6 +106,20 @@ right of the header. How to find your way around both areas, including the
 
 </div>
 
+### Desks
+
+<div class="grid cards" markdown>
+
+-   :material-floor-plan: **[Setting up desks](desk-setup.md)**
+
+    Buildings, floors, rooms, places, plans and assignment to pools.
+
+-   :material-desk: **[Running desks](desk-operation.md)**
+
+    Business hours, release, booking window, absences, statistics.
+
+</div>
+
 ### Administration
 
 <div class="grid cards" markdown>
@@ -117,6 +131,14 @@ right of the header. How to find your way around both areas, including the
 -   :material-tune: **[Settings](settings.md)**
 
     Block days, cart, mail texts, pages, import/export, trash.
+
+-   :material-school-outline: **[Course pools (LMS)](course-pools.md)**
+
+    Connect an LMS, link courses to pools, personal pools.
+
+-   :material-monitor-dashboard: **[Door signs and boards](displays.md)**
+
+    Pair e-ink signs and info boards, content, privacy.
 
 -   :material-account-group-outline: **[People and access](people.md)**
 

@@ -52,6 +52,8 @@ PAGES = {
     "verwaltung/personen.md": "management/people.md",
     "verwaltung/arbeitsplaetze-einrichten.md": "management/desk-setup.md",
     "verwaltung/arbeitsplaetze-betreiben.md": "management/desk-operation.md",
+    "verwaltung/kurs-pools.md": "management/course-pools.md",
+    "verwaltung/anzeigen.md": "management/displays.md",
     "installation.md": "installation.md",
 }
 EN_PAGES = {en: de for de, en in PAGES.items()}

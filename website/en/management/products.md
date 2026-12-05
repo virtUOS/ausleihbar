@@ -1,6 +1,6 @@
 ---
 title: Creating products
-description: Create and edit a product in the catalog — product type, texts, images, lending type, on-site use, lending duration, categories, complementary items and return information.
+description: Create and edit a product in the catalog — product type, texts, images, lending type, on-site use, check-in, lending duration, categories, complementary items and return information.
 ---
 
 # Creating products
@@ -57,6 +57,30 @@ product**, or on the product via **⋮** → **Edit product**. You save with
 **Lending type**
 :   **Days** or **Hours** — whether whole days or individual hours are
     booked in the calendar.
+
+### Check-in for self-service
+
+For **On-site use** without **Handout at the desk required** (self-service)
+and the lending type **Hours**, the option **Check-in required** appears.
+When ticked, borrowers must check in at the start of their booking;
+otherwise the time slot is released. For loans, with handout at the desk
+and for day bookings the option does not exist.
+
+**Release after (minutes)**
+:   After this many minutes from the start (default 30, 5 to 240 allowed)
+    a booking that was not checked in counts as **Not used**. The deadline
+    ends at the end of the time slot at the latest; if the booking was
+    made after the start, it counts from the booking.
+
+Checking in works with the QR sticker on the item, from 15 minutes before
+the start; lenders can also check people in at the desk. The release runs
+automatically every five minutes: the item is free again, the person gets
+an email, and there is no strike. When all positions of a booking are
+released, it is cancelled. The borrowers' side is described under
+[Check-in for self-service](../guide/pickup-and-return.md#check-in-for-self-service);
+the state also shows on the [signs at items](displays.md#signs-at-items).
+If you switch the option off on the product, it only lapses for bookings
+that have not started yet.
 
 ### Lending duration
 

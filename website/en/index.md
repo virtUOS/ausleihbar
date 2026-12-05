@@ -46,7 +46,7 @@ again.
 
 ## What Ausleihbar does { .al-section-title }
 
-<p class="al-section-lead">One tool for both sides of the desk: borrowers find and book on their own, while lending teams keep track of handouts, returns and inventory.</p>
+<p class="al-section-lead">One tool for both sides of the desk: borrowers find and book on their own, while lending teams keep track of handouts, returns and inventory — and since version 2.0 there are also desks, course pools and displays on site.</p>
 
 <div class="al-features" markdown>
 
@@ -144,6 +144,58 @@ Loans, late returns, average loan duration and a comparison of pools over
 any period you choose — with counts, never with names.
 
 [:octicons-arrow-right-24: Statistics](management/statistics.md)
+</div>
+
+<div class="al-feature" markdown>
+![Booking desks: overview of desks and meeting rooms with a floor plan and free places](bilder/arbeitsplaetze-buchen.png)
+
+### Desks and meeting rooms
+
+Besides items, you can book desks and meeting rooms by the hour: single,
+over several days or as a series, with a floor plan, check-in by QR code
+and swapping of places. Anyone who prefers not to show their name can
+hide it.
+
+[:octicons-arrow-right-24: Booking desks](guide/desks.md) ·
+[Setting up](management/desk-setup.md) ·
+[Running](management/desk-operation.md)
+</div>
+
+<div class="al-feature" markdown>
+![Linking a course to a personal pool: the course Medienpraxis WiSe 2026/27 with platform, member count and an “Active” switch](bilder/kurs-pool.png)
+
+### Course pools via the LMS
+
+Lecturers link a course in Moodle, Stud.IP or ILIAS to a pool. Whoever
+opens Ausleihbar from the course can book its items — without signing in
+again, and access ends with the link.
+
+[:octicons-arrow-right-24: Course pools (LMS)](management/course-pools.md)
+</div>
+
+<div class="al-feature" markdown>
+![Info board “Who is here today?” with a name list, place and the timeline of the meeting rooms](bilder/infotafel.png)
+
+### Door signs and info boards
+
+E-ink door signs show whether a room or item is free; info boards in the
+hallway show who is in today or what is free. The server draws the images,
+names of people who opted out never appear, and items never show a name.
+
+[:octicons-arrow-right-24: Door signs and boards](management/displays.md)
+</div>
+
+<div class="al-feature" markdown>
+![Page after scanning the QR sticker with item, time slot, booking number and the “Check in” button](bilder/checkin-qr.png)
+
+### Check-in for self-service
+
+Studios, booths or 3D printers can be used without a desk: check in with
+the QR sticker, otherwise Ausleihbar releases the time slot for others
+after a configurable time.
+
+[:octicons-arrow-right-24: Check-in for borrowers](guide/pickup-and-return.md#check-in-for-self-service) ·
+[Setting on the product](management/products.md#check-in-for-self-service)
 </div>
 
 </div>
