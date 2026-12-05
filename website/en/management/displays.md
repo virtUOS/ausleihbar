@@ -25,7 +25,7 @@ handout and need no desksharing.
    for ten minutes). Switch new signs on only when you want to pair them:
    an unpaired sign asks the server every 30 seconds.
 2. Click **Pair display**, enter the code, choose the **Target** (a
-   **Room**, an **Item** or **Overview**) and optionally a name. After
+   **Room**, an **Item** or **Board overview**) and optionally a name. After
    about a minute the sign shows its content.
 3. The eye gives you a **preview** without hardware, the pencil changes
    name, target and settings, and the trash can (**Remove**) revokes a sign
@@ -90,7 +90,7 @@ without signing in.
 On first start the page creates a random secret in the browser's local
 storage and shows the pairing code. The browser must keep its site data
 (no private mode, no clearing on exit), otherwise the board has to be
-paired again. You pair it like a sign with the target **Overview** and set:
+paired again. You pair it like a sign with the target **Board overview** and set:
 
 **Content**
 :   **Staff** shows who works where today — **Items** shows “What is
