@@ -36,8 +36,11 @@ section, Direktausleihe = walk-in lending, Nutzung vor Ort = on-site use.
 
 [MkDocs Material](https://squidfunk.github.io/mkdocs-material/), Konfiguration
 `website/mkdocs.yml`. Der Workflow `.github/workflows/docs.yml` baut die
-Website bei Pull Requests (`--strict`) und veröffentlicht sie bei Änderungen
-auf `main` auf GitHub Pages. Alle `mkdocs`-Befehle **im Repo-Root** ausführen
+Website bei Pull Requests und bei Pushes auf `main` (jeweils `--strict`,
+ohne Veröffentlichung) und veröffentlicht sie bei Pushes auf einen
+`release/*`-Zweig auf GitHub Pages. So beschreibt die Website immer die
+stabile Linie (`release/1.0`, später `release/2.0`), während `main` die
+nächste Hauptversion trägt. Alle `mkdocs`-Befehle **im Repo-Root** ausführen
 (Einbindung von `docs/INSTALL.md` und Ausgabeordner `site/` setzen das voraus).
 
 Wie in CI erst Deutsch (räumt `site/` auf), dann Englisch nach `site/en/`.
