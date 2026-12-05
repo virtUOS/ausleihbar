@@ -12,7 +12,7 @@ For the 2.0 pages also: a desk department (building "D", one floor with a
 plan, two offices and a meeting room, reservations today incl. one by an
 opted-out holder), a door sign, a staff board and an item sign, an LTI
 course pool of the lecturer, and a self-service product with check-in whose
-booking today is open for check-in during the pool's opening hours.
+booking today is open for check-in whenever the seed runs.
 
 Refuses to run unless the database name ends with ``_docs``
 (``common.docs_guard``), so the dev or production data is never touched.
@@ -22,7 +22,9 @@ activity data (bookings, strikes, blocks, favourites, defects) is rebuilt on
 every run, so dates always follow today. ``--reset`` wipes the app data first.
 Every run also pins the display settings the shots rely on: both start-page
 rows on (``ShopSetting``) and no institution logo (``WelcomeSetting.logo``
-cleared) — hand-made changes in a kept docs stack are overwritten.
+cleared) and an unconfirmed data register (``DataRegisterAck`` removed, so
+/admin shows its review card) — hand-made changes in a kept docs stack are
+overwritten.
 
 The last stdout line is a JSON summary the screenshot script navigates by:
 ``{"users": {...}, "pools": {...}, "categories": {...}, "products": {...},
@@ -58,6 +60,7 @@ from accounts.strikes import issue_strike
 from catalog.inventory import default_qr_code_id
 from catalog.models import (
     Category,
+    DataRegisterAck,
     Favorite,
     Product,
     ProductSet,
@@ -581,6 +584,8 @@ class Command(BaseCommand):
             pk=1, defaults={"show_popular": True, "show_new_arrivals": True, "new_product_days": 30}
         )
         WelcomeSetting.objects.filter(pk=1).update(logo="")
+        # The data register is unconfirmed, so /admin shows its review card.
+        DataRegisterAck.objects.all().delete()
         self._defect()
         self.bookings = {}
         self._history()
@@ -1049,7 +1054,8 @@ class Command(BaseCommand):
         """The desk department "Institut für Beispielkunde": kim department
         admin, jona assistant, alex/mika members (mika opted out), building
         D with one floor plan, two offices, a meeting room and reservations
-        today (fixed hours inside the every-day business hours 07–19)."""
+        today and tomorrow (fixed hours inside the every-day business hours
+        07–19)."""
         users = self.users
         pool = self._extra_pool(DESK_POOL, len(POOLS))
         self.desk_pool = pool
@@ -1147,7 +1153,10 @@ class Command(BaseCommand):
         fixed.save()
         self.desk_floor, self.desk_rooms, self.desk_places = floor, rooms, places
 
-        today, tomorrow = self.today, self._day(1)
+        # Tomorrow = the next calendar day (desks are open every day): after
+        # business hours the overview shots show it, and the closed door sign
+        # names its first meeting.
+        today, tomorrow = self.today, self.today + timedelta(days=1)
         for day, key, holder, start, end, comment in [
             (today, "d-1-02-c", "kim", 8, 16, ""),
             (today, "d-1-01-b", "mika", 9, 17, ""),
@@ -1157,6 +1166,8 @@ class Command(BaseCommand):
             (tomorrow, "d-1-01-a", "alex", 9, 13, ""),
             (tomorrow, "d-1-01-b", "mika", 8, 12, ""),
             (tomorrow, "d-1-02-c", "kim", 8, 16, ""),
+            (tomorrow, MEETING_PLACE, "jona", 10, 11,
+             self._l("Projektbesprechung", "Project meeting")),
         ]:
             place, person = places[key], users[holder]
             period = desk_hours.local_range(day, start, end)
@@ -1165,6 +1176,42 @@ class Command(BaseCommand):
                 comment=comment, holder_hidden=desk_privacy.snapshot_hidden(person, place),
                 checked_in_at=period.lower if period.lower <= self.now else None,
             )
+        self._desk_history(places)
+
+    def _desk_history(self, places):
+        """Four weeks of past desk use for the statistics: regular desks
+        (checked in, now and then a no-show or an early release) and a
+        weekly meeting; desks only on weekdays."""
+        users = self.users
+        released = Reservation.Status.RELEASED
+        for offset in range(1, 29):
+            day = self.today - timedelta(days=offset)
+            if day.weekday() >= 5:
+                continue
+            rows = [("d-1-02-c", "kim", 8, 16), ("d-1-01-a", "alex", 9, 15),
+                    ("d-1-01-b", "mika", 10, 16)]
+            if offset % 2:
+                rows.append(("d-1-01-c", "jona", 8, 12))
+            if offset % 3 == 0:
+                rows.append(("d-1-02-a", "jona", 12, 17))
+            if day.weekday() in (1, 3):
+                rows.append((MEETING_PLACE, "jona", 13, 15))
+            for key, holder, start, end in rows:
+                place, person = places[key], users[holder]
+                period = desk_hours.local_range(day, start, end)
+                fields = {"checked_in_at": period.lower + timedelta(minutes=10)}
+                if offset % 7 == 2 and key == "d-1-01-a":  # a no-show, released
+                    fields = {"status": released, "no_show": True,
+                              "released_at": period.lower + timedelta(minutes=30),
+                              "release_reason": Reservation.ReleaseReason.NO_SHOW}
+                elif offset % 5 == 1 and key == "d-1-01-b":  # left early
+                    fields["status"] = released
+                    fields["released_at"] = period.lower + timedelta(hours=3)
+                    fields["release_reason"] = Reservation.ReleaseReason.HOLDER
+                Reservation.objects.create(
+                    place=place, holder=person, booked_by=person, period=period,
+                    holder_hidden=desk_privacy.snapshot_hidden(person, place), **fields,
+                )
 
     def _course_pool(self):
         """Lea's personal course pool, linked to a synthetic LMS course; jona
@@ -1198,13 +1245,15 @@ class Command(BaseCommand):
         self.course_pool = pool
 
     def _checkin(self):
-        """Alex's booking of the check-in booth today: the current full hour
-        clamped into the Podcast-Studio's opening hours (08–20), so its
-        check-in is open whenever the seed runs while the pool is open."""
-        hour = min(max(timezone.localtime(self.now).hour, 8), 18)
+        """Alex's booking of the check-in booth today: from the current full
+        hour for two hours (ending at midnight at the latest). Check-in
+        ignores opening hours, so it is open whenever the seed runs — in the
+        "late" state once the hour has begun (deadline = submission +
+        ``checkin_release_minutes``, capped at the end)."""
+        start = self._at(self.today, timezone.localtime(self.now).hour)
+        end = min(start + timedelta(hours=2), self._at(self.today + timedelta(days=1), 0))
         unit = self.units[CHECKIN_PRODUCT][0]
-        self._book("alex_checkin_today", "alex",
-                   [(unit, self._at(self.today, hour), self._at(self.today, hour + 2))],
+        self._book("alex_checkin_today", "alex", [(unit, start, end)],
                    "confirmed", created_days_ago=1)
 
     def _display(self, secret, values, *, pools=(), groups=()):

@@ -11756,9 +11756,13 @@ class DocsDemoSeedTests(TestCase):
         from lending.models import BookingItem
         from lending.services import _within_opening_hours
 
-        self._seed()
+        summary = self._seed()
+        # Except the check-in booth: its booking follows the seed's clock (so
+        # its check-in is open whenever the shots run), not the opening hours.
         items = BookingItem.objects.filter(
             resource__product__lending_type=Product.LendingType.HOURS
+        ).exclude(
+            booking__code=summary["bookings"]["alex_checkin_today"]
         ).select_related("resource__resource_pool")
         today = timezone.localdate()
         touching_today = 0
@@ -11924,14 +11928,29 @@ class DocsDemoSeedTests(TestCase):
         self.assertTrue(product.checkin_required)
         self.assertTrue(product.is_self_service)
         self.assertEqual(item_sign.resource.product_id, product.id)
-        open_items = [
-            item for item in BookingItem.objects.filter(
-                resource__product=product, checkin_required=True, is_active=True
-            ).select_related("booking", "resource__product")
-            if timezone.localtime(item.period.lower).date() == today
-            and checkin.checkin_error(item, moment) is None
-        ]
-        self.assertTrue(open_items)
+        def open_checkin_items(at):
+            return [
+                item for item in BookingItem.objects.filter(
+                    resource__product=product, checkin_required=True, is_active=True
+                ).select_related("booking", "resource__product")
+                if timezone.localtime(item.period.lower).date() == today
+                and checkin.checkin_error(item, at) is None
+            ]
+
+        self.assertTrue(open_checkin_items(moment))
+        # Tomorrow's desk day carries a meeting (the closed door sign names it).
+        tomorrow = today + timedelta(days=1)
+        self.assertTrue(any(
+            r.place_id == meeting.id and timezone.localtime(r.period.lower).date() == tomorrow
+            for r in Reservation.objects.filter(status=Reservation.Status.ACTIVE)
+        ))
+        # Past weeks for the desk statistics; the data register stays
+        # unconfirmed (the /admin review card is one of the shots).
+        midnight = timezone.make_aware(datetime.combine(today, time(0)))
+        past = [r for r in Reservation.objects.all() if r.period.upper <= midnight]
+        self.assertGreaterEqual(len(past), 40)
+        self.assertTrue(any(r.no_show for r in past))
+        self.assertFalse(DataRegisterAck.objects.exists())
 
         # A plain re-run keeps everything (same secret, same objects).
         with patch("django.utils.timezone.now", return_value=moment):
@@ -11939,6 +11958,16 @@ class DocsDemoSeedTests(TestCase):
         self.assertEqual(again["displays"], shown)
         self.assertEqual(again["desks"], desks)
         self.assertEqual(again["lti"], summary["lti"])
+
+        # The check-in is open at any time of day the seed runs (it ignores
+        # opening hours), also some minutes later when the shots are taken.
+        for hour, minute in ((6, 20), (21, 7), (23, 40)):
+            at = timezone.make_aware(datetime.combine(today, time(hour, minute)))
+            with self.subTest(at=at.time()):
+                with patch("django.utils.timezone.now", return_value=at):
+                    self._seed()
+                self.assertTrue(open_checkin_items(at))
+                self.assertTrue(open_checkin_items(at + timedelta(minutes=15)))
 
 
 class DataRegisterAckModelTests(TestCase):
