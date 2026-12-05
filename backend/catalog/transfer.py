@@ -76,6 +76,8 @@ from .models import (
     ShopSetting,
     WelcomeSetting,
 )
+from desksharing.models import Feature, Floor, Place, Room
+from desksharing.transfer import export_desks
 from .inventory import default_qr_code_id
 from .services import apply_default_access
 from accounts.transfer_groups import GroupResolver, group_key
@@ -121,6 +123,10 @@ TRANSLATED = {
     Section: ("title", "description"),
     ProductSet: ("name", "description"),
     Page: ("title", "body"),
+    Feature: ("name", "description"),
+    Floor: ("name",),
+    Room: ("name",),
+    Place: ("name",),
 }
 
 POOL_FIELDS = (
@@ -474,6 +480,9 @@ def _build_archive(scope, pool):
                     "show_new_arrivals": shop.show_new_arrivals,
                     "new_product_days": shop.new_product_days,
                 }
+
+        if scope != "pool":
+            manifest["desks"] = export_desks(zf, media)
 
         zf.writestr("manifest.json", json.dumps(manifest, indent=2, default=str))
 
