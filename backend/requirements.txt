@@ -15,7 +15,7 @@ cryptography==50.0.2
 holidays==0.109
 
 Pillow==13.0.0
-pypdf==7.1.1
-markdown==3.11.3
+pypdf==7.2.0
+markdown==3.11.4
 qrcode==8.2
 gunicorn==27.0.1
