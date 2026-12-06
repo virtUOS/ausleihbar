@@ -15,6 +15,6 @@ holidays==0.108
 
 Pillow==13.0.0
 pypdf==7.0.1
-markdown==3.11.3
+markdown==3.11.4
 qrcode==8.2
 gunicorn==27.0.1
