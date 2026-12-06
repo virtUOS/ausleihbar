@@ -47,7 +47,7 @@ Der Server zeichnet das Bild des Schilds; das Schild zeigt es nur an. Das
 2,1-Zoll-Schild eignet sich für einzelne Büros, das 5,79-Zoll-Schild für
 Besprechungsräume und Büros mit mehreren Arbeitsplätzen.
 
-![Vorschau eines Türschilds: „Geschlossen“, „Öffnet morgen 07:00“ und die erste Buchung des nächsten Tages, unten „Stand 21:37“](../bilder/tuerschild-vorschau.png)
+![Vorschau eines Türschilds im Schwarz-Weiß-Look: links „Gebucht 13:00 – 14:00“, „Teamrunde“ und „Jona Muster · noch nicht eingecheckt“, rechts oben „Freigabe 13:15“ mit „Einchecken“, darunter „Keine weiteren Buchungen“ und „Stand 13:00“](../bilder/tuerschild-vorschau.png)
 
 - **Inhalt:** wer heute an den Arbeitsplätzen des Raums eingecheckt oder
   gebucht ist, was im Besprechungsraum frei ist und wann die nächste
@@ -91,7 +91,7 @@ Eine Infotafel ist kein E-Ink-Schild, sondern ein **Browser im Kiosk-Modus**
 (Raspberry Pi, Tablet, Info-Bildschirm), der die Seite `/board` öffnet,
 quer und ohne Anmeldung.
 
-![Infotafel „Wer ist heute da?“: links ein Alphabet zum Blättern, in der Mitte die Liste mit Name, Platz und Status, rechts die Zeitleiste „Besprechungsräume heute“ von 7 bis 19 Uhr](../bilder/infotafel.png)
+![Infotafel „Wer ist heute da?“: links ein Alphabet zum Blättern, in der Mitte die Liste mit Name, Platz und Status, rechts die Zeitleiste „Besprechungsräume heute“ von 7 bis 19 Uhr mit der aktuellen Besprechung als gelbem Balken an der roten Uhrzeitlinie](../bilder/infotafel.png)
 
 Beim ersten Start legt die Seite ein Zufallsgeheimnis im lokalen Speicher
 des Browsers an und zeigt den Kopplungscode. Der Browser muss seine

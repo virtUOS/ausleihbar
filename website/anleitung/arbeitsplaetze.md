@@ -108,6 +108,9 @@ da bist:
 - **Per QR-Code:** Auf jedem Platz klebt ein QR-Code. Scannst du ihn mit
   dem Handy, checkt Ausleihbar dich in deine Buchung ein – nach der
   Anmeldung.
+
+  ![Die Seite nach dem Scannen des QR-Codes: oben die grüne Karte „Eingecheckt“ mit D/1.01 A von 10:00 bis 15:00 Uhr, darunter die Bestätigung mit Platz, Etage und den Knöpfen „Meine Buchungen“ und „Überblick“](../bilder/arbeitsplaetze-qr.png)
+
 - **Spontan:** Scannst du den Code eines **freien** Platzes, bucht
   Ausleihbar ihn für dich sofort: einen Arbeitsplatz bis zur nächsten
   belegten oder geschlossenen Stunde, spätestens bis Ende der
@@ -135,7 +138,7 @@ Einen eigenen **festen Arbeitsplatz** musst du nicht einchecken.
 
 ## Meine Buchungen
 
-![Meine Buchungen im Bereich Arbeitsplätze: „Abwesenheiten (0)“, darunter die Einzeltermine mit D/1.01 A von 9:00 bis 13:00 Uhr und den Symbolen für Später kommen, Umziehen, Tausch und Löschen](../bilder/arbeitsplaetze-meine.png)
+![Meine Buchungen im Bereich Arbeitsplätze: „Abwesenheiten (0)“, darunter die Einzeltermine – heute D/1.01 A von 10:00 bis 15:00 Uhr mit der Markierung „Eingecheckt“, morgen D/1.01 A von 9:00 bis 13:00 Uhr mit den Symbolen für Später kommen, Umziehen, Tausch und Löschen](../bilder/arbeitsplaetze-meine.png)
 
 Hier stehen deine **Einzeltermine** und deine **Serien**, dazu offene
 **Anfragen** und deine **Abwesenheiten**. Bei jeder Buchung siehst du Platz,

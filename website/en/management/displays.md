@@ -42,7 +42,7 @@ The server draws the sign's image; the device only displays it. The
 2.1-inch sign suits single offices, the 5.79-inch sign meeting rooms and
 offices with several desks.
 
-![Preview of a door sign: “Geschlossen” (closed), “Öffnet morgen 07:00” (opens tomorrow) and the first booking of the next day, “Stand 21:37” at the bottom](../bilder/tuerschild-vorschau.png)
+![Preview of a door sign in black and white (the sign text itself is German): the room is occupied until 14:00 (“BELEGT bis 14:00”) by “Team meeting”, booked by Jona Muster and checked in, with a “Meeting beenden” button (end meeting) at the top right, below it “Keine weiteren Buchungen” (no further bookings) and “Stand 13:02”](../bilder/tuerschild-vorschau.png)
 
 - **Content:** who is checked in or booked at the room's desks today,
   what is free in a meeting room and when the next booking starts; outside
@@ -85,7 +85,7 @@ An info board is no e-ink sign but a **browser in kiosk mode** (Raspberry
 Pi, tablet, info screen) that opens the page `/board`, in landscape and
 without signing in.
 
-![Info board “Who is here today?”: on the left a letter bar for paging, in the middle the list with name, place and status, on the right the timeline “Meeting rooms today” from 7 to 19](../bilder/infotafel.png)
+![Info board “Who is here today?”: on the left a letter bar for paging, in the middle the list with name, place and status, on the right the timeline “Meeting rooms today” from 7 to 19 with the current meeting as a yellow bar at the red current-time line](../bilder/infotafel.png)
 
 On first start the page creates a random secret in the browser's local
 storage and shows the pairing code. The browser must keep its site data

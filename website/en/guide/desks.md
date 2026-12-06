@@ -101,6 +101,9 @@ So that unused places don't stay blocked, you check in when you are there:
   the end of the reservation.
 - **With the QR code:** every place has a QR code. If you scan it with your
   phone, Ausleihbar checks you in to your reservation – after you sign in.
+
+  ![The page after scanning the QR code: the green “Checked in” card with D/1.01 A from 10:00 to 15:00 at the top, below it the confirmation with place, floor and the buttons “My reservations” and “Overview”](../bilder/arbeitsplaetze-qr.png)
+
 - **Spontaneously:** if you scan the code of a **free** place, Ausleihbar
   books it for you right away: a desk until the next taken or closed hour,
   at most until the end of business hours, a meeting room for one hour. If
@@ -128,7 +131,7 @@ You don't need to check in at your own **fixed desk**.
 
 ## My reservations
 
-![My reservations in the Desks area: “Absences (0)”, below the single bookings with D/1.01 A from 9:00 to 13:00 and the icons for late arrival, move, swap and delete](../bilder/arbeitsplaetze-meine.png)
+![My reservations in the Desks area: “Absences (0)”, below the single bookings – today D/1.01 A from 10:00 to 15:00 marked “Checked in”, tomorrow D/1.01 A from 9:00 to 13:00 with the icons for late arrival, move, swap and delete](../bilder/arbeitsplaetze-meine.png)
 
 This is where your **Single bookings** and **Series bookings** are listed,
 plus open **Requests** and your **Absences**. For each reservation you see
