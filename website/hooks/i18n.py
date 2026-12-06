@@ -35,6 +35,7 @@ PAGES = {
     "anleitung/abholung.md": "guide/pickup-and-return.md",
     "anleitung/mails.md": "guide/emails.md",
     "anleitung/strikes.md": "guide/strikes.md",
+    "anleitung/arbeitsplaetze.md": "guide/desks.md",
     "verwaltung/index.md": "management/index.md",
     "verwaltung/rollen.md": "management/roles.md",
     "verwaltung/tagesuebersicht.md": "management/day-overview.md",
@@ -49,6 +50,10 @@ PAGES = {
     "verwaltung/katalog.md": "management/catalog.md",
     "verwaltung/einstellungen.md": "management/settings.md",
     "verwaltung/personen.md": "management/people.md",
+    "verwaltung/arbeitsplaetze-einrichten.md": "management/desk-setup.md",
+    "verwaltung/arbeitsplaetze-betreiben.md": "management/desk-operation.md",
+    "verwaltung/kurs-pools.md": "management/course-pools.md",
+    "verwaltung/anzeigen.md": "management/displays.md",
     "installation.md": "installation.md",
 }
 EN_PAGES = {en: de for de, en in PAGES.items()}

@@ -32,6 +32,23 @@ with the name and email address from the sign-in. All
     speaks OIDC, e.g. via Keycloak). If you have questions about your
     account, your university's computing center can help.
 
+## From a course in your LMS
+
+If your course in Moodle or another learning management system (LMS) links
+to Ausleihbar, you get there with one click, without signing in again:
+
+1. Click the link to Ausleihbar in the course. Ausleihbar opens in a **new
+   tab**. If the LMS shows Ausleihbar inside a frame, you first see **Open
+   in Ausleihbar**; click it.
+2. If you are already signed in as somebody else in this browser,
+   Ausleihbar asks with **Continue as ‹name›** before it signs you in.
+3. After that you book as usual: catalog, calendar, cart.
+
+A lecturer's course can have its own **course pool**. Belonging to the
+course gives you access to that pool **in addition**; pools that are open
+to you anyway stay as they are. If your course isn't linked yet, you see
+**This course is not linked to Ausleihbar yet** – ask your lecturer then.
+
 ## The start page
 
 ![Start page after signing in: the greeting “Moin, Alex!”, the red-bordered “My bookings” card with “5 current bookings” and a notice about an overdue item, the sections Media equipment and Rooms & workspaces, and the “Popular right now” row](../bilder/start.png)

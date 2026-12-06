@@ -1,6 +1,6 @@
 ---
 title: Settings
-description: For admins — block days and public holidays, the cart hold time, custom mail texts and send times, content pages, catalog import and export, and the trash.
+description: For admins — block days and public holidays, the cart hold time, custom mail texts and send times, content pages, data register, catalog import and export, and the trash.
 ---
 
 # Settings
@@ -124,7 +124,31 @@ Two built-in pages have their own forms:
     The privacy page is written by hand; Ausleihbar does not generate it.
     It needs to be reviewed whenever what data is stored changes, for
     example with a new data retention rule
-    ([Data retention](people.md#data-retention)).
+    ([Data retention](people.md#data-retention)). The overview of processed
+    data, on the other hand, comes from the program, see
+    [Data register](#data-register-and-privacy-page).
+
+## Data register and privacy page
+
+Below the text of the **Privacy** page, Ausleihbar automatically shows the
+**Overview of processed data** as cards: per area the data, purpose, legal
+basis and retention period, plus “What is not stored”. It comes from the
+program and cannot differ from the data actually stored. Optional areas
+such as desksharing, course pools, door signs, AI or translation appear
+only while the installation uses them or still stores data for them. Legal
+basis and retention period are drafts: agree them with your data
+protection officer.
+
+![Notice card on the administration page: “The data register of the privacy page has changed”, “The data register has not been reviewed yet”, plus “Open privacy page” and “Reviewed”](../bilder/admin-datenschutz.png)
+
+When the register changes — after an update, because you switch an area on
+or change a retention period — **Administration** and **Pages** show the
+notice **The data register of the privacy page has changed**, listing the
+new, removed and changed entries. Open the privacy page, check the changes
+and confirm with **Reviewed**. New bookings alone do not trigger the
+notice. The introduction and the section on data subjects' rights stay
+hand-written; Ausleihbar leaves an already published page alone, and an old
+inventory text there stays next to the register until you remove it.
 
 ## Import and export
 
@@ -135,12 +159,28 @@ the shop and start page. **Bookings, users and other personal data are
 never included.**
 
 - **Export:** **Export whole system**, or a single pool with the products
-  its items need (**Export pool**).
+  its items need (**Export pool**). Only the whole-system archive also
+  carries the pools' **access groups** (names only, without members) and
+  the **desk structure** (buildings, floors with plans, rooms, places,
+  equipment and the settings per pool). The target system must run
+  version 2.0.
 - **Import:** Choose an archive of up to 2 GB and first run **Dry run
   (preview)** — it shows what would be created, updated or converted,
   without saving anything. Ausleihbar recognizes existing entries by their
   key (name, inventory number …) and updates them; missing ones are
   created.
+
+!!! note "Moving desks and groups"
+    Groups that are missing on the target are created **empty** — you add
+    the members by hand. A pool's desksharing setting arrives **switched
+    off** if its only groups are “Alle Angemeldeten” or a course group. An
+    import never opens an existing pool to “Alle Angemeldeten”. Printed
+    desk labels encode the old server's address: **reprint** them on the
+    new one. Never included are bookings, absences, requests, fixed
+    places, profiles, favorites, course links, and door signs and boards
+    (pair them again). Caution on a live system: re-importing replaces the
+    access groups of every room and place in the archive; run the dry run
+    first.
 
 !!! warning "No substitute for a backup"
     The archive only contains catalog, pages and settings. A complete
@@ -150,7 +190,7 @@ never included.**
 Inventory from **leihs** is taken over by a command-line command of the
 installation; details are in the
 [leihs guide in the repository](https://github.com/virtUOS/ausleihbar/blob/main/docs/leihs-import.md).
-The archive format is described in
+The archive format — also for groups and desks — is described in
 [data-transfer.md](https://github.com/virtUOS/ausleihbar/blob/main/docs/data-transfer.md).
 
 ## Trash

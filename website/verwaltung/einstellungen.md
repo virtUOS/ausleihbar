@@ -1,6 +1,6 @@
 ---
 title: Einstellungen
-description: Für Admins – Sperrtage und Feiertage, die Haltezeit des Warenkorbs, eigene Texte und Versandzeiten der Mails, Inhaltsseiten, Import und Export des Katalogs und der Papierkorb.
+description: Für Admins – Sperrtage und Feiertage, die Haltezeit des Warenkorbs, eigene Texte und Versandzeiten der Mails, Inhaltsseiten, Datenverzeichnis, Import und Export des Katalogs und der Papierkorb.
 ---
 
 # Einstellungen
@@ -126,6 +126,33 @@ Zwei eingebaute Seiten haben eigene Formulare:
     Die Datenschutzseite wird von Hand geschrieben; Ausleihbar erzeugt sie
     nicht. Sie ist zu prüfen, wenn sich ändert, welche Daten gespeichert werden, etwa bei einer
     neuen Datenaufbewahrungsregel ([Datenaufbewahrung](personen.md#datenaufbewahrung)).
+    Die Übersicht der verarbeiteten Daten dagegen entsteht aus dem Programm,
+    siehe [Datenverzeichnis](#datenverzeichnis-und-datenschutzseite).
+
+## Datenverzeichnis und Datenschutzseite
+
+Unter dem Text der Seite **Datenschutz** zeigt Ausleihbar automatisch die
+**Übersicht der verarbeiteten Daten** als Karten: je Bereich Daten, Zweck,
+Rechtsgrundlage und Speicherdauer, dazu „Was nicht gespeichert wird“.
+Sie kommt aus dem Programm und kann nicht von den tatsächlich gespeicherten
+Daten abweichen. Optionale Bereiche wie Desksharing, Kurs-Pools,
+Türschilder, KI oder Übersetzung erscheinen nur, solange die Installation
+sie nutzt oder noch Daten dazu speichert. Rechtsgrundlage und
+Speicherdauer sind Entwürfe: Stimme sie mit eurer Datenschutzbeauftragten
+oder eurem Datenschutzbeauftragten ab.
+
+![Hinweiskarte auf der Administrationsseite: „Das Datenverzeichnis der Datenschutzseite hat sich geändert“, „Das Datenverzeichnis wurde noch nicht geprüft“, dazu „Datenschutzseite öffnen“ und „Geprüft“](../bilder/admin-datenschutz.png)
+
+Ändert sich das Verzeichnis – etwa nach einem Update oder weil du einen
+Bereich einschaltest oder eine Aufbewahrungsfrist änderst –, zeigen
+**Administration** und **Seiten** den Hinweis **Das Datenverzeichnis der
+Datenschutzseite hat sich geändert**, mit den neuen, entfallenen und
+geänderten Einträgen. Öffne die Datenschutzseite, prüfe die Änderungen und
+bestätige mit **Geprüft**. Neue Buchungen allein lösen den Hinweis nicht
+aus. Der Einleitungstext und der Abschnitt zu den Rechten der Betroffenen
+bleiben von Hand geschrieben; eine bereits veröffentlichte Seite fasst
+Ausleihbar nicht an, ein alter Inventartext dort bleibt neben dem
+Verzeichnis stehen, bis du ihn entfernst.
 
 ## Import und Export
 
@@ -136,12 +163,29 @@ Einstellungen für Shop und Startseite. **Buchungen, Benutzer und andere
 personenbezogene Daten sind nie enthalten.**
 
 - **Export:** **Gesamtsystem exportieren** oder einen einzelnen Pool mit den
-  Produkten, die seine Gegenstände brauchen (**Pool exportieren**).
+  Produkten, die seine Gegenstände brauchen (**Pool exportieren**). Nur das
+  Gesamtsystem-Archiv trägt außerdem die **Zugriffsgruppen der Pools**
+  (nur Namen, ohne Mitglieder) und die **Struktur der Arbeitsplätze**
+  (Gebäude, Etagen mit Plänen, Räume, Plätze, Ausstattung und die
+  Einstellungen je Pool). Das Zielsystem muss Version 2.0 haben.
 - **Import:** Archiv bis 2 GB wählen und zuerst **Probelauf (Vorschau)**
   ausführen – er zeigt, was neu angelegt, aktualisiert oder umgewandelt
   würde, ohne etwas zu speichern. Vorhandene Einträge erkennt Ausleihbar an
   ihrem Schlüssel (Name, Inventarnummer …) und aktualisiert sie; fehlende
   legt es neu an.
+
+!!! note "Umzug von Arbeitsplätzen und Gruppen"
+    Fehlende Gruppen legt der Import **leer** an – Mitglieder trägst du von
+    Hand ein. Die Desksharing-Einstellung eines Pools kommt **ausgeschaltet**
+    an, wenn er nur „Alle Angemeldeten“ oder eine Kursgruppe als Gruppe
+    hat. Ein Import öffnet nie einen bestehenden Pool für „Alle
+    Angemeldeten“. Gedruckte Arbeitsplatz-Etiketten kodieren die Adresse
+    des alten Servers: auf dem neuen **neu drucken**. Nie enthalten sind
+    Buchungen, Abwesenheiten, Anfragen, feste Plätze, Profile, Favoriten,
+    Kurs-Verknüpfungen sowie Türschilder und Infotafeln (neu koppeln).
+    Vorsicht bei einem laufenden System: Ein erneuter Import ersetzt die
+    Zugriffsgruppen jedes Raums und Platzes im Archiv; nutze zuerst den
+    Probelauf.
 
 !!! warning "Kein Ersatz für eine Datensicherung"
     Das Archiv enthält nur Katalog, Seiten und Einstellungen. Für eine
@@ -151,7 +195,7 @@ personenbezogene Daten sind nie enthalten.**
 Den Bestand aus **leihs** übernimmt ein Kommandozeilenbefehl der
 Installation; Details stehen in der
 [leihs-Anleitung im Repository](https://github.com/virtUOS/ausleihbar/blob/main/docs/leihs-import.md).
-Das Archivformat beschreibt
+Das Archivformat – auch für Gruppen und Arbeitsplätze – beschreibt
 [data-transfer.md](https://github.com/virtUOS/ausleihbar/blob/main/docs/data-transfer.md).
 
 ## Papierkorb

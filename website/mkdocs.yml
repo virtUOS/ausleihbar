@@ -136,6 +136,7 @@ nav:
       - Abholung, Rückgabe und Nutzung vor Ort: anleitung/abholung.md
       - E-Mails und Erinnerungen: anleitung/mails.md
       - Strikes und Sperren: anleitung/strikes.md
+      - Arbeitsplätze buchen: anleitung/arbeitsplaetze.md
   - "Für Verleihende & Admins":
       - verwaltung/index.md
       - Verleihtheke:
@@ -149,8 +150,13 @@ nav:
           - Produkte anlegen: verwaltung/produkte.md
           - Sets: verwaltung/sets.md
           - Statistik: verwaltung/statistik.md
+      - Arbeitsplätze:
+          - Arbeitsplätze einrichten: verwaltung/arbeitsplaetze-einrichten.md
+          - Arbeitsplätze betreiben: verwaltung/arbeitsplaetze-betreiben.md
       - Administration:
           - "Katalog: Pools, Sparten, Kategorien, Produkttypen": verwaltung/katalog.md
           - Einstellungen: verwaltung/einstellungen.md
           - Personen und Zugriff: verwaltung/personen.md
+          - Kurs-Pools (LMS): verwaltung/kurs-pools.md
+          - Türschilder und Infotafeln: verwaltung/anzeigen.md
   - Installation: installation.md

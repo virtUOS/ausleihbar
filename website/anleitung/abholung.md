@@ -106,3 +106,26 @@ davon ab, wie der Pool das Produkt eingerichtet hat:
     Beginn deines Zeitraums an der Verleihtheke“ bedeutet Ausgabe an der
     Theke, „Du kannst die Gegenstände im gebuchten Zeitraum vor Ort nutzen“
     bedeutet Selbstbedienung.
+
+## Check-in bei Selbstbedienung
+
+Bei manchen Selbstbedienungs-Gegenständen, die du stundenweise buchst,
+musst du zu Beginn **einchecken**. Sonst bleibt das Zeitfenster ungenutzt
+und wird freigegeben. Ob das gilt, legt das Verleihteam je Produkt fest.
+
+1. Scanne den **QR-Aufkleber** am Gegenstand mit dem Handy. Er führt auf
+   eine Seite (`/r/…`) mit deiner Buchung; melde dich an, falls nötig.
+2. Tippe auf **Einchecken**. Das geht ab **15 Minuten vor Beginn** bis
+   zur Frist (spätestens Ende des Zeitfensters). Das Verleihteam kann dich auch an der Theke
+   einchecken.
+
+![Seite nach dem Scannen des QR-Aufklebers: Gegenstand, Zeitfenster, Buchungsnummer, der Hinweis zur Freigabe und der Knopf „Einchecken“](../bilder/checkin-qr.png)
+
+Die Seite nennt dir die **Frist**: Sie endet eine festgelegte Zahl von
+Minuten nach dem Beginn (standardmäßig 30), spätestens mit dem Ende des
+Zeitfensters. Hast du erst nach dem Beginn gebucht, zählt sie ab dem
+Buchungszeitpunkt. Checkst du bis dahin nicht ein, steht dort **Nicht
+wahrgenommen**: Ausleihbar gibt den Gegenstand für andere frei und
+schickt dir eine Mail. Einen [Strike](strikes.md) gibt es dafür nicht
+automatisch. Enthält die Buchung weitere Gegenstände, laufen diese
+normal weiter; sind alle freigegeben, ist die Buchung storniert.

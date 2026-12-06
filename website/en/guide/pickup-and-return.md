@@ -101,3 +101,25 @@ up the product:
     at the lending desk when your time slot starts” means handout at the
     desk, “You can use the items on site during the booked time” means
     self-service.
+
+## Check-in for self-service
+
+For some self-service items that you book by the hour, you have to **check
+in** at the start. Otherwise the time slot stays unused and is released.
+The lending team sets this per product.
+
+1. Scan the **QR sticker** on the item with your phone. It leads to a page
+   (`/r/…`) with your booking; sign in if needed.
+2. Tap **Check in**. This works from **15 minutes before the start** until
+   the deadline (at the latest the end of the slot). The lending team can also check you in at the
+   desk.
+
+![Page after scanning the QR sticker: item, time slot, booking number, the release notice and the “Check in” button](../bilder/checkin-qr.png)
+
+The page tells you the **deadline**: it ends a set number of minutes after
+the start (30 by default), at the latest at the end of the time slot. If
+you booked only after the start, it counts from the time of booking. If you
+haven't checked in by then, it says **Not used**: Ausleihbar releases the
+item for others and sends you an email. There is no automatic
+[strike](strikes.md) for this. If the booking contains other items, they
+continue as normal; once all are released, the booking is cancelled.

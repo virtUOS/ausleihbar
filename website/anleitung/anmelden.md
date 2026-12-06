@@ -33,6 +33,25 @@ Name und E-Mail-Adresse aus der Anmeldung. An diese Adresse gehen alle
     (Ausleihbar spricht OIDC, z. B. über Keycloak). Bei Fragen zur Kennung
     hilft dir das Rechenzentrum deiner Hochschule.
 
+## Aus dem Kurs im LMS
+
+Verlinkt dein Kurs in Moodle oder einem anderen Lernmanagementsystem (LMS)
+auf Ausleihbar, kommst du mit einem Klick dorthin, ohne dich neu
+anzumelden:
+
+1. Klicke im Kurs auf den Link zu Ausleihbar. Ausleihbar öffnet sich in
+   einem **neuen Tab**. Zeigt das LMS Ausleihbar in einem Rahmen, steht dort
+   zuerst **In Ausleihbar öffnen**; klicke darauf.
+2. Bist du in diesem Browser schon als jemand anderes angemeldet, fragt
+   Ausleihbar mit **Weiter als ‹Name›** nach, bevor es dich anmeldet.
+3. Danach buchst du wie gewohnt: Katalog, Kalender, Warenkorb.
+
+Der Kurs eines Lehrenden kann einen eigenen **Kurs-Pool** haben. Die
+Zugehörigkeit zum Kurs gibt dir nur **zusätzlich** Zugang zu diesem Pool;
+Pools, die dir sonst offenstehen, bleiben unverändert. Ist dein Kurs noch
+nicht verknüpft, siehst du **Dieser Kurs ist noch nicht mit Ausleihbar
+verknüpft** – frag dann deine Lehrperson.
+
 ## Die Startseite
 
 ![Startseite nach der Anmeldung: Begrüßung „Moin, Alex!“, die rot umrandete Karte „Meine Buchungen“ mit „5 aktuelle Buchungen“ und dem Hinweis auf einen überfälligen Gegenstand, die Sparten Medientechnik und Räume & Arbeitsplätze und die Reihe „Gerade beliebt“](../bilder/start.png)

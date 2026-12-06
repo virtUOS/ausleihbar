@@ -8,6 +8,11 @@ users, three pools, sections/categories, product types with properties,
 products and items, the "Interview-Set", and bookings relative to today in
 every state the borrower and desk views show (incl. past returned loans for
 the statistics), a blocked borrower, strikes, blocks and a multi-pool cart.
+For the 2.0 pages also: a desk department (building "D", one floor with a
+plan, two offices and a meeting room, reservations today incl. one by an
+opted-out holder), a door sign, a staff board and an item sign, an LTI
+course pool of the lecturer, and a self-service product with check-in whose
+booking today is open for check-in whenever the seed runs.
 
 Refuses to run unless the database name ends with ``_docs``
 (``common.docs_guard``), so the dev or production data is never touched.
@@ -17,11 +22,14 @@ activity data (bookings, strikes, blocks, favourites, defects) is rebuilt on
 every run, so dates always follow today. ``--reset`` wipes the app data first.
 Every run also pins the display settings the shots rely on: both start-page
 rows on (``ShopSetting``) and no institution logo (``WelcomeSetting.logo``
-cleared) — hand-made changes in a kept docs stack are overwritten.
+cleared) and an unconfirmed data register (``DataRegisterAck`` removed, so
+/admin shows its review card) — hand-made changes in a kept docs stack are
+overwritten.
 
 The last stdout line is a JSON summary the screenshot script navigates by:
 ``{"users": {...}, "pools": {...}, "categories": {...}, "products": {...},
-"resources": {...}, "sets": {...}, "bookings": {label: code}}``.
+"resources": {...}, "sets": {...}, "bookings": {label: code}, "desks": {...},
+"displays": {...}, "lti": {...}, "checkin_product": slug}``.
 
 ``--language de|en`` (default ``de``) picks the demo users' UI/mail language
 and the language of the untranslated demo free texts (booking notes, strike
@@ -31,10 +39,12 @@ Person names are the same in both languages.
 
 Usage: python manage.py seed_docs_demo [--reset] [--language de|en]
 """
+import hashlib
 import json
 from datetime import date, datetime, time, timedelta
 
 import holidays
+from basicbar_lti.models import LtiPlatform
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.core.management.base import BaseCommand
@@ -50,6 +60,7 @@ from accounts.strikes import issue_strike
 from catalog.inventory import default_qr_code_id
 from catalog.models import (
     Category,
+    DataRegisterAck,
     Favorite,
     Product,
     ProductSet,
@@ -62,6 +73,7 @@ from catalog.models import (
     ShopSetting,
     WelcomeSetting,
 )
+from catalog.services import apply_default_access
 from catalog.serializers import (
     clean_attribute_values,
     device_attributes,
@@ -69,8 +81,30 @@ from catalog.serializers import (
     product_attributes,
 )
 from common.docs_guard import require_docs_database
+from desksharing import hours as desk_hours
+from desksharing import privacy as desk_privacy
+from desksharing.displays import hash_secret
+from desksharing.models import (
+    Absence,
+    Building,
+    DeskProfile,
+    DeskSettings,
+    Display,
+    DisplayEvent,
+    FavoritePlace,
+    Feature,
+    Floor,
+    PersonalStatus,
+    Place,
+    ReleaseRequest,
+    Reservation,
+    Room,
+    Series,
+    SwapRequest,
+)
 from lending.models import Block, Booking, BookingItem, HolidaySetting
 from lending.services import add_to_cart, create_reservation, mark_resource_defective
+from lti.models import LtiCourseLink
 
 DAYS = Product.LendingType.DAYS
 HOURS = Product.LendingType.HOURS
@@ -357,9 +391,87 @@ PRODUCTS = [
         "attributes": {"bauraum": _t("25 × 21 × 22 cm"), "material": _t("PLA, PETG")},
         "units": ("MAK", 2),
     }),
+    # Self-service with check-in (ADR-0023): the item sign and the QR check-in.
+    ("sprecherkabine", {
+        "title": "Sprecherkabine", "title_en": "Voice-over booth", "type": "raum",
+        "category": "Studios",
+        "lending_type": HOURS, "use_type": ONSITE, "requires_handout": False,
+        "checkin_required": True, "checkin_release_minutes": 240,
+        "max_duration": 2,
+        "short": ("Kleine Aufnahmekabine, Check-in vor Ort per QR-Code",
+                  "Small recording booth, check in on site by QR code"),
+        "description": ("<p>Schallgedämmte Kabine für eine Person mit Mikrofon und "
+                        "Kopfhörer. Checke zu Beginn deiner Buchung über den QR-Code an "
+                        "der Tür ein – sonst wird die Kabine wieder freigegeben.</p>",
+                        "<p>Sound-proofed booth for one person with a microphone and "
+                        "headphones. Check in by the QR code on the door when your "
+                        "booking starts – otherwise the booth is released again.</p>"),
+        "attributes": {"plaetze": 1,
+                       "ausstattung": _tt("Mikrofon, Kopfhörer, Pop-Schutz",
+                                          "Microphone, headphones, pop filter")},
+        "units": ("POD", 1),
+    }),
 ]
+CHECKIN_PRODUCT = "sprecherkabine"
 
 LANGUAGES = ("de", "en")
+
+# --- desksharing, displays, course pool (2.0 pages) -------------------------
+
+DESK_POOL = {
+    "pool_id": "DSK",
+    "name": "Institut für Beispielkunde", "name_en": "Institute of Example Studies",
+    "room": "Gebäude D", "room_en": "Building D",
+    "address": "Beispielweg 1\n49069 Osnabrück",
+    "email": "beispielkunde@example.org", "phone": "+49 541 000-3000",
+    "accent_color": "violet",
+}
+COURSE_POOL = {
+    "pool_id": "KURS-MEDIENPRAXIS",
+    "name": "Seminar Medienpraxis", "name_en": "Media practice seminar",
+    "room": "Raum 2.04", "room_en": "Room 2.04",
+    "address": "Beispielstraße 1\n49069 Osnabrück",
+    "description": "<p>Leihgeräte für die Teilnehmenden des Seminars Medienpraxis.</p>",
+    "description_en": "<p>Equipment for the participants of the media practice "
+                      "seminar.</p>",
+    "email": "lea@example.org",
+    "accent_color": "rose",
+    "opening_hours": _hours("10:00", "16:00"),
+}
+# Desks open every day (docs data: "today" always has business hours).
+DESK_BUSINESS_HOURS = {str(day): [7, 19] for day in range(7)}
+
+DESK_FEATURES = {
+    "docking": ("Dockingstation", "Docking station"),
+    "monitor": ("Zweiter Monitor", "Second monitor"),
+    "height": ("Höhenverstellbar", "Height-adjustable"),
+}
+# key, name, kind, rectangle (plan pixels; 40 px = 1 m).
+DESK_ROOMS = [
+    ("d-1-01", "D/1.01", "office", (20, 20, 300, 200)),
+    ("d-1-02", "D/1.02", "office", (300, 20, 560, 200)),
+    ("d-1-10", "D/1.10", "meeting", (560, 20, 780, 200)),
+]
+# key, room key, name suffix, features, x, y, special
+DESK_PLACES = [
+    ("d-1-01-a", "d-1-01", "A", ["docking", "monitor"], 80, 70, False),
+    ("d-1-01-b", "d-1-01", "B", ["docking"], 160, 70, False),
+    ("d-1-01-c", "d-1-01", "C", [], 240, 70, False),
+    ("d-1-02-a", "d-1-02", "A", ["docking", "monitor"], 360, 70, False),
+    ("d-1-02-b", "d-1-02", "B", ["height", "monitor"], 440, 70, True),
+    ("d-1-02-c", "d-1-02", "C", ["docking"], 500, 140, False),
+]
+MEETING_PLACE = "d-1-10"
+
+# Fixed docs-only display secrets (64 hex): only their hash is stored, so a
+# re-run must know the plain value again. Never used outside the docs DB.
+DOOR_SECRET = hashlib.sha256(b"ausleihbar-docs-door-sign").hexdigest()
+BOARD_SECRET = hashlib.sha256(b"ausleihbar-docs-staff-board").hexdigest()
+ITEM_SECRET = hashlib.sha256(b"ausleihbar-docs-item-sign").hexdigest()
+
+LTI_ISSUER = "https://lms.example.org"
+LTI_CLIENT_ID = "ausleihbar-docs"
+LTI_CONTEXT = "MP-2026"
 
 COMPLEMENTS = {
     "sony-alpha-7-iv": ["manfrotto-190-stativ", "rode-wireless-go-ii"],
@@ -404,6 +516,19 @@ class Command(BaseCommand):
         """Delete the app data (keeps settings singletons, pages, superusers)."""
         Session.objects.all().delete()
         self._clear_activity()
+        DisplayEvent.objects.all().delete()
+        Display.objects.all().delete()
+        FavoritePlace.objects.all().delete()
+        Series.objects.all().delete()
+        Place.objects.all().delete()
+        Room.objects.all().delete()
+        Floor.objects.all().delete()
+        Building.objects.all().delete()
+        Feature.objects.all().delete()
+        DeskProfile.objects.all().delete()
+        PersonalStatus.objects.all().delete()
+        LtiCourseLink.objects.all().delete()
+        LtiPlatform.objects.filter(issuer=LTI_ISSUER).delete()
         ProductSet.all_objects.all().delete()
         Resource.all_objects.all().delete()
         Product.all_objects.all().delete()
@@ -412,7 +537,8 @@ class Command(BaseCommand):
         Section.all_objects.all().delete()
         ProductType.all_objects.all().delete()
         AccessGroup.objects.filter(
-            system_pool__isnull=True, system_admin=False, system_course__isnull=True
+            system_pool__isnull=True, system_admin=False, system_course__isnull=True,
+            system_all=False,
         ).delete()
         ResourcePool.all_objects.all().delete()
         get_user_model().objects.filter(is_superuser=False).delete()
@@ -426,6 +552,15 @@ class Command(BaseCommand):
         Block.objects.all().delete()
         Favorite.objects.all().delete()
         ResourceDefect.objects.all().delete()
+        self._clear_desk_activity()
+
+    def _clear_desk_activity(self):
+        """Desk activity, rebuilt on every run like the lending activity."""
+        SwapRequest.objects.all().delete()
+        ReleaseRequest.objects.all().delete()
+        DisplayEvent.objects.all().delete()
+        Reservation.objects.all().delete()
+        Absence.objects.all().delete()
 
     # ------------------------------------------------------------------ seed
 
@@ -449,10 +584,16 @@ class Command(BaseCommand):
             pk=1, defaults={"show_popular": True, "show_new_arrivals": True, "new_product_days": 30}
         )
         WelcomeSetting.objects.filter(pk=1).update(logo="")
+        # The data register is unconfirmed, so /admin shows its review card.
+        DataRegisterAck.objects.all().delete()
         self._defect()
         self.bookings = {}
         self._history()
         self._current_bookings()
+        self._desks()
+        self._course_pool()
+        self._checkin()
+        self._displays()
         self._cart()
         self._strikes()
         self._blocks()
@@ -532,6 +673,11 @@ class Command(BaseCommand):
                 "position": position, "is_active": True,
                 "default_max_days": 14, "default_max_hours": 8,
             })
+        # Open to everyone ("Alle Angemeldeten", ADR-0021) except the
+        # Makerspace, which only its access group "Lehrende" reaches.
+        for pool_id in ("MED", "POD"):
+            apply_default_access(pools[pool_id])
+        roles.all_users_group().pools.remove(pools["MAK"])
         return pools
 
     def _groups(self):
@@ -604,6 +750,8 @@ class Command(BaseCommand):
                 "lending_type": data["lending_type"],
                 "use_type": data.get("use_type", Product.UseType.LOAN),
                 "requires_handout": data.get("requires_handout", True),
+                "checkin_required": data.get("checkin_required", False),
+                "checkin_release_minutes": data.get("checkin_release_minutes", 30),
                 "min_duration": data.get("min_duration"),
                 "max_duration": data.get("max_duration"),
                 "short_description": short_de, "short_description_en": short_en,
@@ -884,6 +1032,267 @@ class Command(BaseCommand):
             reason=self._l("Betriebsausflug", "Staff outing"), resource_pool=self.pools["MED"],
         )
 
+    # ------------------------------------------------------------ 2.0 areas
+
+    def _extra_pool(self, data, position):
+        data = dict(data)
+        pool_id = data.pop("pool_id")
+        return self._upsert(ResourcePool.all_objects, {"pool_id": pool_id}, {
+            "description": "", "description_en": "", "opening_hours": {},
+            **data, "closed_weekdays": [], "lead_time_hours": 0,
+            "position": position, "is_active": True,
+        })
+
+    def _named_group(self, de, en):
+        """An ordinary access group named in the seed language (found by
+        either name, so switching languages keeps the same row)."""
+        group = AccessGroup.objects.filter(name__in=(de, en)).first() or AccessGroup()
+        group.name = self._l(de, en)
+        return group
+
+    def _desks(self):
+        """The desk department "Institut für Beispielkunde": kim department
+        admin, jona assistant, alex/mika members (mika opted out), building
+        D with one floor plan, two offices, a meeting room and reservations
+        today and tomorrow (fixed hours inside the every-day business hours
+        07–19)."""
+        users = self.users
+        pool = self._extra_pool(DESK_POOL, len(POOLS))
+        self.desk_pool = pool
+        # Department members (a closed circle: desks need an ordinary group).
+        team = self._named_group("Team Beispielkunde", "Example Studies team")
+        team.description = self._l(
+            "Beschäftigte des Instituts für Beispielkunde.",
+            "Staff of the Institute of Example Studies.",
+        )
+        team.claim_key, team.claim_values = "", []
+        team.save()
+        team.pools.set([pool])
+        team.members.set([users[name] for name in ("alex", "kim", "jona", "mika")])
+        self.desk_team = team
+        office = self._named_group("Sekretariat Beispielkunde", "Example Studies office")
+        office.description = self._l(
+            "Bucht Arbeitsplätze und Räume für andere.",
+            "Books desks and rooms for others.",
+        )
+        office.claim_key, office.claim_values = "", []
+        office.save()
+        office.pools.clear()
+        office.members.set([users["jona"]])
+        roles.ensure_pool_lender_group(pool).members.add(users["kim"])
+        self._upsert(DeskSettings.objects, {"pool": pool}, {
+            "enabled": True, "assistant_group": office,
+            "business_hours": DESK_BUSINESS_HOURS,
+        })
+        DeskProfile.objects.update_or_create(user=users["mika"], defaults={"hide_name": True})
+        DeskProfile.objects.filter(user__in=[users[n] for n in ("alex", "kim", "jona")]).update(
+            hide_name=False
+        )
+
+        features = {
+            key: self._upsert(Feature.objects, {"name": de}, {"name_en": en})
+            for key, (de, en) in DESK_FEATURES.items()
+        }
+        building = self._upsert(Building.objects, {"code": "D"}, {
+            "description": self._l("Institutsgebäude", "Institute building"),
+            "address": "Beispielweg 1\n49069 Osnabrück",
+        })
+        floor = self._upsert(Floor.objects, {"building": building, "name": "1. OG"}, {
+            "name_en": "1st floor", "position": 1, "scale_px_per_m": 40.0, "is_active": True,
+        })
+        rooms, shapes = {}, []
+        for key, name, kind, (x1, y1, x2, y2) in DESK_ROOMS:
+            room = self._upsert(Room.objects, {"floor": floor, "name": name}, {
+                "name_en": name, "kind": kind, "pool": pool, "is_active": True,
+            })
+            room.access_groups.clear()
+            rooms[key] = room
+            shapes.append({
+                "id": key, "type": "room", "text": name, "room_id": room.pk,
+                "outline": "wall",
+                "points": [[x1, y1], [x2, y1], [x2, y2], [x1, y2]],
+            })
+            # A door in the bottom wall (edge 2 runs from bottom right to left).
+            shapes.append({"id": f"{key}-door", "type": "door",
+                           "wall": {"shape": key, "edge": 2, "t": 0.8}, "width": 36})
+            shapes.append({"id": f"{key}-window", "type": "window",
+                           "wall": {"shape": key, "edge": 0, "t": 0.5}, "width": 80})
+        shapes.append({"id": "stairs", "type": "room", "icon": "stairs",
+                       "points": [[20, 260], [120, 260], [120, 340], [20, 340]]})
+        shapes.append({"id": "corridor", "type": "label", "text": self._l("Flur", "Corridor"),
+                       "points": [[400, 230]]})
+        floor.plan = {"shapes": shapes}
+        floor.save(update_fields=["plan", "updated_at"])
+
+        places = {}
+        for key, room_key, suffix, feature_keys, x, y, special in DESK_PLACES:
+            room = rooms[room_key]
+            name = f"{room.name} {suffix}"
+            place = self._upsert(Place.objects, {"room": room, "name": name}, {
+                "name_en": name, "kind": Place.Kind.DESK, "pool": pool,
+                "pool_overridden": False, "groups_overridden": False,
+                "is_special": special, "fixed_owner": None, "capacity": None,
+                "plan_symbol": {"x": x, "y": y, "rotation": 0}, "is_active": True,
+            })
+            place.features.set([features[k] for k in feature_keys])
+            place.access_groups.clear()
+            places[key] = place
+        meeting_room = rooms[MEETING_PLACE]
+        meeting = self._upsert(Place.objects, {"room": meeting_room, "name": meeting_room.name}, {
+            "name_en": meeting_room.name, "kind": Place.Kind.MEETING_ROOM, "pool": pool,
+            "pool_overridden": False, "groups_overridden": False, "is_special": False,
+            "fixed_owner": None, "capacity": 8,
+            "plan_symbol": {"x": 670, "y": 110, "rotation": 0}, "is_active": True,
+        })
+        meeting.features.set([features["monitor"]])
+        meeting.access_groups.clear()
+        places[MEETING_PLACE] = meeting
+        # Kim's fixed desk (never a special place: DB constraint).
+        fixed = places["d-1-02-c"]
+        fixed.fixed_owner = users["kim"]
+        fixed.save()
+        self.desk_floor, self.desk_rooms, self.desk_places = floor, rooms, places
+
+        # Tomorrow = the next calendar day (desks are open every day): after
+        # business hours the overview shots show it, and the closed door sign
+        # names its first meeting.
+        today, tomorrow = self.today, self.today + timedelta(days=1)
+        for day, key, holder, start, end, comment in [
+            (today, "d-1-02-c", "kim", 8, 16, ""),
+            (today, "d-1-01-b", "mika", 9, 17, ""),
+            (today, "d-1-01-a", "alex", 10, 15, ""),
+            (today, MEETING_PLACE, "jona", 13, 14,
+             self._l("Teamrunde", "Team meeting")),
+            (tomorrow, "d-1-01-a", "alex", 9, 13, ""),
+            (tomorrow, "d-1-01-b", "mika", 8, 12, ""),
+            (tomorrow, "d-1-02-c", "kim", 8, 16, ""),
+            (tomorrow, MEETING_PLACE, "jona", 10, 11,
+             self._l("Projektbesprechung", "Project meeting")),
+        ]:
+            place, person = places[key], users[holder]
+            period = desk_hours.local_range(day, start, end)
+            Reservation.objects.create(
+                place=place, holder=person, booked_by=person, period=period,
+                comment=comment, holder_hidden=desk_privacy.snapshot_hidden(person, place),
+                checked_in_at=period.lower if period.lower <= self.now else None,
+            )
+        self._desk_history(places)
+
+    def _desk_history(self, places):
+        """Four weeks of past desk use for the statistics: regular desks
+        (checked in, now and then a no-show or an early release) and a
+        weekly meeting; desks only on weekdays."""
+        users = self.users
+        released = Reservation.Status.RELEASED
+        for offset in range(1, 29):
+            day = self.today - timedelta(days=offset)
+            if day.weekday() >= 5:
+                continue
+            rows = [("d-1-02-c", "kim", 8, 16), ("d-1-01-a", "alex", 9, 15),
+                    ("d-1-01-b", "mika", 10, 16)]
+            if offset % 2:
+                rows.append(("d-1-01-c", "jona", 8, 12))
+            if offset % 3 == 0:
+                rows.append(("d-1-02-a", "jona", 12, 17))
+            if day.weekday() in (1, 3):
+                rows.append((MEETING_PLACE, "jona", 13, 15))
+            for key, holder, start, end in rows:
+                place, person = places[key], users[holder]
+                period = desk_hours.local_range(day, start, end)
+                fields = {"checked_in_at": period.lower + timedelta(minutes=10)}
+                if offset % 7 == 2 and key == "d-1-01-a":  # a no-show, released
+                    fields = {"status": released, "no_show": True,
+                              "released_at": period.lower + timedelta(minutes=30),
+                              "release_reason": Reservation.ReleaseReason.NO_SHOW}
+                elif offset % 5 == 1 and key == "d-1-01-b":  # left early
+                    fields["status"] = released
+                    fields["released_at"] = period.lower + timedelta(hours=3)
+                    fields["release_reason"] = Reservation.ReleaseReason.HOLDER
+                Reservation.objects.create(
+                    place=place, holder=person, booked_by=person, period=period,
+                    holder_hidden=desk_privacy.snapshot_hidden(person, place), **fields,
+                )
+
+    def _course_pool(self):
+        """Lea's personal course pool, linked to a synthetic LMS course; jona
+        and mika joined it from the course (learners)."""
+        lea = self.users["lea"]
+        pool = self._extra_pool(COURSE_POOL, len(POOLS) + 1)
+        pool.is_personal = True
+        pool.owner = lea
+        pool.save(update_fields=["is_personal", "owner"])
+        roles.all_users_group().pools.remove(pool)  # personal: never open to all
+        roles.ensure_pool_lender_group(pool).members.add(lea)
+        platform = self._upsert(
+            LtiPlatform.objects, {"issuer": LTI_ISSUER, "client_id": LTI_CLIENT_ID}, {
+                "name": self._l("Moodle (Beispiel)", "Moodle (example)"),
+                "auth_login_url": f"{LTI_ISSUER}/mod/lti/auth.php",
+                "auth_token_url": f"{LTI_ISSUER}/mod/lti/token.php",
+                "key_set_url": f"{LTI_ISSUER}/mod/lti/certs.php",
+                "deployment_ids": ["1"], "is_active": True,
+            },
+        )
+        link = self._upsert(
+            LtiCourseLink.objects,
+            {"platform": platform, "context_id": LTI_CONTEXT, "pool": pool},
+            {"title": self._l("Medienpraxis WiSe 2026/27",
+                              "Media practice, winter term 2026/27"),
+             "is_active": True, "created_by": lea},
+        )
+        AccessGroup.objects.get(system_course=link).members.set(
+            [self.users["jona"], self.users["mika"]]
+        )
+        self.course_pool = pool
+
+    def _checkin(self):
+        """Alex's booking of the check-in booth today: from the current full
+        hour for two hours (ending at midnight at the latest). Check-in
+        ignores opening hours, so it is open whenever the seed runs — in the
+        "late" state once the hour has begun (deadline = period start +
+        ``checkin_release_minutes``, capped at the end). After 23:00 the slot
+        runs to midnight and still covers "now"."""
+        start = self._at(self.today, timezone.localtime(self.now).hour)
+        end = min(start + timedelta(hours=2), self._at(self.today + timedelta(days=1), 0))
+        unit = self.units[CHECKIN_PRODUCT][0]
+        self._book("alex_checkin_today", "alex", [(unit, start, end)],
+                   "confirmed", created_days_ago=1)
+
+    def _display(self, secret, values, *, pools=(), groups=()):
+        display = self._upsert(Display.objects, {"secret_hash": hash_secret(secret)}, {
+            "pairing_code": "", "pairing_expires_at": None, "paired_at": self.now,
+            "last_seen_at": self.now, "last_etag": "", "ui_state": {},
+            "room": None, "resource": None, "panel": "", **values,
+        })
+        display.board_pools.set(pools)
+        display.board_groups.set(groups)
+        return display
+
+    def _displays(self):
+        """A door sign at the meeting room, the department's staff board and
+        an item sign at the check-in booth — all paired, no hardware."""
+        meeting_room = self.desk_rooms[MEETING_PLACE]
+        self._display(DOOR_SECRET, {
+            "kind": Display.Kind.DOOR, "room": meeting_room, "panel": Display.Panel.WIDE,
+            "name": self._l(f"Türschild {meeting_room.name}", f"Door sign {meeting_room.name}"),
+            "battery_mv": None, "firmware": "1.0.0",
+        })
+        self._display(BOARD_SECRET, {
+            "kind": Display.Kind.BOARD, "board_content": Display.BoardContent.STAFF,
+            "board_theme": Display.BoardTheme.LIGHT,
+            "name": self._l("Infotafel Sekretariat", "Staff board office"),
+        }, pools=[self.desk_pool], groups=[self.desk_team])
+        booth = self.units[CHECKIN_PRODUCT][0]
+        self._display(ITEM_SECRET, {
+            "kind": Display.Kind.DOOR, "resource": booth, "panel": Display.Panel.SMALL,
+            "name": self._l("Gegenstandsschild Sprecherkabine", "Item sign voice-over booth"),
+            "battery_mv": None, "firmware": "1.0.0",
+        })
+        self.display_targets = {
+            "room_sign_room": meeting_room.pk,
+            "board_secret": BOARD_SECRET,
+            "item_sign_resource": booth.pk,
+        }
+
     def _free_pool_weekday(self, pool, first_offset, last_offset):
         """The first Mon–Fri in ``today + [first_offset, last_offset]`` days on
         which no booking item (any state) of ``pool`` overlaps."""
@@ -915,4 +1324,17 @@ class Command(BaseCommand):
             },
             "sets": {"interview-set": self.product_set.id},
             "bookings": dict(self.bookings),
+            "desks": {
+                "pool": self.desk_pool.id,
+                "floor": self.desk_floor.id,
+                "rooms": {key: room.id for key, room in self.desk_rooms.items()},
+                "places": {
+                    key: {"id": place.id, "token": place.qr_token}
+                    for key, place in self.desk_places.items()
+                },
+                "meeting_room": self.desk_places[MEETING_PLACE].id,
+            },
+            "displays": dict(self.display_targets),
+            "lti": {"pool": self.course_pool.id},
+            "checkin_product": CHECKIN_PRODUCT,
         }

@@ -1,6 +1,6 @@
 ---
 title: Produkte anlegen
-description: Ein Produkt im Katalog anlegen und bearbeiten – Produkttyp, Texte, Bilder, Ausleihart, Nutzung vor Ort, Ausleihdauer, Kategorien, ergänzende Gegenstände und die Rücknahme-Information.
+description: Ein Produkt im Katalog anlegen und bearbeiten – Produkttyp, Texte, Bilder, Ausleihart, Nutzung vor Ort, Check-in, Ausleihdauer, Kategorien, ergänzende Gegenstände und die Rücknahme-Information.
 ---
 
 # Produkte anlegen
@@ -59,6 +59,31 @@ Gespeichert wird mit **Speichern** in der Leiste am unteren Rand.
 **Ausleihart**
 :   **Tage** oder **Stunden** – ob im Kalender ganze Tage oder einzelne
     Stunden gebucht werden.
+
+### Check-in bei Selbstbedienung
+
+Bei **Nutzung vor Ort** ohne **Ausgabe an der Theke nötig** (Selbstbedienung)
+und der Ausleihart **Stunden** erscheint **Check-in erforderlich**. Ist es
+angehakt, müssen Ausleihende zu Beginn ihrer Buchung einchecken; sonst wird
+das Zeitfenster freigegeben. Bei Ausleihe, bei Ausgabe an der Theke und bei
+Tagesbuchungen gibt es die Option nicht.
+
+**Freigabe nach (Minuten)**
+:   Nach so vielen Minuten ab Beginn (Vorgabe 30, erlaubt sind 5 bis 240)
+    gilt eine nicht eingecheckte Buchung als **Nicht wahrgenommen**. Die
+    Frist endet spätestens mit dem Ende des Zeitfensters; wurde erst nach
+    dem Beginn gebucht, zählt sie ab der Buchung.
+
+Eingecheckt wird per QR-Aufkleber am Gegenstand, ab 15 Minuten vor
+Beginn; die Verleihenden können auch an der Theke einchecken. Die
+Freigabe läuft automatisch alle fünf Minuten: Der Gegenstand ist wieder
+frei, die Person bekommt eine Mail, einen Strike gibt es nicht. Sind alle
+Positionen einer Buchung freigegeben, ist sie storniert. Der Ablauf für
+Ausleihende steht unter
+[Check-in bei Selbstbedienung](../anleitung/abholung.md#check-in-bei-selbstbedienung);
+den Zustand zeigen auch die [Schilder an Gegenständen](anzeigen.md#schilder-an-gegenständen).
+Schaltest du die Option am Produkt aus, entfällt sie nur für Buchungen, die
+noch nicht begonnen haben.
 
 ### Ausleihdauer
 

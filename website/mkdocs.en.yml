@@ -63,6 +63,7 @@ nav:
       - Pickup, return and on-site use: guide/pickup-and-return.md
       - Emails and reminders: guide/emails.md
       - Strikes and blocks: guide/strikes.md
+      - Booking desks: guide/desks.md
   - "For lenders & admins":
       - management/index.md
       - Lending desk:
@@ -76,8 +77,13 @@ nav:
           - Creating products: management/products.md
           - Sets: management/sets.md
           - Statistics: management/statistics.md
+      - Desks:
+          - Setting up desks: management/desk-setup.md
+          - Running desks: management/desk-operation.md
       - Administration:
           - "Catalog: pools, sections, categories, product types": management/catalog.md
           - Settings: management/settings.md
           - People and access: management/people.md
+          - Course pools (LMS): management/course-pools.md
+          - Door signs and boards: management/displays.md
   - Installation: installation.md
