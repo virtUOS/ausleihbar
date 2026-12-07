@@ -483,6 +483,19 @@ def office(image, draw, screen, panel, *, single=False):
 
 # --- single office ----------------------------------------------------------
 
+def _small_header(draw, view, x0, x1, fg):
+    """2.1" header line: the room name left, "Stand HH:MM" right-aligned at
+    ``x1`` (an old picture on a sign without contact stays recognisable)."""
+    head_f, stand_f = font(11, True), font(9)
+    stand_text = stand(view)
+    stand_w = draw.textlength(stand_text, font=stand_f) + 6 if stand_text else 0
+    head, _ = fit_text(draw, view.room_name, x1 - x0 - stand_w, (11,))
+    draw.text((x0, 6), head, font=head_f, fill=fg)
+    if stand_text:
+        draw.text((x1, 6 + head_f.getmetrics()[0]), stand_text, font=stand_f, fill=fg,
+                  anchor="rs")
+
+
 def single(image, draw, screen, panel):
     if panel != "2.1":
         office(image, draw, screen, panel, single=True)
@@ -502,8 +515,7 @@ def single(image, draw, screen, panel):
     if tile.state == "free" and not confirm:
         qr = qr_image(tile.qr_url, 76)
         text_w = box_w - ((qr.width + 6) if qr is not None else 0)
-        head, _ = fit_text(draw, view.room_name, text_w, (11,))
-        draw.text((x0, 6), head, font=head_f, fill=BLACK)
+        _small_header(draw, view, x0, x0 + text_w, BLACK)
         free_lines, free_f = fit_lines(draw, FREE, text_w, 50, (40, 32, 24), max_lines=1)
         draw_lines(draw, x0, 26, free_lines, free_f, BLACK)
         if tile.free_note:
@@ -523,8 +535,7 @@ def single(image, draw, screen, panel):
         draw_hints(image, panel, SINGLE_HINT.get(tile.actionable, HINT_REFRESH))
         return
 
-    head, _ = fit_text(draw, view.room_name, box_w, (11,))
-    draw.text((x0, 6), head, font=head_f, fill=fg)
+    _small_header(draw, view, x0, right - 6, fg)
     rule_y = 6 + text_height(head_f) + 2
     draw.rectangle((x0, rule_y, right - 6, rule_y + 1), fill=fg)
     y = rule_y + 6
@@ -580,13 +591,8 @@ def summary(image, draw, screen, panel):
     right = content_right(panel)
     x0 = 8
     box_w = right - 6 - x0
-    head_f, stand_f = font(11, True), font(9)
-    stand_text = stand(view)
-    head, _ = fit_text(draw, view.room_name, box_w - draw.textlength(stand_text, font=stand_f) - 6,
-                       (11,))
-    draw.text((x0, 6), head, font=head_f, fill=BLACK)
-    draw.text((right - 6, 6 + head_f.getmetrics()[0]), stand_text, font=stand_f, fill=BLACK,
-              anchor="rs")
+    head_f = font(11, True)
+    _small_header(draw, view, x0, right - 6, BLACK)
     rule_y = 6 + text_height(head_f) + 2
     draw.rectangle((x0, rule_y, right - 6, rule_y + 1), fill=BLACK)
     top = rule_y + 6

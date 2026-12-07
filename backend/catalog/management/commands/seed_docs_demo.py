@@ -1184,10 +1184,14 @@ class Command(BaseCommand):
         weekly meeting; desks only on weekdays."""
         users = self.users
         released = Reservation.Status.RELEASED
+        # ``workday`` counts the weekdays back from yesterday: the no-show and
+        # the early release fall on weekdays whatever day the seed runs.
+        workday = -1
         for offset in range(1, 29):
             day = self.today - timedelta(days=offset)
             if day.weekday() >= 5:
                 continue
+            workday += 1
             rows = [("d-1-02-c", "kim", 8, 16), ("d-1-01-a", "alex", 9, 15),
                     ("d-1-01-b", "mika", 10, 16)]
             if offset % 2:
@@ -1200,11 +1204,11 @@ class Command(BaseCommand):
                 place, person = places[key], users[holder]
                 period = desk_hours.local_range(day, start, end)
                 fields = {"checked_in_at": period.lower + timedelta(minutes=10)}
-                if offset % 7 == 2 and key == "d-1-01-a":  # a no-show, released
+                if workday % 5 == 1 and key == "d-1-01-a":  # a no-show, released
                     fields = {"status": released, "no_show": True,
                               "released_at": period.lower + timedelta(minutes=30),
                               "release_reason": Reservation.ReleaseReason.NO_SHOW}
-                elif offset % 5 == 1 and key == "d-1-01-b":  # left early
+                elif workday % 5 == 3 and key == "d-1-01-b":  # left early
                     fields["status"] = released
                     fields["released_at"] = period.lower + timedelta(hours=3)
                     fields["release_reason"] = Reservation.ReleaseReason.HOLDER
