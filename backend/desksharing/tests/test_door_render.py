@@ -418,6 +418,30 @@ class StampTests(SimpleTestCase):
                     door_render.render(a, "5.79").tobytes(), door_render.render(b, "5.79").tobytes()
                 )
 
+    def test_small_single_shows_stand(self):
+        """The 2.1" single-office sign carries "Stand HH:MM" in its header
+        line in every state, so an old picture is recognisable."""
+        cases = (
+            ("free", None, None),
+            ("booked", "Jana Hoffmann", "check_in"),
+            ("checked_in", "Jana Hoffmann", "check_out"),
+        )
+        for state, label, actionable in cases:
+            with self.subTest(state=state):
+                def build():
+                    return screen(view("single", [tile(1, state, label=label, actionable=actionable)]))
+                a, b = build(), build()
+                b.view.now = a.view.now + timedelta(minutes=7)
+                ra, rb = door_render.render(a, "2.1"), door_render.render(b, "2.1")
+                box = diff_box(ra, rb)
+                self.assertIsNotNone(box)
+                # Header line only (above the rule), left of the hint column.
+                self.assertTrue(inside(box, (60, 0, 232, 22)), box)
+                self.assertEqual(
+                    door_render.to_frame(door_render.render(a, "2.1", stamp=False)),
+                    door_render.to_frame(door_render.render(b, "2.1", stamp=False)),
+                )
+
     def test_stamp_is_restored(self):
         scr = all_screens()["office-4"]
         door_render.render(scr, "5.79", stamp=False)
