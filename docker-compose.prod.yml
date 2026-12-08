@@ -47,7 +47,8 @@ services:
     # root-owned, and files written by root `exec` commands are fixed on every
     # start. gunicorn then runs unprivileged via gosu; frontend_data and
     # static_data stay root-owned, so the app process cannot alter the SPA or
-    # the static files Caddy serves.
+    # the static files Caddy serves. `--no-control-socket`: gunicorn 27 would
+    # otherwise try to create ~/.gunicorn in the root-owned /app (#307).
     command: >
       sh -c "mkdir -p /shared_frontend &&
              cp -a /app/frontend_dist/. /shared_frontend/ &&
@@ -55,7 +56,7 @@ services:
              python manage.py compilemessages &&
              python manage.py collectstatic --noinput &&
              chown -R app:app /app/media &&
-             exec gosu app gunicorn config.wsgi:application -b 0.0.0.0:8000 -w 3"
+             exec gosu app gunicorn config.wsgi:application -b 0.0.0.0:8000 -w 3 --no-control-socket"
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
       DJANGO_DEBUG: "0"
