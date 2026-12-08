@@ -1832,9 +1832,8 @@ class ManageInventoryViewSet(viewsets.ModelViewSet):
             products = products.filter(Q(id__in=by_text) | Q(id__in=by_item))
         if item_filters_active:
             products = products.filter(id__in=items.values("product_id"))
-        else:
-            # Lenders: only their products and ones without items (#312).
-            products = editable_products(request.user, products)
+        # Lenders: only their products and ones without items (#312).
+        products = editable_products(request.user, products)
 
         page = self.paginate_queryset(products.order_by("title", "id"))
         page_products = list(page)
