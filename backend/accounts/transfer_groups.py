@@ -14,8 +14,11 @@ from accounts.models import AccessGroup
 
 
 def group_key(group: AccessGroup) -> dict | None:
-    """Archive key of ``group``; ``None`` for LTI course groups (not exported)."""
+    """Archive key of ``group``; ``None`` for LTI course groups and lender
+    groups of trashed pools (neither is exported)."""
     if group.system_course_id is not None:
+        return None
+    if group.system_pool_id and group.system_pool.deleted_at is not None:
         return None
     if group.system_all:
         return {"name": group.name, "kind": "all"}

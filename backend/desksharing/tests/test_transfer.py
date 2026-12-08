@@ -382,6 +382,26 @@ class DeskImportTests(DeskImportBase):
         self.room.refresh_from_db()
         self.assertTrue(self.room.is_active)
 
+    def test_trashed_pool_left_out(self):
+        """A pool in the trash isn't exported, so nothing may refer to it:
+        its desk settings are dropped, rooms/places assigned to it travel
+        unassigned and its lender group is left out of group lists."""
+        old = make_pool("Old", self.group)
+        lenders = AccessGroup.objects.get(system_pool=old)
+        room = Room.objects.create(floor=self.floor, pool=old, name="15/102", name_de="15/102")
+        room.access_groups.set([self.group, lenders])
+        Place.objects.create(room=room, pool=old, name="15/102 A", name_de="15/102 A")
+        old.soft_delete()
+        data = self.export()
+        manifest, _, _ = manifest_of(data)
+        self.assertNotIn(old.pool_id, json.dumps(manifest["desks"]))
+        summary = run_import(data, dry_run=True)
+        self.assertTrue(summary["dry_run"])
+        run_import(data)
+        room.refresh_from_db()
+        self.assertIsNone(room.pool)
+        self.assertEqual([g.name for g in room.access_groups.all()], ["Dept A"])
+
     def test_dry_run_writes_nothing(self):
         data = self.export()
         wipe_desks()
