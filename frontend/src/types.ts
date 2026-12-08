@@ -254,6 +254,9 @@ export interface ManageProduct
   /** Per pool holding a unit: its default min/max in the product's unit —
    *  what "inherit from pool" resolves to (#109). Read-only. */
   pool_duration_defaults?: PoolDurationLimit[];
+  /** Whether the current lender may change it (#312): only products with an
+   *  item in their pools or without any item. Admins: always. Read-only. */
+  can_edit?: boolean;
 }
 
 /** AI category suggestion for a product (#98): an existing live category
@@ -272,6 +275,7 @@ export type ManageProductInput = Omit<
   | "product_type_name"
   | "resource_count"
   | "pool_duration_defaults"
+  | "can_edit"
   | "image"
   | "images"
   | "title"

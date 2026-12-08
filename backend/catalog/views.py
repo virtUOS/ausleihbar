@@ -24,6 +24,7 @@ from modeltranslation.utils import get_language as mt_get_language
 from django.utils.dateparse import parse_date
 from rest_framework import mixins, permissions, serializers as drf_serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
@@ -66,6 +67,7 @@ def _managed_pool_ids(user):
 
 
 from .navigation import CategoryTree, daily_first, product_category_groups
+from .product_access import can_edit_product, editable_products
 from .models import (
     Category,
     DataRegisterAck,
@@ -1375,9 +1377,11 @@ def _normalize_category_suggestions(payload, paths):
 class ManageProductViewSet(GalleryImagesMixin, viewsets.ModelViewSet):
     """Lender/admin CRUD for products (catalog entries from a product type).
 
-    Products are the shared catalog (not pool-bound), so any lender may manage
-    them; physical units are scoped per pool on the inventory endpoint. The
-    product gallery is managed via the ``images`` actions below.
+    Products are the shared catalog (not pool-bound): every lender may read
+    them, but changes (fields, gallery, PDFs, deletion) are limited to the
+    products a lender is responsible for (``product_access``, #312). Physical
+    units are scoped per pool on the inventory endpoint. The product gallery
+    is managed via the ``images`` actions below.
     """
 
     queryset = Product.objects.select_related("product_type").prefetch_related("images").all()
@@ -1394,6 +1398,19 @@ class ManageProductViewSet(GalleryImagesMixin, viewsets.ModelViewSet):
             settings.MAX_PRODUCTS, Product.objects.count(), "products"
         )
         serializer.save()
+
+    def get_object(self):
+        """Every write on one product (update, delete, gallery, PDFs) goes
+        through here: lenders may only change products they're responsible
+        for (#312); reading stays open."""
+        product = super().get_object()
+        if self.request.method not in permissions.SAFE_METHODS and not can_edit_product(
+            self.request.user, product
+        ):
+            raise PermissionDenied(
+                "This product belongs to pools you don't manage."
+            )
+        return product
 
     def get_queryset(self):
         queryset = (
@@ -1815,6 +1832,9 @@ class ManageInventoryViewSet(viewsets.ModelViewSet):
             products = products.filter(Q(id__in=by_text) | Q(id__in=by_item))
         if item_filters_active:
             products = products.filter(id__in=items.values("product_id"))
+        else:
+            # Lenders: only their products and ones without items (#312).
+            products = editable_products(request.user, products)
 
         page = self.paginate_queryset(products.order_by("title", "id"))
         page_products = list(page)
