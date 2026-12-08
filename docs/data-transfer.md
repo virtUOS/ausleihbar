@@ -185,6 +185,10 @@ aborts the import ("ambiguous").
 - A department's desk settings keep `enabled` unless the pool has no access
   group other than "Alle Angemeldeten" or a course group (desksharing can't be
   enabled then): they arrive switched **off** and are listed (`desk_settings_disabled`, by `pool_id`).
+- Pools in the trash are not exported, so nothing in the archive refers to
+  them: their desk settings are left out, rooms and places assigned to them
+  arrive without a department, and their lender group is dropped from group
+  lists.
 - A place that was moved to a different room on the source is matched by its
   new key, so it is created anew in the new room on re-import; the old one
   stays — deactivate it by hand.
