@@ -54,6 +54,14 @@ def _group_keys(groups):
     return sorted(keys, key=lambda k: (k["kind"], k["name"], k.get("pool_id") or ""))
 
 
+def _live_pool_id(pool):
+    """``pool``'s archive key, or ``None`` when it is unset or in the trash
+    (the archive leaves trashed pools out, so nothing may refer to them)."""
+    if pool is None or pool.deleted_at is not None:
+        return None
+    return pool.pool_id
+
+
 def _plan(floor, room_names):
     """The floor's plan with each shape's ``room_id`` replaced by ``room_name``."""
     plan = copy.deepcopy(floor.plan or {})
@@ -124,7 +132,7 @@ def export_desks(zf, media) -> dict:
                     "floor": floor.name,
                     "name": room.name,
                     "kind": room.kind,
-                    "pool": room.pool.pool_id if room.pool_id else None,
+                    "pool": _live_pool_id(room.pool),
                     "is_active": room.is_active,
                     "access_groups": _group_keys(room.access_groups.all()),
                     **_dump_translations(room),
@@ -144,7 +152,7 @@ def export_desks(zf, media) -> dict:
                         "name": place.name,
                         "kind": place.kind,
                         "capacity": place.capacity,
-                        "pool": place.pool.pool_id if place.pool_id else None,
+                        "pool": _live_pool_id(place.pool),
                         "pool_overridden": place.pool_overridden,
                         "groups_overridden": place.groups_overridden,
                         "is_special": place.is_special,
@@ -158,8 +166,10 @@ def export_desks(zf, media) -> dict:
                 )
 
     desk_settings = []
-    for s in DeskSettings.objects.select_related("pool", "assistant_group").order_by(
-        "pool__pool_id"
+    for s in (
+        DeskSettings.objects.filter(pool__deleted_at__isnull=True)
+        .select_related("pool", "assistant_group")
+        .order_by("pool__pool_id")
     ):
         desk_settings.append(
             {
