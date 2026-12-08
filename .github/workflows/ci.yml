@@ -18,6 +18,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # `caddy validate` (and Caddy's start) warn about unformatted files (#308);
+  # same image as docker-compose.prod.yml. `fmt --diff` fails when they differ.
+  caddy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: caddy fmt
+        run: |
+          docker run --rm -v "$PWD":/w:ro -w /w caddy:2 sh -c \
+            'status=0; for f in Caddyfile deploy/caddy/*.caddy; do caddy fmt --diff "$f" > /tmp/fmt 2>&1 || { cat /tmp/fmt; status=1; }; done; exit $status'
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
