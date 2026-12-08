@@ -54,4 +54,6 @@ EXPOSE 8000
 # Production-safe default: an image started without docker-compose.prod.yml
 # runs gunicorn as `app`, never the dev server. (Still needs the production
 # env — DJANGO_SECRET_KEY, DJANGO_DEBUG=0, database — like any deployment.)
-CMD ["gosu", "app", "gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+# No control socket: gunicorn 27 would create it in app's home /app, which is
+# root-owned on purpose (#307).
+CMD ["gosu", "app", "gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--no-control-socket"]

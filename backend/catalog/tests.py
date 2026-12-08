@@ -7585,7 +7585,10 @@ class TransferRichImageTests(TestCase):
 
         summary = import_archive(archive)  # no exception
         self.assertEqual(self._snapshot(), before)
-        self.assertEqual(set(os.listdir(parent)), outside_before)
+        # Only images written by the import count: the parent is the shared
+        # temp dir, where other processes (e.g. Docker's runc) come and go.
+        created = set(os.listdir(parent)) - outside_before
+        self.assertFalse({n for n in created if n.endswith(".png")}, created)
         self.assertEqual(summary["media"], 0)
         self.assertFalse(Category.objects.get(name="Camera").image)
 
