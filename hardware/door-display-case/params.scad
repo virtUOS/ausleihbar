@@ -32,7 +32,7 @@ clip_len = 30;          // length of each clamping end (bridge + lip)
 test_len = 30;          // length of the bracket test piece (sign part)
 
 // --- Case -------------------------------------------------------------------
-endcap_w = 5;           // silver end caps = the case's side walls
+endcap_w = 7;           // silver end caps = the case's side walls (hold key plungers + inserts)
 back_t = 3;             // back plate (lies on the wall)
 web_t = 3.4;            // web from case to bracket, flush with the tongue
 front_t = 2;            // hood front (display side)
@@ -47,16 +47,24 @@ hood_screw_inset = 8;   // screw distance from the body's left/right end
 // battery = [w, h, t]; *_x = position measured from the board's left edge
 // seen from the front (measure on the real board); battery_x = battery centre.
 V579 = [
-    ["outer_w", 179], ["outer_h", 68], ["depth", 25],
+    ["outer_w", 183], ["outer_h", 68], ["depth", 25],
     ["board", [168, 57, 9]], ["battery", [95, 33, 10]],
     ["battery_pos", "behind"], ["battery_x", -22],
     ["usb_x", 47], ["bat_x", 30],
+    ["window", [140, 48.7]],             // active area 139 x 47.7 + margin
+    ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT: Y from board bottom (measure)
+    ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
+    ["tab", [0, 60]],                    // hook tab of the back part: X centre, width
 ];
 V21 = [
-    ["outer_w", 150], ["outer_h", 46], ["depth", 20],
+    ["outer_w", 150], ["outer_h", 49], ["depth", 20],
     ["board", [63, 31, 15]], ["battery", [55, 35, 10]],
-    ["battery_pos", "left"], ["battery_x", -41.5],
+    ["battery_pos", "left"], ["battery_x", -40],
     ["usb_x", 30], ["bat_x", 20],
+    ["window", [57.5, 28.7]],            // measure: active area of the 2.13" panel
+    ["keys", [26.6, 15.6, 5.5]],
+    ["key_z", -4],
+    ["tab", [-3, 14]],                   // only free strip between battery and board
 ];
 function vtable() = variant == "2.1" ? V21 : V579;
 function v(key) = vtable()[search([key], vtable())[0]][1];
@@ -65,5 +73,13 @@ function body_w() = v("outer_w") - 2 * endcap_w;
 function board_x0() = body_w() / 2 - v("board")[0] - clr;
 // board's back face (Z): directly behind the hood front
 function board_z0() = v("depth") - front_t - v("board")[2];
+
+window_dx = 0;          // shift the display window (measure)
+window_dy = 0;
+usb_open_w = 14;        // opening in the floor for the USB-C plug
+cable_groove = [5, 1.5];// width, depth of the battery-cable groove in the floor
+boss_d = 7;             // insert bosses
+skin_t = 1.2;           // key flexure skin in the right end cap
+dial_window = [6, 14];  // opening for the thumb dial: Z, Y
 
 $fn = 48;

@@ -2,6 +2,12 @@
 // retention, board supports and the two hood screws (from the wall side, so
 // they are unreachable while the case is mounted).
 
+// [x, y] of the end-cap screws (two per cap)
+function endcap_screw_pos() = [
+    for (sx = [-1, 1], y = [usb_gap + 8, usb_gap + v("outer_h") - 8])
+        [sx * (body_w() / 2 + endcap_w / 2), y]
+];
+
 module back() {
     w = body_w();
     h = v("outer_h");
@@ -11,17 +17,23 @@ module back() {
     union() {
         difference() {
             union() {
-                // plate between the hood's top wall and the bottom
-                translate([-w / 2, y0, 0]) cube([w, h - wall, back_t]);
+                // plate under the hood and both end caps
+                translate([-v("outer_w") / 2, y0, 0]) cube([v("outer_w"), h - wall, back_t]);
                 // web down to the bracket, flush with the tongue
                 translate([-sign_w / 2 - bracket_end_extra, 0, 0])
-                    cube([sign_w + 2 * bracket_end_extra, y0 + 1, web_t]);
+                    cube([sign_w + 2 * bracket_end_extra, y0 + 0.01, web_t]);
                 // hook tab that drops into the groove of the hood floor
-                translate([-30, y0 + 1, back_t - 0.01]) cube([60, floor_t - 0.5 + 1, 2.2]);
+                translate([v("tab")[0] - v("tab")[1] / 2, y0 + 1, back_t - 0.01]) cube([v("tab")[1], floor_t - 0.5 + 1, 2.2]);
             }
             // hood screws: counterbored from the wall side
             for (s = [-1, 1])
                 translate([s * (w / 2 - hood_screw_inset), top - wall - 4, -0.01]) {
+                    cylinder(d = hood_screw_d, h = back_t + 0.02);
+                    cylinder(d = hood_screw_head_d, h = hood_screw_head_h);
+                }
+            // end-cap screws, same type
+            for (p = endcap_screw_pos())
+                translate([p[0], p[1], -0.01]) {
                     cylinder(d = hood_screw_d, h = back_t + 0.02);
                     cylinder(d = hood_screw_head_d, h = hood_screw_head_h);
                 }
@@ -31,8 +43,11 @@ module back() {
         bx = v("battery_x");
         by = v("battery_pos") == "behind"
             ? y0 + floor_t + (h - wall - floor_t) / 2
-            : y0 + floor_t + bat[1] / 2 + clr;
-        for (sx = [-1, 1], sy = [-1, 1])
+            : y0 + floor_t + bat[1] / 2 + clr;  // 2.1: battery stands on the floor
+        // a battery beside the board stands on the floor next to the left cap:
+        // the floor and the cap hold it there, ribs only on the other corners
+        left = v("battery_pos") == "left";
+        for (sx = [-1, 1], sy = [-1, 1]) if (!left || (sx > 0 && sy > 0))
             translate([bx + sx * (bat[0] / 2 + clr) + (sx < 0 ? -1.5 : 0),
                        by + sy * (bat[1] / 2 + clr) + (sy < 0 ? -1.5 : 0), back_t - 0.01])
                 cube([1.5, 1.5, 6]);

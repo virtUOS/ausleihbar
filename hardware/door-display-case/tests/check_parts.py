@@ -18,6 +18,7 @@ ROOT = os.path.dirname(HERE)
 CASE = os.path.join(ROOT, "case.scad")
 OPENSCAD = os.environ.get("OPENSCAD", "openscad")
 TOL = 0.5
+MAX_CLASH_MM3 = 1.0
 
 
 def params():
@@ -32,6 +33,7 @@ def params():
 
 
 def render(variant, part, extra=None):
+    render.volume = 0.0
     """Render one part; return (bbox_min, bbox_max, log). bbox is None if empty."""
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "part.stl")
@@ -45,6 +47,8 @@ def render(variant, part, extra=None):
             return None, None, log
         lo = [float("inf")] * 3
         hi = [float("-inf")] * 3
+        tri = []
+        volume = 0.0
         with open(out) as fh:
             for line in fh:
                 line = line.strip()
@@ -52,14 +56,28 @@ def render(variant, part, extra=None):
                     xyz = [float(v) for v in line.split()[1:4]]
                     lo = [min(a, b) for a, b in zip(lo, xyz)]
                     hi = [max(a, b) for a, b in zip(hi, xyz)]
+                    tri.append(xyz)
+                    if len(tri) == 3:
+                        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = tri
+                        volume += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx)
+                                   + az * (bx * cy - by * cx)) / 6.0
+                        tri = []
+        render.volume = abs(volume)
         if lo[0] == float("inf"):
             return None, None, log
         return lo, hi, log
 
 
-def log_problems(log):
-    return [l for l in log.splitlines() if l.startswith(("WARNING", "ERROR"))
-            and "top level object is empty" not in l]
+def log_problems(log, part=""):
+    problems = []
+    for l in log.splitlines():
+        if not l.startswith(("WARNING", "ERROR")) or "top level object is empty" in l:
+            continue
+        # assembly and probes combine touching parts, never printed as one
+        if (part == "assembly" or part.startswith(("clash", "usb_probe"))) and "2-manifold" in l:
+            continue
+        problems.append(l)
+    return problems
 
 
 P = params()
@@ -71,8 +89,22 @@ CASES = [
      [(-P["test_len"] / 2, P["test_len"] / 2 + P["bracket_end_extra"]),
       (-P["tongue_len"], P["bridge_t"]),
       (0, P["sign_wall_gap"] + P["sign_t"] + P["lip_clear"] + P["lip_t"])]),
-    ("5.79", "back", [(-84.5, 84.5), (-P["tongue_len"], 86), (0, 18.5)]),
-    ("2.1", "back", [(-77, 77), (-P["tongue_len"], 64), (0, 18.5)]),
+    ("5.79", "back", [(-91.5, 91.5), (-P["tongue_len"], 86), (0, 18.5)]),
+    ("2.1", "back", [(-77, 77), (-P["tongue_len"], 67), (0, 18.5)]),
+    ("5.79", "hood", [(-84.5, 84.5), (20, 88), (0, 25)]),
+    ("2.1", "hood", [(-68, 68), (20, 69), (0, 20)]),
+    ("5.79", "endcap_right", [(84.5, 91.5), (20, 88), (3, 25)]),
+    ("5.79", "endcap_left", [(-91.5, -84.5), (20, 88), (3, 25)]),
+    ("2.1", "endcap_right", [(68, 75), (20, 69), (3, 20)]),
+    ("2.1", "endcap_left", [(-75, -68), (20, 69), (3, 20)]),
+    ("5.79", "assembly", [(-91.5, 91.5), (-P["tongue_len"], 88), (0, 25)]),
+    ("2.1", "assembly", [(-77, 77), (-P["tongue_len"], 69), (0, 20)]),
+    ("5.79", "clash_content", "empty"),
+    ("2.1", "clash_content", "empty"),
+    ("5.79", "clash_back_hood", "empty"),
+    ("2.1", "clash_back_hood", "empty"),
+    ("5.79", "clash_caps", "empty"),
+    ("2.1", "clash_caps", "empty"),
     ("5.79", "usb_probe", "empty"),
     ("2.1", "usb_probe", "empty"),
 ]
@@ -80,10 +112,12 @@ CASES = [
 
 def check_case(variant, part, expect):
     lo, hi, log = render(variant, part)
-    errors = log_problems(log)
+    errors = log_problems(log, part)
     if expect == "empty":
-        if lo is not None:
-            errors.append(f"expected empty, got bbox {lo}..{hi}")
+        # touching faces leave zero-volume slivers; only real overlap counts
+        if lo is not None and render.volume > MAX_CLASH_MM3:
+            errors.append(f"overlap {render.volume:.1f} mm3 in bbox "
+                          f"{[round(a, 1) for a in lo]}..{[round(b, 1) for b in hi]}")
     elif lo is None:
         errors.append("render produced no geometry")
     else:
