@@ -2,13 +2,14 @@
 // Render a part: openscad -o out.stl -D 'variant="5.79"' -D 'part="body"' case.scad
 
 variant = "5.79"; // [5.79, 2.1]
-part = "bracket_test"; // [bracket_test, back, hood, endcap_left, endcap_right, assembly, usb_probe]
+part = "bracket_test"; // [bracket_test, back, hood, endcap_left, endcap_right, cradle, assembly, usb_probe]
 
 include <params.scad>
 include <bracket.scad>
 include <back.scad>
 include <hood.scad>
 include <endcap.scad>
+include <cradle.scad>
 
 if (part == "bracket_test") {
     // one end of the bracket: fits over the right end of the sign
@@ -19,6 +20,7 @@ if (part == "back") back();
 if (part == "hood") hood();
 if (part == "endcap_left") endcap("left");
 if (part == "endcap_right") endcap("right");
+if (part == "cradle") cradle();
 if (part == "assembly") { back(); hood(); endcap("left"); endcap("right"); }
 
 // Dummy board and battery at their nominal places (for clash checks).
@@ -45,6 +47,9 @@ module single(name) {
 if (part == "clash_one") intersection() { content(); single(other); }
 if (part == "content") content();
 if (part == "clash_content") intersection() { content(); printed(); }
+// The existing sign (aluminium plate + acrylic + rails), for clash checks.
+module sign_dummy() { translate([-sign_w / 2, -150, sign_wall_gap]) cube([sign_w, 150, sign_t]); }
+if (part == "clash_cradle") intersection() { cradle(); union() { printed(); sign_dummy(); } }
 if (part == "clash_back_hood") intersection() { back(); hood(); }
 if (part == "clash_caps") intersection() { union() { back(); hood(); } union() { endcap("left"); endcap("right"); } }
 
@@ -55,6 +60,6 @@ usb_probe_z0 = web_t + 0.5; // probe starts in front of the web
 if (part == "usb_probe")
     intersection() {
         union() { back(); hood(); }
-        translate([-(sign_w / 2 - clip_len - 1), 0.5, usb_probe_z0])
-            cube([2 * (sign_w / 2 - clip_len - 1), usb_gap - 1, 100]);
+        translate([board_x0() + v("usb_x") - usb_open_w / 2, 0.5, usb_probe_z0])
+            cube([usb_open_w, usb_gap - 1, 100]);
     }

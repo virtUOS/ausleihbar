@@ -54,7 +54,8 @@ V579 = [
     ["window", [140, 48.7]],             // active area 139 x 47.7 + margin
     ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT: Y from board bottom (measure)
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
-    ["tab", [0, 60]],                    // hook tab of the back part: X centre, width
+    ["tab", [0, 60]],
+    ["slot_x", -65],                     // cradle T-slot under the case (away from USB-C)                    // hook tab of the back part: X centre, width
 ];
 V21 = [
     ["outer_w", 150], ["outer_h", 49], ["depth", 20],
@@ -64,7 +65,8 @@ V21 = [
     ["window", [57.5, 28.7]],            // measure: active area of the 2.13" panel
     ["keys", [26.6, 15.6, 5.5]],
     ["key_z", -4],
-    ["tab", [-3, 14]],                   // only free strip between battery and board
+    ["tab", [-3, 14]],
+    ["slot_x", -45],                   // only free strip between battery and board
 ];
 function vtable() = variant == "2.1" ? V21 : V579;
 function v(key) = vtable()[search([key], vtable())[0]][1];
@@ -81,5 +83,14 @@ cable_groove = [5, 1.5];// width, depth of the battery-cable groove in the floor
 boss_d = 7;             // insert bosses
 skin_t = 1.2;           // key flexure skin in the right end cap
 dial_window = [6, 14];  // opening for the thumb dial: Z, Y
+
+// --- Charging cradle (power bank VRURC 20000 mAh) -----------------------------
+pb = [69.5, 107, 25];   // power bank standing upright: width, height, thickness
+pb_clear = 0.6;
+cup_h = 50;             // the cup holds the lower part of the power bank
+slot_len = 15;          // T-slot under the case, open at the front
+slot_neck = [6, 2.5];   // width, height
+slot_head = [14, 2.5];
+slot_boss = [24, 6];    // width, height of the boss below the floor
 
 $fn = 48;

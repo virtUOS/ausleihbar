@@ -20,6 +20,10 @@ module hood() {
             translate([-w / 2, top - wall, 0]) cube([w, wall, d]);             // top wall
             translate([-w / 2, y0, web_t]) cube([w, floor_t, d - web_t]);      // floor
             translate([-w / 2, y0, d - front_t]) cube([w, h, front_t]);        // front
+            // boss for the cradle's T-slot
+            bz = max(web_t, d - slot_len - 3);   // stays in front of the web
+            translate([v("slot_x") - slot_boss[0] / 2, y0 - slot_boss[1], bz])
+                cube([slot_boss[0], slot_boss[1] + 0.01, d - bz]);
             for (p = hood_boss_pos())
                 translate([p[0], p[1], back_t]) {
                     cylinder(d = boss_d, h = 8);
@@ -30,6 +34,11 @@ module hood() {
         translate([bx + b[0] / 2 - win[0] / 2 + window_dx,
                    y0 + floor_t + clr + b[1] / 2 - win[1] / 2 + window_dy, d - front_t - 0.01])
             cube([win[0], win[1], front_t + 0.02]);
+        // T-slot, open towards the front
+        translate([v("slot_x") - slot_neck[0] / 2, y0 - slot_boss[1] - 0.01, d - slot_len])
+            cube([slot_neck[0], slot_neck[1] + 0.02, slot_len + 0.01]);
+        translate([v("slot_x") - slot_head[0] / 2, y0 - slot_boss[1] + slot_neck[1], d - slot_len])
+            cube([slot_head[0], slot_head[1], slot_len + 0.01]);
         // inserts in the bosses
         for (p = hood_boss_pos())
             translate([p[0], p[1], back_t - 0.01]) cylinder(d = insert_d, h = insert_depth);
