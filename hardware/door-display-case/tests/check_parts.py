@@ -5,7 +5,9 @@ Each case renders case.scad with OpenSCAD, parses the ASCII STL and compares
 the bounding box with the expected one (tolerance TOL mm). Any WARNING or
 ERROR line in the OpenSCAD log fails the case.
 
-Usage: python3 tests/check_parts.py [--previews]
+Usage: python3 tests/check_parts.py [--previews] [--export DIR]
+  --previews    also write previews/<variant>-<part>.png
+  --export DIR  also write the printable STLs to DIR
 """
 import os
 import re
@@ -136,7 +138,42 @@ def check_case(variant, part, expect):
     return errors
 
 
+PRINTED = ["bracket_test", "back", "hood", "endcap_left", "endcap_right", "cradle"]
+
+
+def write_previews():
+    out_dir = os.path.join(ROOT, "previews")
+    os.makedirs(out_dir, exist_ok=True)
+    for variant in ("5.79", "2.1"):
+        for part in PRINTED + ["assembly_sign"]:
+            if part in ("bracket_test", "cradle") and variant == "2.1":
+                continue  # identical for both variants
+            png = os.path.join(out_dir, f"{variant}-{part}.png")
+            subprocess.run([OPENSCAD, "-o", png, "--imgsize=1200,900", "--autocenter", "--viewall",
+                            "--camera=0,0,0,-20,-25,0,0",
+                            "-D", f'variant="{variant}"', "-D", f'part="{part}"', CASE],
+                           capture_output=True, text=True)
+            print(f"preview {png}")
+
+
+def export_stls(out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+    for variant in ("5.79", "2.1"):
+        for part in PRINTED:
+            if part in ("bracket_test", "cradle") and variant == "2.1":
+                continue
+            name = part if part in ("bracket_test", "cradle") else f"{variant}-{part}"
+            stl = os.path.join(out_dir, f"{name}.stl")
+            subprocess.run([OPENSCAD, "-o", stl, "-D", f'variant="{variant}"', "-D", f'part="{part}"',
+                            CASE], capture_output=True, text=True)
+            print(f"export {stl}")
+
+
 def main():
+    if "--previews" in sys.argv:
+        write_previews()
+    if "--export" in sys.argv:
+        export_stls(sys.argv[sys.argv.index("--export") + 1])
     failed = 0
     if not P.get("tongue_t", 99) < P.get("sign_wall_gap", 0):
         print("FAIL params: tongue_t must be < sign_wall_gap")

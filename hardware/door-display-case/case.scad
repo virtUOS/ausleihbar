@@ -22,6 +22,12 @@ if (part == "endcap_left") endcap("left");
 if (part == "endcap_right") endcap("right");
 if (part == "cradle") cradle();
 if (part == "assembly") { back(); hood(); endcap("left"); endcap("right"); }
+if (part == "assembly_sign") {
+    color("white") { back(); hood(); }
+    color("silver") { endcap("left"); endcap("right"); }
+    color("lightblue") cradle();
+    %sign_dummy();
+}
 
 // Dummy board and battery at their nominal places (for clash checks).
 module content() {
