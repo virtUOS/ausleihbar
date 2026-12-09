@@ -11,7 +11,6 @@
 # as ports 80 and 443 are reachable and every hostname's DNS points here.
 # Own certificates (e.g. HARICA) or `tls internal` are the exception that
 # needs a local copy of this file: see docs/INSTALL.md §7.4.
-
 {
 	# Contact address for Let's Encrypt (expiry notices), from ACME_EMAIL.
 	email {$ACME_EMAIL}

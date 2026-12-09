@@ -1627,6 +1627,8 @@ class ProductManageSerializer(RichHtmlFieldsMixin, TranslatedFieldsMixin, serial
         source="product_type.name", read_only=True
     )
     resource_count = serializers.IntegerField(source="resources.count", read_only=True)
+    # Whether the requesting lender may change this product (#312).
+    can_edit = serializers.SerializerMethodField()
     # Complementary devices (#23) — written as an ordered id list; the order is
     # kept in ``complementary_order``. The link itself is symmetric.
     complementary_products = serializers.PrimaryKeyRelatedField(
@@ -1658,7 +1660,7 @@ class ProductManageSerializer(RichHtmlFieldsMixin, TranslatedFieldsMixin, serial
             "overdue_reminders", "min_duration",
             "max_duration", "min_gap", "missing_notice_lead",
             "attributes", "complementary_products", "categories",
-            "resource_count", "pool_duration_defaults",
+            "resource_count", "pool_duration_defaults", "can_edit",
         ]
 
     # Per pool holding a unit of this product: its default min/max in the
@@ -1682,6 +1684,12 @@ class ProductManageSerializer(RichHtmlFieldsMixin, TranslatedFieldsMixin, serial
 
     def get_image(self, obj):
         return _cover_url(obj, self.context.get("request"))
+
+    def get_can_edit(self, obj):
+        from .product_access import can_edit_product
+
+        request = self.context.get("request")
+        return request is not None and can_edit_product(request.user, obj)
 
     def _clean_attributes(self, product_type, attributes):
         # PDF attributes are uploaded via a separate multipart endpoint, so

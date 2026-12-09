@@ -183,6 +183,11 @@ Catalog models live in `backend/catalog/models.py`; users in `backend/accounts/m
   manage search match the tag-stripped text. Optional AI endpoint
   `POST /api/manage/products/suggest-categories/` suggests up to 3 existing
   categories (nothing persisted); triggered after "Fill from PDF" or by a button.
+  Products are a shared catalog every lender may *read*; lenders may only
+  *change* (fields, gallery, PDFs, delete) products with an item in a pool
+  they manage or without any item (`catalog.product_access`, #312; 403
+  otherwise, `can_edit` on the manage serializer); the items page lists only
+  those. Admins are unrestricted.
 - **Resource** — one physical device/room; FK to `Product` + `ResourcePool`;
   `Status` (available/blocked/defective/retired), human-readable pool-scoped
   `inventory_number`, `qr_code_id`. Marking defective (concept §3.6) runs
