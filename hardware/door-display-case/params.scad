@@ -28,6 +28,42 @@ bracket_end_extra = 2;  // bracket extends this far beyond the sign at each end
 insert_d = 4.0;         // hole for an M3 heat-set insert
 insert_depth = 5.5;     // insert length + a little
 screw_clear_d = 3.4;    // M3 grub screw passes through the rest of the lip
+clip_len = 30;          // length of each clamping end (bridge + lip)
 test_len = 30;          // length of the bracket test piece (sign part)
+
+// --- Case -------------------------------------------------------------------
+endcap_w = 5;           // silver end caps = the case's side walls
+back_t = 3;             // back plate (lies on the wall)
+web_t = 3.4;            // web from case to bracket, flush with the tongue
+front_t = 2;            // hood front (display side)
+floor_t = 3;            // hood bottom wall (USB-C opening, cable groove)
+clr = 0.3;              // clearance per side around boards and batteries
+hood_screw_d = 3.4;     // M3 screws from the back into inserts in the hood
+hood_screw_head_d = 6.2;
+hood_screw_head_h = 2;
+hood_screw_inset = 8;   // screw distance from the body's left/right end
+
+// Variant data. board = [w, h, t] (t incl. connectors / acrylic sandwich),
+// battery = [w, h, t]; *_x = position measured from the board's left edge
+// seen from the front (measure on the real board); battery_x = battery centre.
+V579 = [
+    ["outer_w", 179], ["outer_h", 68], ["depth", 25],
+    ["board", [168, 57, 9]], ["battery", [95, 33, 10]],
+    ["battery_pos", "behind"], ["battery_x", -22],
+    ["usb_x", 47], ["bat_x", 30],
+];
+V21 = [
+    ["outer_w", 150], ["outer_h", 46], ["depth", 20],
+    ["board", [63, 31, 15]], ["battery", [55, 35, 10]],
+    ["battery_pos", "left"], ["battery_x", -41.5],
+    ["usb_x", 30], ["bat_x", 20],
+];
+function vtable() = variant == "2.1" ? V21 : V579;
+function v(key) = vtable()[search([key], vtable())[0]][1];
+function body_w() = v("outer_w") - 2 * endcap_w;
+// board's left edge (X) inside the body: 5.79 spans the body, 2.1 sits at the right end
+function board_x0() = body_w() / 2 - v("board")[0] - clr;
+// board's back face (Z): directly behind the hood front
+function board_z0() = v("depth") - front_t - v("board")[2];
 
 $fn = 48;

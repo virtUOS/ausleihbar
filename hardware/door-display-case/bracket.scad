@@ -13,10 +13,14 @@ module bracket(len, ends = [true, true]) {
         union() {
             // tongue, flush with the wall
             translate([x0, -tongue_len, 0]) cube([x1 - x0, tongue_len, tongue_t]);
-            // bridge
-            translate([x0, 0, 0]) cube([x1 - x0, bridge_t, depth]);
-            // front lip
-            translate([x0, -lip_h, lip_z0]) cube([x1 - x0, lip_h, lip_t]);
+            // bridge + front lip only at the clamping ends, so the middle stays
+            // free for a straight USB-C plug hanging down in front of the sign
+            for (i = [0, 1]) if (ends[i]) {
+                cx0 = i == 0 ? x0 : max(x0, len / 2 - clip_len);
+                cx1 = i == 0 ? min(x1, -len / 2 + clip_len) : x1;
+                translate([cx0, 0, 0]) cube([cx1 - cx0, bridge_t, depth]);
+                translate([cx0, -lip_h, lip_z0]) cube([cx1 - cx0, lip_h, lip_t]);
+            }
         }
         // recess over the rail tops (rails stand rail_step above the plate)
         for (i = [0, 1]) if (ends[i]) {

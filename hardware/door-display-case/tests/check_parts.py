@@ -71,6 +71,10 @@ CASES = [
      [(-P["test_len"] / 2, P["test_len"] / 2 + P["bracket_end_extra"]),
       (-P["tongue_len"], P["bridge_t"]),
       (0, P["sign_wall_gap"] + P["sign_t"] + P["lip_clear"] + P["lip_t"])]),
+    ("5.79", "back", [(-84.5, 84.5), (-P["tongue_len"], 86), (0, 18.5)]),
+    ("2.1", "back", [(-77, 77), (-P["tongue_len"], 64), (0, 18.5)]),
+    ("5.79", "usb_probe", "empty"),
+    ("2.1", "usb_probe", "empty"),
 ]
 
 
