@@ -1,0 +1,36 @@
+// Clip-on bracket: hidden tongue behind the sign's back plate, bridge over the
+// top edge, front lip with a horizontal M3 grub screw at each selected end
+// pressing on the aluminium rail. Bridge underside at Y = 0, back at Z = 0.
+
+// len: sign span covered (sign_w for the full bracket)
+// ends: [left, right] — whether that end carries a screw and the extra length
+module bracket(len, ends = [true, true]) {
+    x0 = -len / 2 - (ends[0] ? bracket_end_extra : 0);
+    x1 = len / 2 + (ends[1] ? bracket_end_extra : 0);
+    lip_z0 = sign_wall_gap + sign_t + lip_clear;
+    depth = lip_z0 + lip_t;
+    difference() {
+        union() {
+            // tongue, flush with the wall
+            translate([x0, -tongue_len, 0]) cube([x1 - x0, tongue_len, tongue_t]);
+            // bridge
+            translate([x0, 0, 0]) cube([x1 - x0, bridge_t, depth]);
+            // front lip
+            translate([x0, -lip_h, lip_z0]) cube([x1 - x0, lip_h, lip_t]);
+        }
+        // recess over the rail tops (rails stand rail_step above the plate)
+        for (i = [0, 1]) if (ends[i]) {
+            rx = i == 0 ? -len / 2 - bracket_end_extra - 1 : len / 2 - rail_w;
+            translate([rx, -0.01, sign_wall_gap - 0.01])
+                cube([rail_w + bracket_end_extra + 1, rail_step, sign_t + lip_clear + 0.02]);
+        }
+        // grub screws: insert from the rail side, clearance hole to the front
+        for (i = [0, 1]) if (ends[i]) {
+            sx = (i == 0 ? -1 : 1) * (len / 2 - rail_w / 2);
+            translate([sx, -lip_h / 2, lip_z0 - 0.01]) {
+                cylinder(d = insert_d, h = insert_depth + 0.01);
+                cylinder(d = screw_clear_d, h = lip_t + 0.02);
+            }
+        }
+    }
+}
