@@ -45,6 +45,8 @@ def render(variant, part, extra=None):
         cmd.append(CASE)
         proc = subprocess.run(cmd, capture_output=True, text=True)
         log = proc.stdout + proc.stderr
+        if proc.returncode != 0 and "top level object is empty" not in log:
+            log += f"\nERROR: openscad exited with {proc.returncode}"
         if not os.path.exists(out):
             return None, None, log
         lo = [float("inf")] * 3
@@ -76,7 +78,7 @@ def log_problems(log, part=""):
         if not l.startswith(("WARNING", "ERROR")) or "top level object is empty" in l:
             continue
         # assembly and probes combine touching parts, never printed as one
-        if (part == "assembly" or part.startswith(("clash", "usb_probe"))) and "2-manifold" in l:
+        if (part == "assembly" or part.startswith(("clash", "usb_probe", "battery_shift", "board_shift"))) and "2-manifold" in l:
             continue
         problems.append(l)
     return problems
@@ -107,23 +109,41 @@ CASES = [
     ("2.1", "clash_back_hood", "empty"),
     ("5.79", "clash_caps", "empty"),
     ("2.1", "clash_caps", "empty"),
-    ("5.79", "cradle", [(-65 - 37.35, -65 + 37.35), (-99.3, 18.8), (11, 24 + 30.2)]),
+    ("5.79", "cradle", [(45 - 37.35, 45 + 37.35), (-99.3, 18.8), (11, 24 + 30.2)]),
     ("2.1", "cradle", [(-45 - 37.35, -45 + 37.35), (-99.3, 18.8), (6, 19 + 30.2)]),
     ("5.79", "clash_cradle", "empty"),
     ("2.1", "clash_cradle", "empty"),
+    ("5.79", "hood", [(-84.2, 84.2), None, None], {"tol": 0.05}),
+    ("2.1", "hood", [(-67.7, 67.7), None, None], {"tol": 0.05}),
     ("5.79", "usb_probe", "empty"),
     ("2.1", "usb_probe", "empty"),
+    ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 2, "shift_y": 0}}),
+    ("5.79", "battery_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
+    ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 2}}),
+    ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": -2}}),
+    ("5.79", "board_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 2}}),
+    ("5.79", "board_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
+    ("2.1", "battery_shift", "hit", {"defines": {"shift_x": 2, "shift_y": 0}}),
+    ("2.1", "battery_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
+    ("2.1", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 2}}),
+    ("2.1", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": -2}}),
+    ("2.1", "board_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 2}}),
+    ("2.1", "board_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
 ]
 
 
-def check_case(variant, part, expect):
-    lo, hi, log = render(variant, part)
+def check_case(variant, part, expect, tol=TOL, extra=None):
+    lo, hi, log = render(variant, part, extra)
     errors = log_problems(log, part)
     if expect == "empty":
         # touching faces leave zero-volume slivers; only real overlap counts
         if lo is not None and render.volume > MAX_CLASH_MM3:
             errors.append(f"overlap {render.volume:.1f} mm3 in bbox "
                           f"{[round(a, 1) for a in lo]}..{[round(b, 1) for b in hi]}")
+    elif expect == "hit":
+        # the shifted dummy must run into a printed part
+        if lo is None or render.volume <= MAX_CLASH_MM3:
+            errors.append("nothing stops this movement")
     elif lo is None:
         errors.append("render produced no geometry")
     else:
@@ -131,9 +151,9 @@ def check_case(variant, part, expect):
             if want is None:
                 continue
             wlo, whi = want
-            if wlo is not None and abs(a - wlo) > TOL:
+            if wlo is not None and abs(a - wlo) > tol:
                 errors.append(f"axis {'XYZ'[axis]} min {a:.2f} != {wlo:.2f}")
-            if whi is not None and abs(b - whi) > TOL:
+            if whi is not None and abs(b - whi) > tol:
                 errors.append(f"axis {'XYZ'[axis]} max {b:.2f} != {whi:.2f}")
     return errors
 
@@ -178,10 +198,13 @@ def main():
     if not P.get("tongue_t", 99) < P.get("sign_wall_gap", 0):
         print("FAIL params: tongue_t must be < sign_wall_gap")
         failed += 1
-    for variant, part, expect in CASES:
-        errors = check_case(variant, part, expect)
+    for case in CASES:
+        variant, part, expect = case[:3]
+        opts = case[3] if len(case) > 3 else {}
+        errors = check_case(variant, part, expect, opts.get("tol", TOL), opts.get("defines"))
         status = "PASS" if not errors else "FAIL"
-        print(f"{status} {variant}/{part}")
+        label = f"{variant}/{part}" + (f" {opts['defines']}" if opts.get("defines") else "")
+        print(f"{status} {label}")
         for e in errors:
             print(f"    {e}")
         failed += bool(errors)

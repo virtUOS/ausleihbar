@@ -10,7 +10,6 @@ sign_t = 6;             // total thickness (plate + acrylic + rails)
 sign_wall_gap = 4;      // aluminium back plate stands this far off the wall
 sign_gap_depth = 15;    // the gap behind the plate reaches this far in from every edge
 rail_w = 6;             // measure: width of one side rail seen from the front
-rail_proud = 1.5;       // measure: rail stands this far in front of the acrylic
 rail_step = 1;          // measure: rail top stands this far above the plate top
 
 // --- Layout ---------------------------------------------------------------
@@ -21,12 +20,12 @@ wall = 2;               // general wall thickness
 tongue_len = 12;        // how far the hidden tongue reaches down behind the plate
 tongue_t = 3.4;         // tongue thickness (must stay < sign_wall_gap)
 bridge_t = 3;           // bridge over the sign's top edge
-lip_h = 10;             // front lip reaches this far down over the sign front
+lip_h = 12;             // front lip reaches as far down as the tongue (both stand on the bed)
 lip_t = 8;              // front lip thickness (holds the heat-set insert)
 lip_clear = 0.5;        // gap between lip and rail front face
 bracket_end_extra = 2;  // bracket extends this far beyond the sign at each end
 insert_d = 4.0;         // hole for an M3 heat-set insert
-insert_depth = 5.5;     // insert length + a little
+insert_depth = 6;       // insert length (5.7) + a little
 screw_clear_d = 3.4;    // M3 grub screw passes through the rest of the lip
 clip_len = 30;          // length of each clamping end (bridge + lip)
 test_len = 30;          // length of the bracket test piece (sign part)
@@ -55,7 +54,8 @@ V579 = [
     ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT: Y from board bottom (measure)
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
     ["tab", [0, 60]],
-    ["slot_x", -65],                     // cradle T-slot under the case (away from USB-C)                    // hook tab of the back part: X centre, width
+    ["slot_x", 45],                      // cradle T-slot under the case (right of USB-C)
+    ["led", [55, "top"]],                // measure: charge LED X from board left; wall with the peep hole                    // hook tab of the back part: X centre, width
 ];
 V21 = [
     ["outer_w", 150], ["outer_h", 49], ["depth", 20],
@@ -66,7 +66,8 @@ V21 = [
     ["keys", [26.6, 15.6, 5.5]],
     ["key_z", -4],
     ["tab", [-3, 14]],
-    ["slot_x", -45],                   // only free strip between battery and board
+    ["slot_x", -45],
+    ["led", [3, "bottom"]],                   // only free strip between battery and board
 ];
 function vtable() = variant == "2.1" ? V21 : V579;
 function v(key) = vtable()[search([key], vtable())[0]][1];
@@ -80,7 +81,8 @@ window_dx = 0;          // shift the display window (measure)
 window_dy = 0;
 usb_open_w = 14;        // opening in the floor for the USB-C plug
 cable_groove = [5, 1.5];// width, depth of the battery-cable groove in the floor
-boss_d = 7;             // insert bosses
+boss_d = 6;             // insert bosses
+led_hole_d = 3;         // peep hole for the charge LED
 skin_t = 1.2;           // key flexure skin in the right end cap
 dial_window = [6, 14];  // opening for the thumb dial: Z, Y
 

@@ -51,6 +51,20 @@ module single(name) {
     if (name == "endcap_right") endcap("right");
 }
 if (part == "clash_one") intersection() { content(); single(other); }
+// Fit probes: the board / battery dummy moved by (shift_x, shift_y) must hit
+// something — otherwise it can rattle that way.
+shift_x = 0;
+shift_y = 0;
+module board_dummy() { b = v("board"); translate([board_x0(), usb_gap + floor_t + clr, board_z0()]) cube(b); }
+module battery_dummy() {
+    bat = v("battery"); h = v("outer_h");
+    by = v("battery_pos") == "behind"
+        ? usb_gap + floor_t + (h - wall - floor_t) / 2
+        : usb_gap + floor_t + bat[1] / 2 + clr;
+    translate([v("battery_x") - bat[0] / 2, by - bat[1] / 2, back_t]) cube(bat);
+}
+if (part == "battery_shift") intersection() { translate([shift_x, shift_y, 0]) battery_dummy(); printed(); }
+if (part == "board_shift") intersection() { translate([shift_x, shift_y, 0]) board_dummy(); printed(); }
 if (part == "content") content();
 if (part == "clash_content") intersection() { content(); printed(); }
 // The existing sign (aluminium plate + acrylic + rails), for clash checks.
@@ -65,7 +79,7 @@ usb_probe_z0 = web_t + 0.5; // probe starts in front of the web
 // Expected to be empty.
 if (part == "usb_probe")
     intersection() {
-        union() { back(); hood(); }
+        union() { back(); hood(); cradle(); }
         translate([board_x0() + v("usb_x") - usb_open_w / 2, 0.5, usb_probe_z0])
             cube([usb_open_w, usb_gap - 1, 100]);
     }

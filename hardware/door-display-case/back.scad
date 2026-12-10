@@ -44,13 +44,19 @@ module back() {
         by = v("battery_pos") == "behind"
             ? y0 + floor_t + (h - wall - floor_t) / 2
             : y0 + floor_t + bat[1] / 2 + clr;  // 2.1: battery stands on the floor
-        // a battery beside the board stands on the floor next to the left cap:
-        // the floor and the cap hold it there, ribs only on the other corners
+        // L-shaped ribs at the battery corners, touching both faces (+ clr).
+        // A battery beside the board stands on the floor next to the left cap:
+        // floor and cap hold it there, so only the corners towards the board.
         left = v("battery_pos") == "left";
-        for (sx = [-1, 1], sy = [-1, 1]) if (!left || (sx > 0 && sy > 0))
-            translate([bx + sx * (bat[0] / 2 + clr) + (sx < 0 ? -1.5 : 0),
-                       by + sy * (bat[1] / 2 + clr) + (sy < 0 ? -1.5 : 0), back_t - 0.01])
-                cube([1.5, 1.5, 6]);
+        for (sx = [-1, 1], sy = [-1, 1]) if (!left || sx > 0) {
+            cx = bx + sx * (bat[0] / 2 + clr);   // outside of the X face
+            cy = by + sy * (bat[1] / 2 + clr);   // outside of the Y face
+            // rib along the X face (stops movement in X)
+            translate([sx > 0 ? cx : cx - 1.5, sy > 0 ? cy - 6 : cy, back_t - 0.01]) cube([1.5, 6, 6]);
+            // rib along the Y face (stops movement in Y), not for a battery on the floor
+            if (!(left && sy < 0))
+                translate([sx > 0 ? cx - 6 : cx - 1.5, sy > 0 ? cy : cy - 1.5, back_t - 0.01]) cube([7.5, 1.5, 6]);  // overlaps the X rib at the corner
+        }
         // board supports (only where the board stands off the plate)
         if (board_z0() > back_t + 0.5)
             for (x = [board_x0() + 6, board_x0() + v("board")[0] - 8])

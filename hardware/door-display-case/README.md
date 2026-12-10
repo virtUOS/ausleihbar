@@ -37,13 +37,13 @@ minutes. Push it onto the right end of a real sign and check:
 1. **Tongue:** does it slide into the gap behind the aluminium plate without
    force, and without play? Tune `tongue_t` (must stay below 4).
 2. **Lip and bridge:** does the lip sit close to the rail? Tune `sign_t`,
-   `lip_clear`, `rail_proud`, `rail_step`.
+   `lip_clear`, `rail_step`.
 3. **Screw:** does it hit the middle of the rail? Tune `rail_w`.
 
 Then measure the boards and check the values marked "measure" in
 `params.scad`: USB-C position (`usb_x`), battery connector position (`bat_x`),
-key positions (`keys`, `key_z`) and the display window (`window`, `window_dx`,
-`window_dy`).
+key positions (`keys`, `key_z`), the charge LED (`led`) and the display window
+(`window`, `window_dx`, `window_dy`).
 
 ## Parts per sign
 
@@ -60,7 +60,7 @@ Export all STLs at once with
 
 ### Hardware per sign
 
-- 8 × M3 heat-set inserts (5.7 mm long, Ø 4 mm hole): 2 in the bracket lip,
+- 8 × M3 heat-set inserts (up to 5.7 mm long, Ø 4 mm hole, 6 mm deep): 2 in the bracket lip,
   2 in the hood bosses, 4 in the end caps
 - 6 × M3 × 6 button-head screws (ISO 7380) from the wall side
   (hood + end caps); their heads sit flush in the counterbores of the back plate
@@ -71,20 +71,29 @@ Export all STLs at once with
 
 - **PETG or ASA**, not PLA: corridors get warm, and PLA creeps under clamping load.
 - 0.2 mm layers, 4 walls, 30 % infill; the clip at 100 % infill.
-- Orientation: `back` lying on the wall face; `hood` front face down;
-  end caps on their outer face; `cradle` on its back wall.
-  The bracket's tongue and the T-slot print without supports in these
-  orientations; the hood's window and USB-C opening bridge short spans.
+- Orientation:
+  - `back` **standing on its bottom edge**: tongue and front lip stand on the
+    bed, the bridge spans the 7 mm between them, the plate rises vertically.
+    Use a brim. The small battery ribs and the hook tab overhang 1.5–2 mm.
+  - `hood` **front face down**: the screw bosses have 45° wedges, the board
+    stops grow from the front; the T-slot boss is then on top. The window and
+    the USB-C opening bridge short spans.
+  - end caps on their outer face.
+  - `cradle` standing upright (cup floor down) with **tree supports under the
+    plate** that carries the T-tab — the only part that needs supports.
 - End caps in silver filament, or print everything in one job with AMS or the
   H2D's second nozzle.
 
 ## Assembly
 
 1. Melt in the inserts: bracket lip (from the rail side), hood bosses, end caps.
-2. Put the battery in its ribs and plug it in; lay the cable in the floor groove.
-3. Put the board into the hood behind the window, USB-C over the floor opening.
-4. Set the end caps on and screw them from the wall side; then set the back on
-   (its tab drops into the floor groove) and screw it to the hood.
+2. Lay the hood face down and put the board in behind the window, USB-C over
+   the floor opening, under the stops.
+3. Put the battery between its ribs on the back part and plug it in; lay the
+   cable in the floor groove of the hood.
+4. Place the end caps beside the hood, then lay the back part on top (its tab
+   drops into the floor groove of the hood) and drive all six screws from the
+   wall side: two into the hood, two into each end cap.
 5. Turn in the two security grub screws until they just stand out at the back
    of the lip.
 6. Push the case onto the sign from above, tongue behind the aluminium plate,
@@ -95,8 +104,10 @@ Export all STLs at once with
 
 Slide the cradle's T-tab into the slot under the case from the front, put the
 power bank in, and connect it to the display's USB-C socket with a short cable
-(an angled plug is tidiest). The board's charge LED goes off when the battery
-is full. Take the cradle away afterwards.
+(an angled plug is tidiest). The board's charge LED glows through a small peep
+hole — in the top wall on the 5.79", in the floor on the 2.1" — and goes off
+when the battery is full. Take the cradle away afterwards; it is only held by
+the T-slot, so do not pull on the cable.
 
 ## Checks
 

@@ -3,11 +3,11 @@
 // back part's hook tab in a groove of the floor.
 
 function hood_boss_pos() = [
-    for (s = [-1, 1]) [s * (body_w() / 2 - hood_screw_inset), usb_gap + v("outer_h") - wall - 4]
+    for (s = [-1, 1]) [s * (body_w() / 2 - hood_screw_inset), usb_gap + v("outer_h") - wall - boss_d / 2]
 ];
 
 module hood() {
-    w = body_w();
+    w = body_w() - 2 * clr;   // clearance to the screwed end caps
     h = v("outer_h");
     d = v("depth");
     y0 = usb_gap;
@@ -24,11 +24,20 @@ module hood() {
             bz = max(web_t, d - slot_len - 3);   // stays in front of the web
             translate([v("slot_x") - slot_boss[0] / 2, y0 - slot_boss[1], bz])
                 cube([slot_boss[0], slot_boss[1] + 0.01, d - bz]);
+            // insert bosses under the top wall, with a 45° wedge towards the
+            // front so they print without support (hood printed face down)
             for (p = hood_boss_pos())
-                translate([p[0], p[1], back_t]) {
-                    cylinder(d = boss_d, h = 8);
-                    translate([-boss_d / 2, 0, 0]) cube([boss_d, top - wall - p[1] + 0.01, 8]);
+                hull() {
+                    translate([p[0], p[1], back_t]) cylinder(d = boss_d, h = 8);
+                    translate([p[0] - boss_d / 2, top - wall - 0.01, back_t]) cube([boss_d, 0.01, 8 + boss_d]);
                 }
+            // stops above the board (and left of the 2.1 board)
+            btop = y0 + floor_t + clr + b[1] + clr;
+            for (x = v("battery_pos") == "behind" ? [-40, 0, 40] : [bx + 15, bx + 40])
+                translate([x - 1, btop, board_z0() + 1]) cube([2, top - wall - btop + 0.01, d - front_t - board_z0() - 1 + 0.01]);
+            if (v("battery_pos") == "left")
+                translate([bx - clr - 1.5, y0 + floor_t - 0.01, board_z0() + cable_groove[0] + 2])
+                    cube([1.5, b[1] + clr + 0.01, d - front_t - board_z0() - cable_groove[0] - 2 + 0.01]);
         }
         // display window, centred on the board
         translate([bx + b[0] / 2 - win[0] / 2 + window_dx,
@@ -39,6 +48,10 @@ module hood() {
             cube([slot_neck[0], slot_neck[1] + 0.02, slot_len + 0.01]);
         translate([v("slot_x") - slot_head[0] / 2, y0 - slot_boss[1] + slot_neck[1], d - slot_len])
             cube([slot_head[0], slot_head[1], slot_len + 0.01]);
+        // peep hole for the charge LED (top wall or floor)
+        led = v("led");
+        translate([bx + led[0], led[1] == "top" ? top - wall - 0.01 : y0 - 0.01, board_z0() + 1.5])
+            rotate([-90, 0, 0]) cylinder(d = led_hole_d, h = floor_t + 0.02);
         // inserts in the bosses
         for (p = hood_boss_pos())
             translate([p[0], p[1], back_t - 0.01]) cylinder(d = insert_d, h = insert_depth);
