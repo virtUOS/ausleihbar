@@ -18,11 +18,11 @@ wall = 2;               // general wall thickness
 
 // --- Clip-on bracket --------------------------------------------------------
 tongue_len = 12;        // how far the hidden tongue reaches down behind the plate
-tongue_t = 3.4;         // tongue thickness (must stay < sign_wall_gap)
+tongue_t = 3.7;         // tongue thickness (must stay < sign_wall_gap); test print: 3.4 + 0.5 lip gap = ~1 mm play
 bridge_t = 3;           // bridge over the sign's top edge
 lip_h = 12;             // front lip reaches as far down as the tongue (both stand on the bed)
 lip_t = 8;              // front lip thickness (holds the heat-set insert)
-lip_clear = 0.5;        // gap between lip and rail front face
+lip_clear = 0.2;        // gap between lip and rail front face (tightened after the test print)
 bracket_end_extra = 2;  // bracket extends this far beyond the sign at each end
 insert_d = 4.0;         // hole for an M3 heat-set insert
 insert_depth = 6;       // insert length (5.7) + a little
