@@ -32,13 +32,19 @@ The case sits 20 mm above the sign so a USB-C plug fits between them.
 ## Print the test piece first
 
 `bracket_test` is a 30 mm section of the clip with one screw. It prints in a few
-minutes. Push it onto the right end of a real sign and check:
+minutes. Push it from above over the top edge at the right end of a real sign
+(not along the side rail), until its closed end (the side stop) touches the
+sign's right edge. Then check:
 
 1. **Tongue:** does it slide into the gap behind the aluminium plate without
    force, and without play? Tune `tongue_t` (must stay below 4).
 2. **Lip and bridge:** does the lip sit close to the rail? Tune `sign_t`,
    `lip_clear`, `rail_step`.
-3. **Screw:** does it hit the middle of the rail? Tune `rail_w`.
+3. **Screw:** does it hit the middle of the side rail? Tune `rail_w`.
+4. **Side stop:** does it clear the acrylic's lock screw? Tune `stop_h`.
+
+First print (2026-12): tongue 3.4 mm and lip clearance 0.5 mm gave about 1 mm
+play front to back; now 3.7 / 0.2 mm.
 
 Then measure the boards and check the values marked "measure" in
 `params.scad`: USB-C position (`usb_x`), battery connector position (`bat_x`),

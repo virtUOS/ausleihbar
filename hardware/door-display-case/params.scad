@@ -24,6 +24,7 @@ lip_h = 12;             // front lip reaches as far down as the tongue (both sta
 lip_t = 8;              // front lip thickness (holds the heat-set insert)
 lip_clear = 0.2;        // gap between lip and rail front face (tightened after the test print)
 bracket_end_extra = 2;  // bracket extends this far beyond the sign at each end
+stop_h = 12;            // side stop reaches this far down the sign edge (shorten if the acrylic lock screw is in the way)
 insert_d = 4.0;         // hole for an M3 heat-set insert
 insert_depth = 6;       // insert length (5.7) + a little
 screw_clear_d = 3.4;    // M3 grub screw passes through the rest of the lip
