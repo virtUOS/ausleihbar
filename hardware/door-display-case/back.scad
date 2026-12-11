@@ -24,11 +24,15 @@ module back() {
                     cube([sign_w + 2 * bracket_end_extra, y0 + 0.01, web_t]);
                 // hook tab that drops into the groove of the hood floor
                 translate([v("tab")[0] - v("tab")[1] / 2, y0 + 1, back_t - 0.01]) cube([v("tab")[1], floor_t - 1, 2.2]);  // flush with the floor top
-                // pillars under the standoffs; the board is pulled `press` past
-                // them, so the frame clamps the hood against this plate
+                // pillars under the standoffs: the board sits `frame_gap`
+                // behind the front frame
                 for (p = hole_pos())
                     translate([p[0], p[1], back_t - 0.01])
-                        cylinder(d = pillar_d, h = board_z0() - press - back_t + 0.01);
+                        cylinder(d = pillar_d, h = board_z0() - frame_gap - back_t + 0.01);
+                // lock block: fills the place the locking bar was slid in from
+                if (v("bar"))
+                    translate([bar_lock_x0(), bar_y0() + 15, back_t - 0.01])
+                        cube([bar_slide - 2 * clr, bar_len() - 30, bar_z0() + bar[1] - back_t + 0.01]);
             }
             // board screws through the pillars, counterbored from the wall side
             for (p = hole_pos())

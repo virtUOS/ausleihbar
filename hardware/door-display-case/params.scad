@@ -34,8 +34,9 @@ test_len = 30;          // length of the bracket test piece (sign part)
 // --- Case -------------------------------------------------------------------
 // One-piece hood (front frame, top, floor, both side walls), open towards the
 // wall. The board lies against the front frame; the back part closes the hood.
-// 5.79": five M2.5 screws from the wall side through pillars into the board's
-//        standoffs pull the board back and clamp the hood against the back part.
+// 5.79": five M2.5 screws from the wall side through pillars hold the board.
+//        A printed locking bar behind the board, slid under two ledges of the
+//        hood, keeps the hood from being pulled off forwards.
 // 2.1":  two M3 screws from the wall side into inserts in the hood; pads on the
 //        back part press the board against the front frame.
 side_t = 2;             // side walls of the hood
@@ -44,7 +45,8 @@ web_t = 3.4;            // web from case to bracket, flush with the tongue
 front_t = 2;            // hood front (display side): frame the display rests against
 floor_t = 3;            // hood bottom wall (USB-C opening, cable groove)
 clr = 0.3;              // clearance per side around boards and batteries
-press = 0.3;            // how far screws/pads pull or push the board into the frame
+press = 0.3;            // 2.1: how far the pads push the board into the frame
+frame_gap = 0.2;        // 5.79: the screwed board stays this far behind the frame (no load on the glass)
 hood_screw_d = 3.4;     // 2.1: M3 screws from the back into inserts in the hood
 hood_screw_head_d = 6.2;
 hood_screw_head_h = 2;
@@ -53,6 +55,9 @@ board_screw_d = 2.9;    // 5.79: M2.5 screws into the board's standoffs (measure
 board_screw_head_d = 5.4;
 board_screw_head_h = 1.8;
 pillar_d = 5;           // pillars under the board's standoffs (clear of the side wall)
+bar = [4, 3];           // locking bar: X width, Z thickness (spans the inner height)
+ledge = [2, 2.7];       // hood ledges holding the bar: Y overlap, Z thickness
+bar_slide = 5;          // the bar goes in this far left of its place, then slides right
 
 // Variant data. board = [w, h, t]: t = display front to the board's rear
 // bearing face (5.79: standoff ends; 2.1: tallest connector). battery = [w, h, t];
@@ -69,6 +74,7 @@ V579 = [
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
     ["holes", [[2.6, 4.3], [2.6, 53.7], [164.3, 4.3], [164.3, 53.7], [134.6, 29]]],  // standoffs, from the marked photo
     ["pads", []],
+    ["bar", true], ["bar_x", 42],        // locking bar centre (X): between battery and middle standoff
     ["tab", [0, 60]],                    // hook tab of the back part: X centre, width
     ["slot_x", 45],                      // cradle T-slot under the case (right of USB-C)
     ["led", [55, "top"]],                // charge LED X from board left; wall with the peep hole
@@ -84,6 +90,7 @@ V21 = [
     ["key_z", -4],
     ["holes", []],
     ["pads", [[27.9, 29, 10, 4, 11.5], [47.3, 4.2, 10, 4, 11.5]]],  // x, y centre, w, h, depth from the display front: the two white connectors (top measured, bottom: measure)
+    ["bar", false], ["bar_x", 0],        // held by screws into the hood instead
     ["tab", [-3, 14]],
     ["slot_x", -45],
     ["led", [3, "bottom"]],
@@ -119,3 +126,10 @@ slot_head = [14, 2.5];
 slot_boss = [24, 6];    // width, height of the boss below the floor
 
 $fn = 48;
+
+// --- Locking bar (5.79) -------------------------------------------------------
+function bar_y0() = usb_gap + floor_t + clr;                    // above the floor
+function bar_len() = v("outer_h") - floor_t - wall - 2 * clr;   // floor to top wall
+function bar_z0() = board_z0() - frame_gap - clr - bar[1];      // just behind the board
+function bar_x0(slid = true) = v("bar_x") - bar[0] / 2 - (slid ? 0 : bar_slide);
+function bar_lock_x0() = bar_x0(false) + clr;                   // lock block beside the bar

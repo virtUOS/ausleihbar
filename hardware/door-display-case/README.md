@@ -63,6 +63,7 @@ standoffs (`holes`, from a photo). Still estimates, marked "measure" in
 |---|---|---|
 | `back` | 1 | any |
 | `hood` | 1 | any |
+| `bar` | 1 (5.79" only; print lying flat) | any |
 | `cradle` | 1 per charging kit, not per sign (one per variant: its plate follows the hood depth) | any |
 
 Export all STLs at once with
@@ -107,16 +108,20 @@ Export all STLs at once with
      between its ribs, on the floor line.
    - 2.1": battery into the left end of the hood, cable through the floor
      groove to the connector.
-4. Lay the back part on (its tab drops into the floor groove) and screw it
+4. 5.79" only: lay the locking bar (`bar`) upright on the back of the board,
+   about 5 mm left of the two small ledges on the hood floor and under the top
+   wall, and slide it right under the ledges up to their stops. It keeps the
+   hood from being pulled off forwards once the board is screwed.
+5. Lay the back part on (its tab drops into the floor groove) and screw it
    from the wall side:
-   - 5.79": the five M2.5 screws through the pillars into the standoffs. They
-     pull the board back onto the pillars and so clamp the hood between the
-     board and the back part.
+   - 5.79": the five M2.5 screws through the pillars into the standoffs. The
+     back part's lock block drops into the gap left of the bar, so the bar
+     can no longer slide out.
    - 2.1": the two M3 screws into the hood; the pads press the board into the
      front frame.
-5. Turn in the two security grub screws until they just stand out at the back
+6. Turn in the two security grub screws until they just stand out at the back
    of the lip.
-6. Push the case onto the sign from above, tongue behind the aluminium plate,
+7. Push the case onto the sign from above, tongue behind the aluminium plate,
    side stops against the sign's edges, and tighten the two grub screws with
    the Torx-pin bit until it sits firm. Do not over-tighten: the screws press
    on the aluminium rail.

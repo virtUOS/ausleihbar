@@ -78,7 +78,7 @@ def log_problems(log, part=""):
         if not l.startswith(("WARNING", "ERROR")) or "top level object is empty" in l:
             continue
         # assembly and probes combine touching parts, never printed as one
-        if (part == "assembly" or part.startswith(("clash", "usb_probe", "battery_shift", "board_shift", "dial_probe", "screw_probe", "pad_probe"))) and "2-manifold" in l:
+        if (part == "assembly" or part.startswith(("clash", "usb_probe", "battery_shift", "board_shift", "dial_probe", "screw_probe", "pad_probe", "bar_"))) and "2-manifold" in l:
             continue
         problems.append(l)
     return problems
@@ -116,6 +116,12 @@ CASES = [
     ("2.1", "dial_probe", "empty"),
     # the screws must hit the pillars (5.79) and the pads must reach the board (2.1)
     ("5.79", "screw_probe", "hit"),
+    ("5.79", "bar", [(40, 44), (23.3, 80.3), (13, 16)]),
+    ("5.79", "bar_insert", "empty"),
+    ("5.79", "bar_clash", "empty"),
+    ("5.79", "bar_pull", "hit"),
+    ("5.79", "bar_board", "hit"),
+    ("5.79", "bar_locked", "hit"),
     ("2.1", "pad_probe", "hit"),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 2, "shift_y": 0}}),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
@@ -160,7 +166,7 @@ def check_case(variant, part, expect, tol=TOL, extra=None):
     return errors
 
 
-PRINTED = ["bracket_test", "back", "hood", "cradle"]
+PRINTED = ["bracket_test", "back", "hood", "bar", "cradle"]
 
 
 def write_previews():
@@ -168,8 +174,8 @@ def write_previews():
     os.makedirs(out_dir, exist_ok=True)
     for variant in ("5.79", "2.1"):
         for part in PRINTED + ["assembly_sign"]:
-            if part in ("bracket_test", "cradle") and variant == "2.1":
-                continue  # identical for both variants
+            if part in ("bracket_test", "bar") and variant == "2.1":
+                continue  # one only / 5.79 only
             png = os.path.join(out_dir, f"{variant}-{part}.png")
             subprocess.run([OPENSCAD, "-o", png, "--imgsize=1200,900", "--autocenter", "--viewall",
                             "--camera=0,0,0,-20,-25,0,0",
@@ -182,7 +188,7 @@ def export_stls(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     for variant in ("5.79", "2.1"):
         for part in PRINTED:
-            if part == "bracket_test" and variant == "2.1":
+            if part in ("bracket_test", "bar") and variant == "2.1":
                 continue
             # the cradle's plate length follows the hood depth: one per variant
             name = part if part == "bracket_test" else f"{variant}-{part}"

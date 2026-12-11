@@ -2,13 +2,14 @@
 // Render a part: openscad -o out.stl -D 'variant="5.79"' -D 'part="body"' case.scad
 
 variant = "5.79"; // [5.79, 2.1]
-part = "bracket_test"; // [bracket_test, back, hood, cradle, assembly, assembly_sign, usb_probe]
+part = "bracket_test"; // [bracket_test, back, hood, bar, cradle, assembly, assembly_sign, usb_probe]
 
 include <params.scad>
 include <bracket.scad>
 include <back.scad>
 include <hood.scad>
 include <cradle.scad>
+include <bar.scad>
 
 if (part == "bracket_test") {
     // one end of the bracket: fits over the right end of the sign
@@ -18,10 +19,12 @@ if (part == "bracket_test") {
 if (part == "back") back();
 if (part == "hood") hood();
 if (part == "cradle") cradle();
-if (part == "assembly") { back(); hood(); }
+if (part == "bar") lock_bar();
+if (part == "assembly") { back(); hood(); if (v("bar")) lock_bar(); }
 if (part == "assembly_sign") {
     color("white") hood();
     color("silver") back();
+    if (v("bar")) color("orange") lock_bar();
     color("lightblue") cradle();
     %sign_dummy();
 }
@@ -42,7 +45,7 @@ module content() {
         translate([board_x0() + v("bat_x") - jst_plug[0] / 2, board_y0() - jst_plug[2], board_front() - 3 - jst_plug[1]])
             cube([jst_plug[0], jst_plug[2] + 0.01, jst_plug[1]]);
 }
-module printed() { back(); hood(); }
+module printed() { back(); hood(); if (v("bar")) lock_bar(); }
 // the pads press into the board on purpose: left out of the clash check
 module printed_no_pads() { difference() { printed(); for (p = v("pads"))
     translate([board_x0() + p[0] - p[2] / 2 - 0.01, board_y0() + p[1] - p[3] / 2 - 0.01, back_t])
@@ -94,3 +97,15 @@ if (part == "screw_probe")
     }
 // The pads must reach into the board (2.1).
 if (part == "pad_probe") intersection() { back(); board_dummy(); }
+
+// Locking bar (5.79):
+// - on its way in (left of its place) it must pass the ledges: expected empty
+if (part == "bar_insert") intersection() { lock_bar(false); union() { hood(); board_dummy(); } }
+// - in place it touches nothing (board nominal at the frame): expected empty
+if (part == "bar_clash") intersection() { lock_bar(); union() { back(); hood(); board_dummy(); } }
+// - hood pulled 1 mm forwards runs into the bar: hit
+if (part == "bar_pull") intersection() { translate([0, 0, 1]) hood(); lock_bar(); }
+// - bar pushed 1 mm forwards runs into the board: hit
+if (part == "bar_board") intersection() { translate([0, 0, 1]) lock_bar(); translate([0, 0, -frame_gap]) board_dummy(); }
+// - bar slid 1 mm back left runs into the lock block: hit
+if (part == "bar_locked") intersection() { translate([-1, 0, 0]) lock_bar(); back(); }

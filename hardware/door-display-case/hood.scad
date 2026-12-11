@@ -55,6 +55,15 @@ module hood() {
                 translate([bx - clr - 1.5, y0 + floor_t - 0.01, board_z0() + cable_groove[0] + 2])
                     cube([1.5, b[1] + clr + 0.01, bf - board_z0() - cable_groove[0] - 2 + 0.01]);
             }
+            // ledges for the locking bar (5.79), on the floor and under the top
+            // wall; the bar slides in front of them, a stop ends the slide
+            if (v("bar"))
+                for (yl = [y0 + floor_t - 0.01, top - wall - ledge[0]]) {
+                    translate([bar_x0(), yl, bar_z0() - clr - ledge[1]])
+                        cube([bar[0] + clr + 1.5, ledge[0] + 0.01, ledge[1]]);
+                    translate([bar_x0() + bar[0] + clr, yl, bar_z0() - clr - ledge[1]])
+                        cube([1.5, ledge[0] + 0.01, ledge[1] + clr + bar[1]]);
+                }
             // stops in front of a battery that does not sit behind the board
             if (bp[0] + bat[0] < bx)
                 for (x = [bp[0] + bat[0] * 0.25, bp[0] + bat[0] * 0.75])
