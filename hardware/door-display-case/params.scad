@@ -28,64 +28,86 @@ stop_h = 12;            // side stop reaches this far down the sign edge (shorte
 insert_d = 4.0;         // hole for an M3 heat-set insert
 insert_depth = 6;       // insert length (5.7) + a little
 screw_clear_d = 3.4;    // M3 grub screw passes through the rest of the lip
-clip_len = 30;          // length of each clamping end (bridge + lip)
+clip_len = 25;          // length of each clamping end (bridge + lip); keeps the USB-C plug free
 test_len = 30;          // length of the bracket test piece (sign part)
 
 // --- Case -------------------------------------------------------------------
-endcap_w = 7;           // silver end caps = the case's side walls (hold key plungers + inserts)
+// One-piece hood (front frame, top, floor, both side walls), open towards the
+// wall. The board lies against the front frame; the back part closes the hood.
+// 5.79": five M2.5 screws from the wall side through pillars into the board's
+//        standoffs pull the board back and clamp the hood against the back part.
+// 2.1":  two M3 screws from the wall side into inserts in the hood; pads on the
+//        back part press the board against the front frame.
+side_t = 2;             // side walls of the hood
 back_t = 3;             // back plate (lies on the wall)
 web_t = 3.4;            // web from case to bracket, flush with the tongue
-front_t = 2;            // hood front (display side)
+front_t = 2;            // hood front (display side): frame the display rests against
 floor_t = 3;            // hood bottom wall (USB-C opening, cable groove)
 clr = 0.3;              // clearance per side around boards and batteries
-hood_screw_d = 3.4;     // M3 screws from the back into inserts in the hood
+press = 0.3;            // how far screws/pads pull or push the board into the frame
+hood_screw_d = 3.4;     // 2.1: M3 screws from the back into inserts in the hood
 hood_screw_head_d = 6.2;
 hood_screw_head_h = 2;
-hood_screw_inset = 8;   // screw distance from the body's left/right end
+hood_screw_inset = 8;   // screw distance from the hood's left/right end
+board_screw_d = 2.9;    // 5.79: M2.5 screws into the board's standoffs (measure: M2.5?)
+board_screw_head_d = 5.4;
+board_screw_head_h = 1.8;
+pillar_d = 5;           // pillars under the board's standoffs (clear of the side wall)
 
-// Variant data. board = [w, h, t] (t incl. connectors / acrylic sandwich),
-// battery = [w, h, t]; *_x = position measured from the board's left edge
-// seen from the front (measure on the real board); battery_x = battery centre.
+// Variant data. board = [w, h, t]: t = display front to the board's rear
+// bearing face (5.79: standoff ends; 2.1: tallest connector). battery = [w, h, t];
+// *_x / holes / pads = positions from the board's left edge (seen from the
+// front) and bottom edge; battery_x = battery centre in case coordinates.
 V579 = [
-    ["outer_w", 183], ["outer_h", 68], ["depth", 25],
-    ["board", [168, 57, 9]], ["battery", [95, 33, 10]],
-    ["battery_pos", "behind"], ["battery_x", -22],
+    ["outer_w", 172.6], ["outer_h", 62.6], ["depth", 25],
+    ["board", [168, 57, 7]],             // measure: depth display front -> standoff ends (estimate)
+    ["battery", [95, 33, 10]], ["battery_x", -22],   // on the floor, behind the board, below the pin header
     ["usb_x", 47.5], ["bat_x", 32],      // measured: socket left edge 43 mm from the board edge; JST from photo
-    ["window", [140, 48.7]],             // active area 139 x 47.7 + margin
+    ["bat_bay", true],                   // BAT plug points down: bay below the floor hides plug and cable
+    ["window", [140, 48.7]], ["window_d", [0, 0]],   // active area 139 x 47.7 + margin
     ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT plunger centres: Y from board bottom (measured: plungers 28 mm outer edge to outer edge)
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
+    ["holes", [[2.6, 4.3], [2.6, 53.7], [164.3, 4.3], [164.3, 53.7], [134.6, 29]]],  // standoffs, from the marked photo
+    ["pads", []],
     ["tab", [0, 60]],                    // hook tab of the back part: X centre, width
     ["slot_x", 45],                      // cradle T-slot under the case (right of USB-C)
-    ["led", [55, "top"]],                // measure: charge LED X from board left; wall with the peep hole
+    ["led", [55, "top"]],                // charge LED X from board left; wall with the peep hole
 ];
 V21 = [
     ["outer_w", 150], ["outer_h", 49], ["depth", 20],
-    ["board", [63, 31, 15]], ["battery", [55, 35, 10]],
-    ["battery_pos", "left"], ["battery_x", -40],
+    ["board", [63, 31, 15]],             // t up to the two white connectors on the back
+    ["battery", [55, 35, 10]], ["battery_x", -45.2],  // on the floor against the left wall
     ["usb_x", 30.5], ["bat_x", 21],      // measured: socket left edge 26 mm from the board edge; JST from photo
-    ["window", [57.5, 28.7]],            // measure: active area of the 2.13" panel
+    ["bat_bay", false],
+    ["window", [51, 25]], ["window_d", [1, 0]],      // measure: active area of the 2.13" panel (photo)
     ["keys", [26.9, 16.2, 4.3]],         // measured: plungers 25 mm outer to outer, EXIT ~4 mm from the bottom; photo
     ["key_z", -4],
+    ["holes", []],
+    ["pads", [[27.9, 29, 10, 4], [47.3, 4.2, 10, 4]]],  // x, y centre, w, h: the two white connectors (photo)
     ["tab", [-3, 14]],
     ["slot_x", -45],
-    ["led", [3, "bottom"]],                   // only free strip between battery and board
+    ["led", [3, "bottom"]],
 ];
 function vtable() = variant == "2.1" ? V21 : V579;
 function v(key) = vtable()[search([key], vtable())[0]][1];
-function body_w() = v("outer_w") - 2 * endcap_w;
-// board's left edge (X) inside the body: 5.79 spans the body, 2.1 sits at the right end
-function board_x0() = body_w() / 2 - v("board")[0] - clr;
-// board's back face (Z): directly behind the hood front
-function board_z0() = v("depth") - front_t - v("board")[2];
+// board's left edge (X): against the right side wall
+function board_x0() = v("outer_w") / 2 - side_t - clr - v("board")[0];
+// board's bottom edge (Y) and front face (Z, against the frame)
+function board_y0() = usb_gap + floor_t + clr;
+function board_front() = v("depth") - front_t;
+function board_z0() = board_front() - v("board")[2];
+// battery's lower-left corner: stands on the floor
+function battery_pos() = [v("battery_x") - v("battery")[0] / 2, usb_gap + floor_t + clr, back_t];
 
-window_dx = 0;          // shift the display window (measure)
-window_dy = 0;
 usb_open_w = 14;        // opening in the floor for the USB-C plug
 cable_groove = [5, 1.5];// width, depth of the battery-cable groove in the floor
+bay = [12, 10];         // 5.79: width, depth below the floor of the BAT plug bay
+jst_plug = [8, 4.5, 9]; // BAT plug + cable bend below the connector: w, t, length (for clash checks)
 boss_d = 6;             // insert bosses
 led_hole_d = 3;         // peep hole for the charge LED
-skin_t = 1.2;           // key flexure skin in the right end cap
-dial_window = [6, 14];  // opening for the thumb dial: Z, Y
+key_protrude = 1.0;     // measure: switch plunger tip beyond the board edge
+key_pocket = 1.3;       // pocket in the side wall in front of each switch (leaves the flexure skin)
+dial_window = [8, 18];  // opening for the thumb dial: Z, Y (chamfered outside)
 
 // --- Charging cradle (power bank VRURC 20000 mAh) -----------------------------
 pb = [69.5, 107, 25];   // power bank standing upright: width, height, thickness

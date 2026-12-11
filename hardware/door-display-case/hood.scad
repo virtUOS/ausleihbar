@@ -1,13 +1,16 @@
-// Hood: front with the display window, top wall and floor. Held by two M3
-// screws from the wall side (inserts in bosses under the top wall) and by the
-// back part's hook tab in a groove of the floor.
+// Hood: one piece with the front frame (display window), top wall, floor and
+// both side walls, open towards the wall. Printed face down without support.
+// The right wall carries flexure keys for MENU/EXIT and the thumb-dial slot.
+// Held by the board screws (5.79) or by two M3 screws from the wall side into
+// inserts (2.1), plus the back part's hook tab in a groove of the floor.
 
-function hood_boss_pos() = [
-    for (s = [-1, 1]) [s * (body_w() / 2 - hood_screw_inset), usb_gap + v("outer_h") - wall - boss_d / 2]
+// [x, y] of the hood screws (only for boards without standoffs)
+function hood_boss_pos() = len(v("holes")) > 0 ? [] : [
+    for (s = [-1, 1]) [s * (v("outer_w") / 2 - hood_screw_inset), usb_gap + v("outer_h") - wall - boss_d / 2]
 ];
 
 module hood() {
-    w = body_w() - 2 * clr;   // clearance to the screwed end caps
+    w = v("outer_w");
     h = v("outer_h");
     d = v("depth");
     y0 = usb_gap;
@@ -15,34 +18,71 @@ module hood() {
     b = v("board");
     win = v("window");
     bx = board_x0();
+    by = board_y0();
+    bf = board_front();
+    bat = v("battery");
+    bp = battery_pos();
+    kz = bf + v("key_z");
+    xr = w / 2;                       // outside of the right wall
     difference() {
         union() {
-            translate([-w / 2, top - wall, 0]) cube([w, wall, d]);             // top wall
-            translate([-w / 2, y0, web_t]) cube([w, floor_t, d - web_t]);      // floor
-            translate([-w / 2, y0, d - front_t]) cube([w, h, front_t]);        // front
+            // shell: frame, top, floor, side walls
+            difference() {
+                translate([-w / 2, y0, back_t]) cube([w, h, d - back_t]);
+                translate([-w / 2 + side_t, y0 + floor_t, back_t - 0.01])
+                    cube([w - 2 * side_t, h - floor_t - wall, bf - back_t + 0.01]);
+            }
             // boss for the cradle's T-slot
-            bz = max(web_t, d - slot_len - 3);   // stays in front of the web
+            bz = max(web_t, d - slot_len - 3);
             translate([v("slot_x") - slot_boss[0] / 2, y0 - slot_boss[1], bz])
                 cube([slot_boss[0], slot_boss[1] + 0.01, d - bz]);
-            // insert bosses under the top wall, with a 45° wedge towards the
-            // front so they print without support (hood printed face down)
+            // BAT plug bay below the floor (5.79): plug and cable stay inside
+            if (v("bat_bay"))
+                translate([bx + v("bat_x") - bay[0] / 2 - wall, y0 - bay[1], web_t])
+                    cube([bay[0] + 2 * wall, bay[1] + 0.01, d - web_t]);
+            // insert bosses under the top wall (2.1), with a 45° wedge towards
+            // the front so they print without support (hood printed face down)
             for (p = hood_boss_pos())
                 hull() {
                     translate([p[0], p[1], back_t]) cylinder(d = boss_d, h = 8);
                     translate([p[0] - boss_d / 2, top - wall - 0.01, back_t]) cube([boss_d, 0.01, 8 + boss_d]);
                 }
-            // stops above the board (and left of the 2.1 board)
-            btop = y0 + floor_t + clr + b[1] + clr;
-            for (x = v("battery_pos") == "behind" ? [-40, 0, 40] : [bx + 15, bx + 40])
-                translate([x - 1, btop, board_z0() + 1]) cube([2, top - wall - btop + 0.01, d - front_t - board_z0() - 1 + 0.01]);
-            if (v("battery_pos") == "left")
+            // boards without screws (2.1): stops above and left of the board
+            if (len(v("holes")) == 0) {
+                btop = by + b[1] + clr;
+                for (x = [bx + 37, bx + 55])   // clear of the top connector and the green FPC tab
+                    translate([x - 1, btop, board_z0() + 1]) cube([2, top - wall - btop + 0.01, bf - board_z0() - 1 + 0.01]);
                 translate([bx - clr - 1.5, y0 + floor_t - 0.01, board_z0() + cable_groove[0] + 2])
-                    cube([1.5, b[1] + clr + 0.01, d - front_t - board_z0() - cable_groove[0] - 2 + 0.01]);
+                    cube([1.5, b[1] + clr + 0.01, bf - board_z0() - cable_groove[0] - 2 + 0.01]);
+            }
+            // stops in front of a battery that does not sit behind the board
+            if (bp[0] + bat[0] < bx)
+                for (x = [bp[0] + bat[0] * 0.25, bp[0] + bat[0] * 0.75])
+                    translate([x - 0.75, bp[1] + 4, bp[2] + bat[2] + clr])
+                        cube([1.5, bat[1] - 8, bf - bp[2] - bat[2] - clr + 0.01]);
         }
+        // (key nubs are added after the cuts, see below)
         // display window, centred on the board
-        translate([bx + b[0] / 2 - win[0] / 2 + window_dx,
-                   y0 + floor_t + clr + b[1] / 2 - win[1] / 2 + window_dy, d - front_t - 0.01])
+        translate([bx + b[0] / 2 - win[0] / 2 + v("window_d")[0],
+                   by + b[1] / 2 - win[1] / 2 + v("window_d")[1], bf - 0.01])
             cube([win[0], win[1], front_t + 0.02]);
+        // MENU / EXIT: pocket from inside leaves a thin skin, U-slot frees a
+        // tongue; a nub outside shows where to press
+        for (k = [v("keys")[0], v("keys")[2]]) {
+            translate([xr - side_t - 0.01, by + k - 5, kz - 4])
+                cube([key_pocket + 0.01, 10, 8]);
+            translate([xr - side_t + key_pocket - 0.01, by + k - 5, kz - 3.5])
+                difference() {
+                    cube([side_t - key_pocket + 0.02, 10, 7]);
+                    translate([-0.01, 0.6, 0.6]) cube([side_t + 0.04, 9.4 + 0.01, 5.8]);
+                }
+        }
+        // thumb dial: slot through the right wall, chamfered outside
+        translate([xr - side_t - 0.01, by + v("keys")[1], kz])
+            hull() {
+                cube([0.01, dial_window[1], dial_window[0]], center = true);
+                translate([side_t + 0.02, 0, 0]) cube([0.01, dial_window[1] + 3, dial_window[0] + 3], center = true);
+            }
         // T-slot, open towards the front
         translate([v("slot_x") - slot_neck[0] / 2, y0 - slot_boss[1] - 0.01, d - slot_len])
             cube([slot_neck[0], slot_neck[1] + 0.02, slot_len + 0.01]);
@@ -50,26 +90,33 @@ module hood() {
             cube([slot_head[0], slot_head[1], slot_len + 0.01]);
         // peep hole for the charge LED (top wall or floor)
         led = v("led");
-        translate([bx + led[0], led[1] == "top" ? top - wall - 0.01 : y0 - 0.01, board_z0() + 1.5])
+        translate([bx + led[0], led[1] == "top" ? top - wall - 0.01 : y0 - 0.01, bf - 4])
             rotate([-90, 0, 0]) cylinder(d = led_hole_d, h = floor_t + 0.02);
         // inserts in the bosses
         for (p = hood_boss_pos())
             translate([p[0], p[1], back_t - 0.01]) cylinder(d = insert_d, h = insert_depth);
         // groove for the back part's hook tab
-        translate([v("tab")[0] - v("tab")[1] / 2 - clr, y0 + 0.8, back_t - clr])
-            cube([v("tab")[1] + 2 * clr, floor_t, 2.2 + 2 * clr]);
+        translate([v("tab")[0] - v("tab")[1] / 2 - clr, y0 + 0.8, back_t - 0.01])
+            cube([v("tab")[1] + 2 * clr, floor_t - 0.8 + 0.01, 2.2 + clr + 0.01]);
         // USB-C opening below the board's socket
         translate([bx + v("usb_x") - usb_open_w / 2, y0 - 0.01, board_z0()])
             cube([usb_open_w, floor_t + 0.02, b[2]]);
-        // battery-cable groove in the floor
         bat_x = bx + v("bat_x");
-        if (v("battery_pos") == "behind")
-            // 5.79: from the connector straight back to the battery
-            translate([bat_x - cable_groove[0] / 2, y0 + floor_t - cable_groove[1], web_t - 0.01])
-                cube([cable_groove[0], cable_groove[1] + 0.01, d - front_t - web_t]);
+        if (v("bat_bay"))
+            // 5.79: bay below the BAT connector, open towards the battery
+            translate([bat_x - bay[0] / 2, y0 - bay[1] + wall, back_t - 0.01])
+                cube([bay[0], bay[1] - wall + floor_t + 0.02, bf - back_t + 0.01]);
         else
-            // 2.1: from the battery (left) under the board edge to the connector
+            // 2.1: groove from the battery (left) under the board edge to the connector
             translate([v("battery_x"), y0 + floor_t - cable_groove[1], board_z0() + 1])
                 cube([bat_x - v("battery_x") + cable_groove[0], cable_groove[1] + 0.01, cable_groove[0]]);
+    }
+    // key nubs: inwards to just short of the switch plunger, outwards as
+    // a tactile mark that stands proud of the wall
+    for (k = [v("keys")[0], v("keys")[2]]) {
+        skin_in = xr - side_t + key_pocket;            // inner face of the skin
+        tip = xr - side_t - clr + key_protrude;        // plunger tip
+        translate([tip + 0.2, by + k - 2, kz - 1.5]) cube([skin_in - tip - 0.2 + 0.01, 4, 3]);
+        translate([xr - 0.01, by + k - 2, kz - 1.5]) cube([0.8 + 0.01, 4, 3]);
     }
 }

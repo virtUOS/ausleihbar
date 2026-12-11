@@ -2,7 +2,9 @@
 
 A printable case for the e-ink door signs (ADR-0022, `docs/door-displays.md`).
 It holds the board **and** its battery and clips onto the existing 150 × 150 mm
-door sign without drilling. Two security grub screws clamp it to the sign's
+door sign without drilling. Two printed parts: a back part that clips onto the
+sign and a one-piece hood (front frame, top, floor, both side walls). Every
+screw goes in from the wall side, so none can be reached while the case hangs. Two security grub screws clamp it to the sign's
 aluminium rails. Charging happens on the wall: a power bank hangs from the
 case in a separate cradle.
 
@@ -10,8 +12,8 @@ case in a separate cradle.
 
 | Variant | Use | Board | Battery | Outer size (W × H × D from the wall) |
 |---|---|---|---|---|
-| `5.79` | meeting rooms and other rooms | Elecrow acrylic sandwich 168 × 57 × 9 | EEMB LP103395, 95 × 33 × 10, behind the board | 183 × 68 × 25 mm |
-| `2.1` | single offices | bare PCB 63 × 31 × 15 | 55 × 35 × 10, left of the board | 150 × 49 × 20 mm |
+| `5.79` | meeting rooms and other rooms | CrowPanel 168 × 57 with its glued white end pieces; screwed to the back part through its five standoffs | EEMB LP103395, 95 × 33 × 10, behind the board | 172.6 × 62.6 × 25 mm |
+| `2.1` | single offices | bare PCB 63 × 31 × 15, no mounting holes: pressed against the front frame | 55 × 35 × 10, left of the board | 150 × 49 × 20 mm |
 
 The case sits 20 mm above the sign so a USB-C plug fits between them.
 
@@ -22,9 +24,8 @@ The case sits 20 mm above the sign so a USB-C plug fits between them.
 | `case.scad` | entry point: pick `variant` and `part` (OpenSCAD customizer) |
 | `params.scad` | **every dimension**, the variant table and estimates marked "measure" |
 | `bracket.scad` | the clip: hidden tongue behind the sign, bridge, front lip with the grub screws |
-| `back.scad` | plate on the wall, web to the bracket, battery ribs, screw holes |
-| `hood.scad` | front with the display window, top wall, floor with USB-C opening and cradle T-slot |
-| `endcap.scad` | silver end caps; the right one has flexure keys (MENU, EXIT) and the dial opening |
+| `back.scad` | plate on the wall, web to the bracket, battery ribs; 5.79: pillars under the standoffs; 2.1: pads pressing the board |
+| `hood.scad` | one piece: front frame with the display window, top, floor (USB-C opening, BAT plug bay, cradle T-slot), side walls; the right wall has flexure keys (MENU, EXIT) and the dial slot |
 | `cradle.scad` | cradle for the power bank (VRURC 20000 mAh, 107 × 69.5 × 25 mm) |
 | `tests/check_parts.py` | renders every part of both variants and checks sizes, clashes and the USB-C space |
 | `previews/` | rendered pictures of every part |
@@ -46,18 +47,23 @@ sign's right edge. Then check:
 First print (2026-12): tongue 3.4 mm and lip clearance 0.5 mm gave about 1 mm
 play front to back; now 3.7 / 0.2 mm.
 
-Then measure the boards and check the values marked "measure" in
-`params.scad`: USB-C position (`usb_x`), battery connector position (`bat_x`),
-key positions (`keys`, `key_z`), the charge LED (`led`) and the display window
-(`window`, `window_dx`, `window_dy`).
+Measured so far: USB-C (`usb_x`), keys along the edge (`keys`), the 5.79"
+standoffs (`holes`, from a photo). Still estimates, marked "measure" in
+`params.scad`:
+
+- 5.79": depth from the display front to the standoff ends (`board[2]`, 7 mm)
+  and the standoff thread (M2.5 assumed, `board_screw_d`);
+- both: how far the switch plungers stand past the board edge
+  (`key_protrude`, 1 mm) and how deep the keys sit (`key_z`);
+- 2.1": the visible display area (`window`, `window_d`) and the two
+  connectors the pads press on (`pads`).
 
 ## Parts per sign
 
 | Part | Count | Colour |
 |---|---|---|
-| `back` | 1 | white |
-| `hood` | 1 | white |
-| `endcap_left`, `endcap_right` | 1 each | silver |
+| `back` | 1 | any |
+| `hood` | 1 | any |
 | `cradle` | 1 per charging kit, not per sign | any |
 
 Export all STLs at once with
@@ -66,45 +72,55 @@ Export all STLs at once with
 
 ### Hardware per sign
 
-- 8 × M3 heat-set inserts (up to 5.7 mm long, Ø 4 mm hole, 6 mm deep): 2 in the bracket lip,
-  2 in the hood bosses, 4 in the end caps
-- 6 × M3 × 6 button-head screws (ISO 7380) from the wall side
-  (hood + end caps); their heads sit flush in the counterbores of the back plate
+- 2 × M3 heat-set inserts in the bracket lip (up to 5.7 mm long, Ø 4 mm hole,
+  6 mm deep), plus 2 in the hood bosses on the 2.1"
+- 5.79": 5 × M2.5 × 18 button-head screws (ISO 7380) from the wall side
+  through the pillars into the board's standoffs (replace the short original
+  screws; check the standoff thread first)
+- 2.1": 2 × M3 × 6 button-head screws (ISO 7380) from the wall side into the hood
 - 2 × M3 × 6–8 **security grub screws, Torx with pin**, plus the matching bit
-- double-sided foam tape for the battery (optional)
+- double-sided foam tape for the battery (the 5.79" battery has about 3 mm
+  room towards the board)
 
 ## Print settings
 
 - **PETG or ASA**, not PLA: corridors get warm, and PLA creeps under clamping load.
 - 0.2 mm layers, 4 walls, 30 % infill; the clip at 100 % infill.
 - Orientation:
-  - `back` **standing on its bottom edge**: tongue and front lip stand on the
-    bed, the bridge spans the 7 mm between them, the plate rises vertically.
-    Use a brim. The small battery ribs and the hook tab overhang 1.5–2 mm.
-  - `hood` **front face down**: the screw bosses have 45° wedges, the board
-    stops grow from the front; the T-slot boss is then on top. The window and
-    the USB-C opening bridge short spans.
-  - end caps on their outer face.
+  - `back` **lying on its wall side**: plate, tongue, pillars and ribs grow
+    straight up. Only the two front lips of the clip need support (tree
+    supports from the tongue, painted on in the slicer).
+  - `hood` **front face down**: side walls, top and floor stand vertically, the
+    screw bosses (2.1) have 45° wedges, the T-slot boss is on top. The window
+    and the USB-C opening bridge short spans.
   - `cradle` standing upright (cup floor down) with **tree supports under the
-    plate** that carries the T-tab — the only part that needs supports.
-- End caps in silver filament, or print everything in one job with AMS or the
-  H2D's second nozzle.
+    plate** that carries the T-tab.
 
 ## Assembly
 
-1. Melt in the inserts: bracket lip (from the rail side), hood bosses, end caps.
-2. Lay the hood face down and put the board in behind the window, USB-C over
-   the floor opening, under the stops.
-3. Put the battery between its ribs on the back part and plug it in; lay the
-   cable in the floor groove of the hood.
-4. Place the end caps beside the hood, then lay the back part on top (its tab
-   drops into the floor groove of the hood) and drive all six screws from the
-   wall side: two into the hood, two into each end cap.
+1. Melt the inserts into the bracket lip (from the rail side) and, on the
+   2.1", into the two hood bosses.
+2. Lay the hood face down and put the board in from behind, display against
+   the front frame, keys towards the right wall, USB-C over the floor opening.
+3. Plug in the battery:
+   - 5.79": the BAT plug points down into the bay below the floor; fold the
+     cable back up behind the board. Stick the battery onto the back part
+     between its ribs, on the floor line.
+   - 2.1": battery into the left end of the hood, cable through the floor
+     groove to the connector.
+4. Lay the back part on (its tab drops into the floor groove) and screw it
+   from the wall side:
+   - 5.79": the five M2.5 screws through the pillars into the standoffs. They
+     pull the board back onto the pillars and so clamp the hood between the
+     board and the back part.
+   - 2.1": the two M3 screws into the hood; the pads press the board into the
+     front frame.
 5. Turn in the two security grub screws until they just stand out at the back
    of the lip.
 6. Push the case onto the sign from above, tongue behind the aluminium plate,
-   and tighten the two grub screws with the Torx-pin bit until it sits firm.
-   Do not over-tighten: the screws press on the aluminium rail.
+   side stops against the sign's edges, and tighten the two grub screws with
+   the Torx-pin bit until it sits firm. Do not over-tighten: the screws press
+   on the aluminium rail.
 
 ## Charging
 
@@ -118,16 +134,19 @@ the T-slot, so do not pull on the cable.
 ## Checks
 
 ```bash
-python3 tests/check_parts.py            # about 3 minutes
+python3 tests/check_parts.py            # about 10 minutes
 python3 tests/check_parts.py --previews # also regenerates previews/
 ```
 
 The script fails on any OpenSCAD warning, on wrong sizes, on overlaps between
-parts or with the board/battery dummies, and if anything blocks the USB-C plug.
+parts or with the board/battery/plunger/plug dummies, if anything blocks the
+USB-C plug or the thumb dial, if a board screw misses its pillar (5.79) or the
+pads miss the board (2.1), and if the board or battery can move.
 
 ## Deutsch — Kurzfassung
 
-Gehäuse für die Türschilder, wird ohne Bohren auf das vorhandene Schild
+Gehäuse für die Türschilder aus zwei Druckteilen (Rückteil mit Klemme,
+einteilige Haube). Es wird ohne Bohren auf das vorhandene Schild
 gesteckt und mit zwei Sicherheits-Madenschrauben (Torx mit Stift) an den
 Alu-Leisten festgeklemmt. Zuerst `bracket_test` drucken und am echten Schild
 ausprobieren, dann die Werte in `params.scad` anpassen. Material PETG oder ASA.

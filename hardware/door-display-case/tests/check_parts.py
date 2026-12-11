@@ -78,7 +78,7 @@ def log_problems(log, part=""):
         if not l.startswith(("WARNING", "ERROR")) or "top level object is empty" in l:
             continue
         # assembly and probes combine touching parts, never printed as one
-        if (part == "assembly" or part.startswith(("clash", "usb_probe", "battery_shift", "board_shift"))) and "2-manifold" in l:
+        if (part == "assembly" or part.startswith(("clash", "usb_probe", "battery_shift", "board_shift", "dial_probe", "screw_probe", "pad_probe"))) and "2-manifold" in l:
             continue
         problems.append(l)
     return problems
@@ -93,42 +93,44 @@ CASES = [
      [(-P["test_len"] / 2, P["test_len"] / 2 + P["bracket_end_extra"]),
       (-P["tongue_len"], P["bridge_t"]),
       (0, P["sign_wall_gap"] + P["sign_t"] + P["lip_clear"] + P["lip_t"])]),
-    ("5.79", "back", [(-91.5, 91.5), (-P["tongue_len"], 86), (0, 18.5)]),
-    ("2.1", "back", [(-77, 77), (-P["tongue_len"], 67), (0, 18.5)]),
-    ("5.79", "hood", [(-84.5, 84.5), (14, 88), (0, 25)]),
-    ("2.1", "hood", [(-68, 68), (14, 69), (0, 20)]),
-    ("5.79", "endcap_right", [(84.5, 91.5), (20, 88), (3, 25)]),
-    ("5.79", "endcap_left", [(-91.5, -84.5), (20, 88), (3, 25)]),
-    ("2.1", "endcap_right", [(68, 75), (20, 69), (3, 20)]),
-    ("2.1", "endcap_left", [(-75, -68), (20, 69), (3, 20)]),
-    ("5.79", "assembly", [(-91.5, 91.5), (-P["tongue_len"], 88), (0, 25)]),
+    ("5.79", "back", [(-86.3, 86.3), (-P["tongue_len"], 82.6), (0, 18.2)]),
+    ("2.1", "back", [(-77, 77), (-P["tongue_len"], 69), (0, 18.2)]),
+    # one-piece hood: as wide as the back plate, the right key nubs 0.8 proud
+    ("5.79", "hood", [(-86.3, 87.1), (10, 82.6), (3, 25)], {"tol": 0.05}),
+    ("2.1", "hood", [(-75, 75.8), (14, 69), (3, 20)], {"tol": 0.05}),
+    ("5.79", "assembly", [(-86.3, 87.1), (-P["tongue_len"], 82.6), (0, 25)]),
     ("2.1", "assembly", [(-77, 77), (-P["tongue_len"], 69), (0, 20)]),
+    # board, battery, switch plungers and BAT plug must not touch the case
     ("5.79", "clash_content", "empty"),
     ("2.1", "clash_content", "empty"),
     ("5.79", "clash_back_hood", "empty"),
     ("2.1", "clash_back_hood", "empty"),
-    ("5.79", "clash_caps", "empty"),
-    ("2.1", "clash_caps", "empty"),
     ("5.79", "cradle", [(45 - 37.35, 45 + 37.35), (-99.3, 18.8), (11, 24 + 30.2)]),
     ("2.1", "cradle", [(-45 - 37.35, -45 + 37.35), (-99.3, 18.8), (6, 19 + 30.2)]),
     ("5.79", "clash_cradle", "empty"),
     ("2.1", "clash_cradle", "empty"),
-    ("5.79", "hood", [(-84.2, 84.2), None, None], {"tol": 0.05}),
-    ("2.1", "hood", [(-67.7, 67.7), None, None], {"tol": 0.05}),
     ("5.79", "usb_probe", "empty"),
     ("2.1", "usb_probe", "empty"),
+    # the thumb dial's edge must be reachable through the right wall
+    ("5.79", "dial_probe", "empty"),
+    ("2.1", "dial_probe", "empty"),
+    # the screws must hit the pillars (5.79) and the pads must reach the board (2.1)
+    ("5.79", "screw_probe", "hit"),
+    ("2.1", "pad_probe", "hit"),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 2, "shift_y": 0}}),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 2}}),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": -2}}),
     ("5.79", "board_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 2}}),
     ("5.79", "board_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
+    ("5.79", "board_shift", "hit", {"defines": {"shift_x": 2, "shift_y": 0}}),
     ("2.1", "battery_shift", "hit", {"defines": {"shift_x": 2, "shift_y": 0}}),
     ("2.1", "battery_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
     ("2.1", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 2}}),
     ("2.1", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": -2}}),
     ("2.1", "board_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 2}}),
     ("2.1", "board_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
+    ("2.1", "board_shift", "hit", {"defines": {"shift_x": 2, "shift_y": 0}}),
 ]
 
 
@@ -158,7 +160,7 @@ def check_case(variant, part, expect, tol=TOL, extra=None):
     return errors
 
 
-PRINTED = ["bracket_test", "back", "hood", "endcap_left", "endcap_right", "cradle"]
+PRINTED = ["bracket_test", "back", "hood", "cradle"]
 
 
 def write_previews():
