@@ -1,0 +1,68 @@
+// Back part: plate on the wall that closes the hood, web down to the clip-on
+// bracket, battery ribs, and the board fixing:
+//  5.79: pillars under the board's standoffs, M2.5 screws from the wall side;
+//  2.1:  pads pressing the board's two connectors against the hood frame,
+//        M3 screws from the wall side into inserts in the hood.
+// All screw heads sit on the wall side: unreachable while the case hangs.
+
+// [x, y] of the board standoffs in case coordinates
+function hole_pos() = [for (h = v("holes")) [board_x0() + h[0], board_y0() + h[1]]];
+
+module back() {
+    w = v("outer_w");
+    h = v("outer_h");
+    y0 = usb_gap;
+    bat = v("battery");
+    bp = battery_pos();
+    union() {
+        difference() {
+            union() {
+                // plate under the whole hood
+                translate([-w / 2, y0, 0]) cube([w, h, back_t]);
+                // web down to the bracket, flush with the tongue
+                translate([-sign_w / 2 - bracket_end_extra, 0, 0])
+                    cube([sign_w + 2 * bracket_end_extra, y0 + 0.01, web_t]);
+                // hook tab that drops into the groove of the hood floor
+                translate([v("tab")[0] - v("tab")[1] / 2, y0 + 1, back_t - 0.01]) cube([v("tab")[1], floor_t - 1, 2.2]);  // flush with the floor top
+                // pillars under the standoffs: the board sits `frame_gap`
+                // behind the front frame
+                for (p = hole_pos())
+                    translate([p[0], p[1], back_t - 0.01])
+                        cylinder(d = pillar_d, h = board_z0() - frame_gap - back_t + 0.01);
+                // lock block: fills the place the locking bar was slid in from
+                if (v("bar"))
+                    translate([bar_lock_x0(), bar_y0() + 15, back_t - 0.01])
+                        cube([bar_slide - 2 * clr, bar_len() - 30, bar_z0() + bar[1] - back_t + 0.01]);
+            }
+            // board screws through the pillars, counterbored from the wall side
+            for (p = hole_pos())
+                translate([p[0], p[1], -0.01]) {
+                    cylinder(d = board_screw_d, h = board_z0() + 0.02);
+                    cylinder(d = board_screw_head_d, h = board_screw_head_h);
+                }
+            // hood screws (2.1), counterbored from the wall side
+            for (p = hood_boss_pos())
+                translate([p[0], p[1], -0.01]) {
+                    cylinder(d = hood_screw_d, h = back_t + 0.02);
+                    cylinder(d = hood_screw_head_d, h = hood_screw_head_h);
+                }
+        }
+        bracket(sign_w);
+        // battery ribs: the battery stands on the floor; ribs at its upper
+        // corners and along both sides (a side wall replaces the left ribs)
+        for (sx = [-1, 1]) if (sx > 0 || bp[0] - clr > -w / 2 + side_t + 1) {
+            cx = sx > 0 ? bp[0] + bat[0] + clr : bp[0] - clr;   // outside of the X face
+            cy = bp[1] + bat[1] + clr;                           // above the battery
+            // rib along the X face (stops movement in X)
+            translate([sx > 0 ? cx : cx - 1.5, bp[1] + 4, back_t - 0.01]) cube([1.5, bat[1] - 4, 6]);
+            // rib above the battery (stops movement up), overlaps the X rib
+            translate([sx > 0 ? cx - 6 : cx - 1.5, cy, back_t - 0.01]) cube([7.5, 1.5, 6]);
+        }
+        if (bp[0] - clr <= -w / 2 + side_t + 1)
+            translate([bp[0] - 0.01, bp[1] + bat[1] + clr, back_t - 0.01]) cube([7.5, 1.5, 6]);
+        // pads pressing the board's connectors into the frame (2.1)
+        for (p = v("pads"))
+            translate([board_x0() + p[0] - p[2] / 2, board_y0() + p[1] - p[3] / 2, back_t - 0.01])
+                cube([p[2], p[3], board_front() - p[4] + press - back_t + 0.01]);
+    }
+}

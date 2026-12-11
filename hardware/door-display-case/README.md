@@ -1,0 +1,158 @@
+# Door-display case
+
+A printable case for the e-ink door signs (ADR-0022, `docs/door-displays.md`).
+It holds the board **and** its battery and clips onto the existing 150 × 150 mm
+door sign without drilling. Two printed parts: a back part that clips onto the
+sign and a one-piece hood (front frame, top, floor, both side walls). Every
+screw goes in from the wall side, so none can be reached while the case hangs. Two security grub screws clamp it to the sign's
+aluminium rails. Charging happens on the wall: a power bank hangs from the
+case in a separate cradle.
+
+![5.79" case with cradle above the sign](previews/5.79-assembly_sign.png)
+
+| Variant | Use | Board | Battery | Outer size (W × H × D from the wall) |
+|---|---|---|---|---|
+| `5.79` | meeting rooms and other rooms | CrowPanel 168 × 57 with its glued white end pieces; screwed to the back part through its five standoffs | EEMB LP103395, 95 × 33 × 10, behind the board | 172.6 × 62.6 × 25 mm |
+| `2.1` | single offices | bare PCB 63 × 31 × 11.5, no mounting holes: pressed against the front frame | 55 × 35 × 10, left of the board | 150 × 49 × 16.5 mm |
+
+The case sits 20 mm above the sign so a USB-C plug fits between them.
+
+## Files
+
+| File | Content |
+|---|---|
+| `case.scad` | entry point: pick `variant` and `part` (OpenSCAD customizer) |
+| `params.scad` | **every dimension**, the variant table and estimates marked "measure" |
+| `bracket.scad` | the clip: hidden tongue behind the sign, bridge, front lip with the grub screws |
+| `back.scad` | plate on the wall, web to the bracket, battery ribs; 5.79: pillars under the standoffs; 2.1: pads pressing the board |
+| `hood.scad` | one piece: front frame with the display window, top, floor (USB-C opening, BAT plug bay, cradle T-slot), side walls; the right wall has flexure keys (MENU, EXIT) and the dial slot |
+| `cradle.scad` | cradle for the power bank (VRURC 20000 mAh, 107 × 69.5 × 25 mm) |
+| `tests/check_parts.py` | renders every part of both variants and checks sizes, clashes and the USB-C space |
+| `previews/` | rendered pictures of every part |
+
+## Print the test piece first
+
+`bracket_test` is a 30 mm section of the clip with one screw. It prints in a few
+minutes. Push it from above over the top edge at the right end of a real sign
+(not along the side rail), until its closed end (the side stop) touches the
+sign's right edge. Then check:
+
+1. **Tongue:** does it slide into the gap behind the aluminium plate without
+   force, and without play? Tune `tongue_t` (must stay below 4).
+2. **Lip and bridge:** does the lip sit close to the rail? Tune `sign_t`,
+   `lip_clear`, `rail_step`.
+3. **Screw:** does it hit the middle of the side rail? Tune `rail_w`.
+4. **Side stop:** does it clear the acrylic's lock screw? Tune `stop_h`.
+
+First print (2026-12): tongue 3.4 mm and lip clearance 0.5 mm gave about 1 mm
+play front to back; now 3.7 / 0.2 mm.
+
+Measured so far: USB-C (`usb_x`), keys along the edge (`keys`), the 5.79"
+standoffs (`holes`, from a photo). Still estimates, marked "measure" in
+`params.scad`:
+
+- 5.79": the standoff thread (M2.5 assumed, `board_screw_d`; display front
+  to the standoff ends measured 6.5 mm);
+- both: how deep the keys sit behind the display front (`key_z`);
+- 2.1": the depth of the lower white connector the second pad presses on
+  (`pads`; the upper one measured 11.5 mm).
+
+## Parts per sign
+
+| Part | Count | Colour |
+|---|---|---|
+| `back` | 1 | any |
+| `hood` | 1 | any |
+| `bar` | 1 (5.79" only; print lying flat) | any |
+| `cradle` | 1 per charging kit, not per sign (one per variant: its plate follows the hood depth) | any |
+
+Export all STLs at once with
+`python3 tests/check_parts.py --export stl/`, or one at a time:
+`openscad -o hood.stl -D 'variant="2.1"' -D 'part="hood"' case.scad`.
+
+### Hardware per sign
+
+- 2 × M3 heat-set inserts in the bracket lip (up to 5.7 mm long, Ø 4 mm hole,
+  6 mm deep), plus 2 in the hood bosses on the 2.1"
+- 5.79": 5 × M2.5 × 18 button-head screws (ISO 7380) from the wall side
+  through the pillars into the board's standoffs (replace the short original
+  screws; check the standoff thread first)
+- 2.1": 2 × M3 × 6 button-head screws (ISO 7380) from the wall side into the hood
+- 2 × M3 × 6–8 **security grub screws, Torx with pin**, plus the matching bit
+- double-sided foam tape for the battery (the 5.79" battery has about 3 mm
+  room towards the board)
+
+## Print settings
+
+- **PETG or ASA**, not PLA: corridors get warm, and PLA creeps under clamping load.
+- 0.2 mm layers, 4 walls, 30 % infill; the clip at 100 % infill.
+- Orientation:
+  - `back` **lying on its wall side**: plate, tongue, pillars and ribs grow
+    straight up. Only the two front lips of the clip need support (tree
+    supports from the tongue, painted on in the slicer).
+  - `hood` **front face down**: side walls, top and floor stand vertically, the
+    screw bosses (2.1) have 45° wedges, the T-slot boss is on top. The window
+    and the USB-C opening bridge short spans.
+  - `cradle` standing upright (cup floor down) with **tree supports under the
+    plate** that carries the T-tab.
+
+## Assembly
+
+1. Melt the inserts into the bracket lip (from the rail side) and, on the
+   2.1", into the two hood bosses.
+2. Lay the hood face down and put the board in from behind, display against
+   the front frame, keys towards the right wall, USB-C over the floor opening.
+3. Plug in the battery:
+   - 5.79": the BAT plug points down into the bay below the floor; fold the
+     cable back up behind the board. Stick the battery onto the back part
+     between its ribs, on the floor line.
+   - 2.1": battery into the left end of the hood, cable through the floor
+     groove to the connector.
+4. 5.79" only: lay the locking bar (`bar`) upright on the back of the board,
+   about 5 mm left of the two small ledges on the hood floor and under the top
+   wall, and slide it right under the ledges up to their stops. It keeps the
+   hood from being pulled off forwards once the board is screwed.
+5. Lay the back part on (its tab drops into the floor groove) and screw it
+   from the wall side:
+   - 5.79": the five M2.5 screws through the pillars into the standoffs. The
+     back part's lock block drops into the gap left of the bar, so the bar
+     can no longer slide out.
+   - 2.1": the two M3 screws into the hood; the pads press the board into the
+     front frame.
+6. Turn in the two security grub screws until they just stand out at the back
+   of the lip.
+7. Push the case onto the sign from above, tongue behind the aluminium plate,
+   side stops against the sign's edges, and tighten the two grub screws with
+   the Torx-pin bit until it sits firm. Do not over-tighten: the screws press
+   on the aluminium rail.
+
+## Charging
+
+Slide the cradle's T-tab into the slot under the case from the front, put the
+power bank in, and connect it to the display's USB-C socket with a short cable
+(an angled plug is tidiest). The board's charge LED glows through a small peep
+hole — in the top wall on the 5.79", in the floor on the 2.1" — and goes off
+when the battery is full. Take the cradle away afterwards; it is only held by
+the T-slot, so do not pull on the cable.
+
+## Checks
+
+```bash
+python3 tests/check_parts.py            # about 10 minutes
+python3 tests/check_parts.py --previews # also regenerates previews/
+```
+
+The script fails on any OpenSCAD warning, on wrong sizes, on overlaps between
+parts or with the board/battery/plunger/plug dummies, if anything blocks the
+USB-C plug or the thumb dial, if a board screw misses its pillar (5.79) or the
+pads miss the board (2.1), and if the board or battery can move.
+
+## Deutsch — Kurzfassung
+
+Gehäuse für die Türschilder aus zwei Druckteilen (Rückteil mit Klemme,
+einteilige Haube). Es wird ohne Bohren auf das vorhandene Schild
+gesteckt und mit zwei Sicherheits-Madenschrauben (Torx mit Stift) an den
+Alu-Leisten festgeklemmt. Zuerst `bracket_test` drucken und am echten Schild
+ausprobieren, dann die Werte in `params.scad` anpassen. Material PETG oder ASA.
+Geladen wird an der Wand: Powerbank in die Ladeschale, Schale von vorn in die
+Nut unter dem Gehäuse schieben.
