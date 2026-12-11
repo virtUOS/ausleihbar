@@ -11,7 +11,7 @@ django-modeltranslation==0.20.6
 psycopg[binary]==3.3.9
 mozilla-django-oidc==5.0.2
 # Used to encrypt stored third-party secrets at rest (per-pool GitLab token).
-cryptography==50.0.2
+cryptography==51.0.1
 holidays==0.109
 
 Pillow==13.0.0
