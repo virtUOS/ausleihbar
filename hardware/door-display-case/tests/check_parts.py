@@ -182,9 +182,10 @@ def export_stls(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     for variant in ("5.79", "2.1"):
         for part in PRINTED:
-            if part in ("bracket_test", "cradle") and variant == "2.1":
+            if part == "bracket_test" and variant == "2.1":
                 continue
-            name = part if part in ("bracket_test", "cradle") else f"{variant}-{part}"
+            # the cradle's plate length follows the hood depth: one per variant
+            name = part if part == "bracket_test" else f"{variant}-{part}"
             stl = os.path.join(out_dir, f"{name}.stl")
             subprocess.run([OPENSCAD, "-o", stl, "-D", f'variant="{variant}"', "-D", f'part="{part}"',
                             CASE], capture_output=True, text=True)
