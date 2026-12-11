@@ -50,21 +50,21 @@ V579 = [
     ["outer_w", 183], ["outer_h", 68], ["depth", 25],
     ["board", [168, 57, 9]], ["battery", [95, 33, 10]],
     ["battery_pos", "behind"], ["battery_x", -22],
-    ["usb_x", 47], ["bat_x", 30],
+    ["usb_x", 47.5], ["bat_x", 32],      // measured: socket left edge 43 mm from the board edge; JST from photo
     ["window", [140, 48.7]],             // active area 139 x 47.7 + margin
-    ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT: Y from board bottom (measure)
+    ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT plunger centres: Y from board bottom (measured: plungers 28 mm outer edge to outer edge)
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
-    ["tab", [0, 60]],
+    ["tab", [0, 60]],                    // hook tab of the back part: X centre, width
     ["slot_x", 45],                      // cradle T-slot under the case (right of USB-C)
-    ["led", [55, "top"]],                // measure: charge LED X from board left; wall with the peep hole                    // hook tab of the back part: X centre, width
+    ["led", [55, "top"]],                // measure: charge LED X from board left; wall with the peep hole
 ];
 V21 = [
     ["outer_w", 150], ["outer_h", 49], ["depth", 20],
     ["board", [63, 31, 15]], ["battery", [55, 35, 10]],
     ["battery_pos", "left"], ["battery_x", -40],
-    ["usb_x", 30], ["bat_x", 20],
+    ["usb_x", 30.5], ["bat_x", 21],      // measured: socket left edge 26 mm from the board edge; JST from photo
     ["window", [57.5, 28.7]],            // measure: active area of the 2.13" panel
-    ["keys", [26.6, 15.6, 5.5]],
+    ["keys", [26.9, 16.2, 4.3]],         // measured: plungers 25 mm outer to outer, EXIT ~4 mm from the bottom; photo
     ["key_z", -4],
     ["tab", [-3, 14]],
     ["slot_x", -45],

@@ -37,6 +37,6 @@ module endcap(side = "left") {
     // nubs on the key tongues, reaching to the key
     if (side == "right")
         for (k = [keys[0], keys[2]])
-            translate([w / 2 + 0.6, ky + k - 1.5, kz - 1.5])
-                cube([endcap_w - skin_t - 0.6 + 0.01, 3, 3]);
+            translate([w / 2 + 0.6, ky + k - 2, kz - 1.5])  // 4 mm tall: tolerates ±1 mm
+                cube([endcap_w - skin_t - 0.6 + 0.01, 4, 3]);
 }
