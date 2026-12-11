@@ -60,7 +60,7 @@ pillar_d = 5;           // pillars under the board's standoffs (clear of the sid
 // front) and bottom edge; battery_x = battery centre in case coordinates.
 V579 = [
     ["outer_w", 172.6], ["outer_h", 62.6], ["depth", 25],
-    ["board", [168, 57, 7]],             // measure: depth display front -> standoff ends (estimate)
+    ["board", [168, 57, 6.5]],           // measured: display front to the standoff end faces
     ["battery", [95, 33, 10]], ["battery_x", -22],   // on the floor, behind the board, below the pin header
     ["usb_x", 47.5], ["bat_x", 32],      // measured: socket left edge 43 mm from the board edge; JST from photo
     ["bat_bay", true],                   // BAT plug points down: bay below the floor hides plug and cable
@@ -74,8 +74,8 @@ V579 = [
     ["led", [55, "top"]],                // charge LED X from board left; wall with the peep hole
 ];
 V21 = [
-    ["outer_w", 150], ["outer_h", 49], ["depth", 20],
-    ["board", [63, 31, 15]],             // t up to the two white connectors on the back
+    ["outer_w", 150], ["outer_h", 49], ["depth", 16.5],   // 11.5 board + 2 front + 3 back
+    ["board", [63, 31, 11.5]],           // measured (caliper): display front to the top white connector
     ["battery", [55, 35, 10]], ["battery_x", -45.2],  // on the floor against the left wall
     ["usb_x", 30.5], ["bat_x", 21],      // measured: socket left edge 26 mm from the board edge; JST from photo
     ["bat_bay", false],
@@ -83,7 +83,7 @@ V21 = [
     ["keys", [26.9, 16.2, 4.3]],         // measured: plungers 25 mm outer to outer, EXIT ~4 mm from the bottom; photo
     ["key_z", -4],
     ["holes", []],
-    ["pads", [[27.9, 29, 10, 4], [47.3, 4.2, 10, 4]]],  // x, y centre, w, h: the two white connectors (photo)
+    ["pads", [[27.9, 29, 10, 4, 11.5], [47.3, 4.2, 10, 4, 11.5]]],  // x, y centre, w, h, depth from the display front: the two white connectors (top measured, bottom: measure)
     ["tab", [-3, 14]],
     ["slot_x", -45],
     ["led", [3, "bottom"]],
@@ -105,15 +105,15 @@ bay = [12, 10];         // 5.79: width, depth below the floor of the BAT plug ba
 jst_plug = [8, 4.5, 9]; // BAT plug + cable bend below the connector: w, t, length (for clash checks)
 boss_d = 6;             // insert bosses
 led_hole_d = 3;         // peep hole for the charge LED
-key_protrude = 1.0;     // measure: switch plunger tip beyond the board edge
+key_protrude = 1.0;     // measured: switch plunger tip beyond the board edge
 key_pocket = 1.3;       // pocket in the side wall in front of each switch (leaves the flexure skin)
-dial_window = [8, 18];  // opening for the thumb dial: Z, Y (chamfered outside)
+dial_window = [7.5, 18];  // opening for the thumb dial: Z, Y (chamfered outside)
 
 // --- Charging cradle (power bank VRURC 20000 mAh) -----------------------------
 pb = [69.5, 107, 25];   // power bank standing upright: width, height, thickness
 pb_clear = 0.6;
 cup_h = 50;             // the cup holds the lower part of the power bank
-slot_len = 15;          // T-slot under the case, open at the front
+slot_len = 12;          // T-slot under the case, open at the front (fits the 16.5 mm deep 2.1")
 slot_neck = [6, 2.5];   // width, height
 slot_head = [14, 2.5];
 slot_boss = [24, 6];    // width, height of the boss below the floor

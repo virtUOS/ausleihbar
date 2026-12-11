@@ -46,7 +46,7 @@ module printed() { back(); hood(); }
 // the pads press into the board on purpose: left out of the clash check
 module printed_no_pads() { difference() { printed(); for (p = v("pads"))
     translate([board_x0() + p[0] - p[2] / 2 - 0.01, board_y0() + p[1] - p[3] / 2 - 0.01, back_t])
-        cube([p[2] + 0.02, p[3] + 0.02, board_z0() + press]); } }
+        cube([p[2] + 0.02, p[3] + 0.02, board_front() - p[4] + press - back_t + 0.01]); } }
 
 // Debugging: which single part overlaps the content / another part.
 other = "hood";

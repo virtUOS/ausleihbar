@@ -59,6 +59,6 @@ module back() {
         // pads pressing the board's connectors into the frame (2.1)
         for (p = v("pads"))
             translate([board_x0() + p[0] - p[2] / 2, board_y0() + p[1] - p[3] / 2, back_t - 0.01])
-                cube([p[2], p[3], board_z0() + press - back_t + 0.01]);
+                cube([p[2], p[3], board_front() - p[4] + press - back_t + 0.01]);
     }
 }

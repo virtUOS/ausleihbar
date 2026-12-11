@@ -7,7 +7,8 @@ module cradle() {
     d = v("depth");
     sx = v("slot_x");
     in = [pb[0] + 2 * pb_clear, pb[2] + 2 * pb_clear];   // cup inside: X, Z
-    cup_z0 = d - 1;                                     // back of the cup
+    lip_front = sign_wall_gap + sign_t + lip_clear + lip_t;
+    cup_z0 = max(d - 1, lip_front + 0.5);              // back of the cup, in front of the clip's lip
     plate_top = y0 - slot_boss[1] - 0.3;
     pb_top = plate_top - 3 - 1;
     pb_bottom = pb_top - pb[1];
@@ -17,7 +18,7 @@ module cradle() {
     translate([sx - (slot_neck[0] - 0.8) / 2, plate_top - 0.01, d - slot_len + 1])
         cube([slot_neck[0] - 0.8, slot_neck[1] + 0.5, slot_len - 1]);
     // plate forward over the sign's lip to the cup
-    translate([sx - 10, plate_top - 3, d - slot_len + 1]) cube([20, 3, slot_len - 1 + wall]);
+    translate([sx - 10, plate_top - 3, d - slot_len + 1]) cube([20, 3, cup_z0 + wall - (d - slot_len + 1)]);
     // back wall of the cup up to the plate
     translate([sx - in[0] / 2 - wall, pb_bottom - wall, cup_z0])
         cube([in[0] + 2 * wall, plate_top - (pb_bottom - wall), wall]);

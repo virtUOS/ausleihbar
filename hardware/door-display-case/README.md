@@ -13,7 +13,7 @@ case in a separate cradle.
 | Variant | Use | Board | Battery | Outer size (W × H × D from the wall) |
 |---|---|---|---|---|
 | `5.79` | meeting rooms and other rooms | CrowPanel 168 × 57 with its glued white end pieces; screwed to the back part through its five standoffs | EEMB LP103395, 95 × 33 × 10, behind the board | 172.6 × 62.6 × 25 mm |
-| `2.1` | single offices | bare PCB 63 × 31 × 15, no mounting holes: pressed against the front frame | 55 × 35 × 10, left of the board | 150 × 49 × 20 mm |
+| `2.1` | single offices | bare PCB 63 × 31 × 11.5, no mounting holes: pressed against the front frame | 55 × 35 × 10, left of the board | 150 × 49 × 16.5 mm |
 
 The case sits 20 mm above the sign so a USB-C plug fits between them.
 
@@ -51,12 +51,11 @@ Measured so far: USB-C (`usb_x`), keys along the edge (`keys`), the 5.79"
 standoffs (`holes`, from a photo). Still estimates, marked "measure" in
 `params.scad`:
 
-- 5.79": depth from the display front to the standoff ends (`board[2]`, 7 mm)
-  and the standoff thread (M2.5 assumed, `board_screw_d`);
-- both: how far the switch plungers stand past the board edge
-  (`key_protrude`, 1 mm) and how deep the keys sit (`key_z`);
-- 2.1": the visible display area (`window`, `window_d`) and the two
-  connectors the pads press on (`pads`).
+- 5.79": the standoff thread (M2.5 assumed, `board_screw_d`; display front
+  to the standoff ends measured 6.5 mm);
+- both: how deep the keys sit behind the display front (`key_z`);
+- 2.1": the depth of the lower white connector the second pad presses on
+  (`pads`; the upper one measured 11.5 mm).
 
 ## Parts per sign
 
