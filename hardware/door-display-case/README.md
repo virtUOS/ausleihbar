@@ -63,7 +63,7 @@ standoffs (`holes`, from a photo). Still estimates, marked "measure" in
 |---|---|---|
 | `back` | 1 | any |
 | `hood` | 1 | any |
-| `cradle` | 1 per charging kit, not per sign | any |
+| `cradle` | 1 per charging kit, not per sign (one per variant: its plate follows the hood depth) | any |
 
 Export all STLs at once with
 `python3 tests/check_parts.py --export stl/`, or one at a time:
