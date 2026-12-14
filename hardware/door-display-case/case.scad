@@ -3,6 +3,7 @@
 
 variant = "5.79"; // [5.79, 2.1]
 part = "bracket_test"; // [bracket_test, back, hood, bar, cradle, assembly, assembly_sign, usb_probe]
+print_pose = false;     // true: turn hood and cradle into their print orientation (used for the STL export)
 
 include <params.scad>
 include <bracket.scad>
@@ -17,8 +18,10 @@ if (part == "bracket_test") {
 }
 
 if (part == "back") back();
-if (part == "hood") hood();
-if (part == "cradle") cradle();
+// print poses: hood front face down, cradle cup floor down (mounted Y becomes Z);
+// back, bar and bracket_test are already modelled lying on the bed side
+if (part == "hood") if (print_pose) rotate([180, 0, 0]) hood(); else hood();
+if (part == "cradle") if (print_pose) rotate([90, 0, 0]) cradle(); else cradle();
 if (part == "bar") lock_bar();
 if (part == "assembly") { back(); hood(); if (v("bar")) lock_bar(); }
 if (part == "assembly_sign") {

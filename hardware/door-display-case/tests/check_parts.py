@@ -105,8 +105,8 @@ CASES = [
     ("2.1", "clash_content", "empty"),
     ("5.79", "clash_back_hood", "empty"),
     ("2.1", "clash_back_hood", "empty"),
-    ("5.79", "cradle", [(45 - 37.35, 45 + 37.35), (-99.3, 18.8), (14, 54.2)]),
-    ("2.1", "cradle", [(-45 - 37.35, -45 + 37.35), (-99.3, 18.8), (5.5, 48.9)]),
+    ("5.79", "cradle", [(45 - 38.75, 45 + 38.75), (-100.3, 19.1), (6, 59)]),
+    ("2.1", "cradle", [(-45 - 38.75, -45 + 38.75), (-100.3, 19.1), (5.5, 53.7)]),
     ("5.79", "clash_cradle", "empty"),
     ("2.1", "clash_cradle", "empty"),
     ("5.79", "usb_probe", "empty"),
@@ -117,6 +117,9 @@ CASES = [
     # the screws must hit the pillars (5.79) and the pads must reach the board (2.1)
     ("5.79", "screw_probe", "hit"),
     ("5.79", "bar", [(40, 44), (23.3, 80.3), (13, 16)]),
+    # print poses (STL export): hood front face down at the bottom, cradle upright
+    ("5.79", "hood", [(-86.3, 87.1), (-82.6, -10), (-25, -3)], {"defines": {"print_pose": "true"}, "tol": 0.05}),
+    ("5.79", "cradle", [(45 - 38.75, 45 + 38.75), (-59, -6), (-100.3, 19.1)], {"defines": {"print_pose": "true"}}),
     ("5.79", "bar_insert", "empty"),
     ("5.79", "bar_clash", "empty"),
     ("5.79", "bar_pull", "hit"),
@@ -194,7 +197,7 @@ def export_stls(out_dir):
             name = part if part == "bracket_test" else f"{variant}-{part}"
             stl = os.path.join(out_dir, f"{name}.stl")
             subprocess.run([OPENSCAD, "-o", stl, "-D", f'variant="{variant}"', "-D", f'part="{part}"',
-                            CASE], capture_output=True, text=True)
+                            "-D", "print_pose=true", CASE], capture_output=True, text=True)
             print(f"export {stl}")
 
 

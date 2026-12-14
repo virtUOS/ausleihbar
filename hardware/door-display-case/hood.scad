@@ -33,7 +33,7 @@ module hood() {
                     cube([w - 2 * side_t, h - floor_t - wall, bf - back_t + 0.01]);
             }
             // boss for the cradle's T-slot
-            bz = max(web_t, d - slot_len - 3);
+            bz = max(web_t, d - v("slot_len") - 2);
             translate([v("slot_x") - slot_boss[0] / 2, y0 - slot_boss[1], bz])
                 cube([slot_boss[0], slot_boss[1] + 0.01, d - bz]);
             // BAT plug bay below the floor (5.79): plug and cable stay inside
@@ -92,11 +92,9 @@ module hood() {
                 cube([0.01, dial_window[1], dial_window[0]], center = true);
                 translate([side_t + 0.02, 0, 0]) cube([0.01, dial_window[1] + 3, dial_window[0] + 3], center = true);
             }
-        // T-slot, open towards the front
-        translate([v("slot_x") - slot_neck[0] / 2, y0 - slot_boss[1] - 0.01, d - slot_len])
-            cube([slot_neck[0], slot_neck[1] + 0.02, slot_len + 0.01]);
-        translate([v("slot_x") - slot_head[0] / 2, y0 - slot_boss[1] + slot_neck[1], d - slot_len])
-            cube([slot_head[0], slot_head[1], slot_len + 0.01]);
+        // dovetail slot, open towards the front
+        translate([v("slot_x"), y0 - slot_boss[1], d - v("slot_len")])
+            linear_extrude(v("slot_len") + 0.01) slot_profile();
         // peep hole for the charge LED (top wall or floor)
         led = v("led");
         // (square: a round hole crossing the 2.1 cable groove upsets CGAL)
@@ -129,4 +127,12 @@ module hood() {
         translate([tip + 0.2, by + k - 2, kz - 1.5]) cube([skin_in - tip - 0.2 + 0.01, 4, 3]);
         translate([xr - 0.01, by + k - 2, kz - 1.5]) cube([0.8 + 0.01, 4, 3]);
     }
+}
+
+// Cradle slot cross-section (X, Y from the boss underside), the cradle's tab
+// uses it shrunk by slot_clear. Neck, 45° flare to the head, 0.5 mm flat top.
+module slot_profile() {
+    n = slot_neck[0] / 2; h = slot_head / 2; f = slot_neck[1] + (h - n);
+    polygon([[-n, -1], [n, -1], [n, slot_neck[1]], [h, f], [h, f + 0.5],
+             [-h, f + 0.5], [-h, f], [-n, slot_neck[1]]]);
 }

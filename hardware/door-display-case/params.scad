@@ -76,7 +76,8 @@ V579 = [
     ["pads", []],
     ["bar", true], ["bar_x", 42],        // locking bar centre (X): between battery and middle standoff
     ["tab", [0, 60]],                    // hook tab of the back part: X centre, width
-    ["slot_x", 45],                      // cradle T-slot under the case (right of USB-C)
+    ["slot_x", 45],                      // cradle slot under the case (right of USB-C)
+    ["slot_len", 20],
     ["led", [55, "top"]],                // charge LED X from board left; wall with the peep hole
 ];
 V21 = [
@@ -93,6 +94,7 @@ V21 = [
     ["bar", false], ["bar_x", 0],        // held by screws into the hood instead
     ["tab", [-3, 14]],
     ["slot_x", -45],
+    ["slot_len", 12],                    // limited by the 16.5 mm depth
     ["led", [3, "bottom"]],
 ];
 function vtable() = variant == "2.1" ? V21 : V579;
@@ -118,11 +120,17 @@ dial_window = [7.5, 18];  // opening for the thumb dial: Z, Y (chamfered outside
 
 // --- Charging cradle (power bank VRURC 20000 mAh) -----------------------------
 pb = [69.5, 107, 25];   // power bank standing upright: width, height, thickness
-pb_clear = 0.6;
+pb_clear = 2;           // per side: the power bank drops in loosely (0.6 was too tight)
+pb_lip = [1.5, 4];      // lip on the cup's front top edges: inward, height (top chamfered as a funnel)
 cup_h = 50;             // the cup holds the lower part of the power bank
-slot_len = 12;          // T-slot under the case, open at the front (fits the 16.5 mm deep 2.1")
-slot_neck = [6, 2.5];   // width, height
-slot_head = [14, 2.5];
+// cradle slot under the case, open at the front: a dovetail (neck, then 45°
+// flanks out to the head width) so the tab prints upright without support
+slot_neck = [8, 2];     // width, height
+slot_head = 14;         // width after the 45° flare
+slot_clear = 0.4;       // tab smaller than the slot all round
+plate_t = 4;            // cradle plate under the tab
+cup_back_t = 4;         // back wall of the cup (carries the hanging load)
+gusset_w = 6;           // width of the 45° gusset's lower edge at the cup
 slot_boss = [24, 6];    // width, height of the boss below the floor
 
 $fn = 48;

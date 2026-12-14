@@ -68,7 +68,7 @@ standoffs (`holes`, from a photo). Still estimates, marked "measure" in
 
 Export all STLs at once with
 `python3 tests/check_parts.py --export stl/`, or one at a time:
-`openscad -o hood.stl -D 'variant="2.1"' -D 'part="hood"' case.scad`.
+`openscad -o hood.stl -D 'variant="2.1"' -D 'part="hood"' -D print_pose=true case.scad`.
 
 ### Hardware per sign
 
@@ -86,15 +86,23 @@ Export all STLs at once with
 
 - **PETG or ASA**, not PLA: corridors get warm, and PLA creeps under clamping load.
 - 0.2 mm layers, 4 walls, 30 % infill; the clip at 100 % infill.
-- Orientation:
+- Orientation: the STLs from `--export` already lie this way (the parts
+  are modelled in their mounted pose; `-D print_pose=true` turns them).
+  **Switch the slicer's automatic supports off** and add only the ones named
+  here: supports inside the hood or between bar, ledges and pillars would
+  eat the 0.2–0.3 mm fits.
   - `back` **lying on its wall side**: plate, tongue, pillars and ribs grow
     straight up. Only the two front lips of the clip need support (tree
     supports from the tongue, painted on in the slicer).
   - `hood` **front face down**: side walls, top and floor stand vertically, the
     screw bosses (2.1) have 45° wedges, the T-slot boss is on top. The window
-    and the USB-C opening bridge short spans.
+    and the USB-C opening bridge short spans; the bar ledges (5.79") are 2 mm
+    overhangs. No supports.
+  - `bar` lying flat. No supports.
   - `cradle` standing upright (cup floor down) with **tree supports under the
-    plate** that carries the T-tab.
+    plate** that carries the T-tab. The cup leaves 2 mm round the power bank
+    (`pb_clear`); two small lips on the front top edges keep it from tipping
+    out (`pb_lip`).
 
 ## Assembly
 
