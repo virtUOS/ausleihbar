@@ -82,6 +82,7 @@ V579 = [
     ["slot_x", 45],                      // cradle slot under the case (right of USB-C)
     ["slot_len", 20],
     ["led", [55, "top"]],                // charge LED X from board left; wall with the peep hole
+    ["buttons", [[43, 52], [29.4, 52]]], // BOOT, RESET on the board's back (from the photo): reached with a pin through the back part
 ];
 V21 = [
     ["outer_w", 150], ["outer_h", 49], ["depth", 16.5],   // 11.5 board + 2 front + 3 back
@@ -99,6 +100,7 @@ V21 = [
     ["slot_x", -45],
     ["slot_len", 12],                    // limited by the 16.5 mm depth
     ["led", [3, "bottom"]],
+    ["buttons", []],
 ];
 function vtable() = variant == "2.1" ? V21 : V579;
 function v(key) = vtable()[search([key], vtable())[0]][1];
@@ -117,6 +119,8 @@ bay = [12, 10];         // 5.79: width, depth below the floor of the BAT plug ba
 jst_plug = [8, 4.5, 9]; // BAT plug + cable bend below the connector: w, t, length (for clash checks)
 boss_d = 6;             // insert bosses
 led_hole_d = 3;         // peep hole for the charge LED
+button_hole_d = 4.5;    // 5.79: pin holes for BOOT/RESET through the back part (case off the sign)
+button_tube_gap = 2;    // the guide tube ends this far behind the standoff end faces
 key_protrude = 1.0;     // measured: switch plunger tip beyond the board edge
 key_pocket = 1.0;       // pocket in the side wall in front of each switch (leaves a 1 mm flexure)
 key_tongue = [7, 12];   // flexure tongue: Y width, Z length (hinge towards the wall, away from the dial)

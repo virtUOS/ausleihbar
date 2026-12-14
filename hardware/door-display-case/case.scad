@@ -100,6 +100,11 @@ if (part == "screw_probe")
         for (p = hole_pos()) translate([p[0], p[1], board_z0() - frame_gap - pillar_floor + 0.2]) cylinder(d = board_screw_d + 1, h = 1);
     }
 // The pads must reach into the board (2.1).
+// a pin through the BOOT/RESET holes reaches the board unobstructed: expected empty
+if (part == "button_probe") intersection() {
+    for (p = button_pos()) translate([p[0], p[1], -1]) cylinder(d = button_hole_d - 0.4, h = board_z0() + 1);
+    printed();
+}
 if (part == "pad_probe") intersection() { back(); board_dummy(); }
 
 // Locking bar (5.79):

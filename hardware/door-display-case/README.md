@@ -144,12 +144,20 @@ Export all STLs at once with
 
 ## Charging
 
-Slide the cradle's T-tab into the slot under the case from the front, put the
+Slide the cradle's dovetail tab into the slot under the case from the front, put the
 power bank in, and connect it to the display's USB-C socket with a short cable
 (an angled plug is tidiest). The board's charge LED glows through a small peep
 hole — in the top wall on the 5.79", in the floor on the 2.1" — and goes off
 when the battery is full. Take the cradle away afterwards; it is only held by
-the T-slot, so do not pull on the cable.
+the slot, so do not pull on the cable.
+
+## Flashing (5.79")
+
+The back part has two pin holes, each with a guide tube up to the board: the
+one nearer the middle reaches BOOT, the outer one RESET (positions taken from
+a photo, ±1.5 mm). Take the case off the sign, connect USB-C, hold BOOT with a
+pin or opened paper clip and tap RESET to enter the download mode. Normally
+the firmware flashes over USB without them.
 
 ## Checks
 

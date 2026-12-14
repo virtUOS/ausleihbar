@@ -8,6 +8,9 @@
 // [x, y] of the board standoffs in case coordinates
 function hole_pos() = [for (h = v("holes")) [board_x0() + h[0], board_y0() + h[1]]];
 
+// [x, y] of BOOT/RESET in case coordinates
+function button_pos() = [for (b = v("buttons")) [board_x0() + b[0], board_y0() + b[1]]];
+
 module back() {
     w = v("outer_w");
     h = v("outer_h");
@@ -34,6 +37,10 @@ module back() {
                     translate([-w / 2 + side_t + clr, y0 + floor_t + clr, 0])
                         cube([w - 2 * side_t - 2 * clr, h - floor_t - wall - 2 * clr, board_z0()]);
                 }
+                // guide tubes for a pin to BOOT/RESET (5.79)
+                for (p = button_pos())
+                    translate([p[0], p[1], back_t - 0.01])
+                        cylinder(d = button_hole_d + 3, h = board_z0() - button_tube_gap - back_t + 0.01);
                 // lock block: fills the place the locking bar was slid in from
                 if (v("bar"))
                     translate([bar_lock_x0(), bar_y0() + 15, back_t - 0.01])
@@ -46,6 +53,9 @@ module back() {
                     cylinder(d = board_screw_d, h = board_z0() + 0.02);
                     cylinder(d = board_screw_head_d + 0.4, h = board_z0() - frame_gap - pillar_floor + 0.01);
                 }
+            // pin holes to BOOT/RESET, from the wall side through the tubes
+            for (p = button_pos())
+                translate([p[0], p[1], -0.01]) cylinder(d = button_hole_d, h = board_z0());
             // hood screws (2.1), counterbored from the wall side
             for (p = hood_boss_pos())
                 translate([p[0], p[1], -0.01]) {

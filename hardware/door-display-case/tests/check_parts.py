@@ -78,7 +78,7 @@ def log_problems(log, part=""):
         if not l.startswith(("WARNING", "ERROR")) or "top level object is empty" in l:
             continue
         # assembly and probes combine touching parts, never printed as one
-        if (part == "assembly" or part.startswith(("clash", "usb_probe", "battery_shift", "board_shift", "dial_probe", "screw_probe", "pad_probe", "bar_"))) and "2-manifold" in l:
+        if (part == "assembly" or part.startswith(("clash", "usb_probe", "battery_shift", "board_shift", "dial_probe", "screw_probe", "button_probe", "pad_probe", "bar_"))) and "2-manifold" in l:
             continue
         problems.append(l)
     return problems
@@ -116,6 +116,7 @@ CASES = [
     ("2.1", "dial_probe", "empty"),
     # the screws must hit the pillars (5.79) and the pads must reach the board (2.1)
     ("5.79", "screw_probe", "hit"),
+    ("5.79", "button_probe", "empty"),
     ("5.79", "bar", [(37, 43), (23.3, 80.3), (7.2, 16)]),
     # print poses (STL export): hood front face down at the bottom, cradle upright
     ("5.79", "hood", [(-86.3, 87.8), (-82.6, -10), (-25, -3)], {"defines": {"print_pose": "true"}, "tol": 0.05}),
