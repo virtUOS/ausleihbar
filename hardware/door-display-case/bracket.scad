@@ -5,8 +5,8 @@
 // len: sign span covered (sign_w for the full bracket)
 // ends: [left, right] — whether that end carries a screw and the extra length
 module bracket(len, ends = [true, true]) {
-    x0 = -len / 2 - (ends[0] ? bracket_end_extra : 0);
-    x1 = len / 2 + (ends[1] ? bracket_end_extra : 0);
+    x0 = -len / 2 - (ends[0] ? bracket_end_extra + stop_play : 0);
+    x1 = len / 2 + (ends[1] ? bracket_end_extra + stop_play : 0);
     lip_z0 = sign_wall_gap + sign_t + lip_clear;
     depth = lip_z0 + lip_t;
     difference() {
@@ -22,7 +22,7 @@ module bracket(len, ends = [true, true]) {
                 translate([cx0, -lip_h, lip_z0]) cube([cx1 - cx0, lip_h, lip_t]);
                 // side stop over the sign's edge: fixes the bracket's X position,
                 // so the grub screw lands on the rail and not on the acrylic
-                sx0 = i == 0 ? x0 : len / 2;
+                sx0 = i == 0 ? x0 : len / 2 + stop_play;   // stop_play off the sign's edge
                 translate([sx0, -stop_h, 0]) cube([bracket_end_extra, stop_h, depth]);
             }
         }

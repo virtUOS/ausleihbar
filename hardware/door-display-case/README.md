@@ -45,7 +45,10 @@ sign's right edge. Then check:
 4. **Side stop:** does it clear the acrylic's lock screw? Tune `stop_h`.
 
 First print (2026-12): tongue 3.4 mm and lip clearance 0.5 mm gave about 1 mm
-play front to back; now 3.7 / 0.2 mm.
+play front to back; then 3.7 / 0.2 mm. Second print (whole back part, lying,
+tree supports under the lip): the support residue made the slot too tight,
+it had to be sanded to 7 mm, and the side stops were tight on the sign's
+edges. Now `lip_clear` 0.7 (7.0 mm slot) and `stop_play` 1 mm per side.
 
 Measured so far: USB-C (`usb_x`), keys along the edge (`keys`), the 5.79"
 standoffs (`holes`, from a photo). Still estimates, marked "measure" in
@@ -74,13 +77,13 @@ Export all STLs at once with
 
 - 2 × M3 heat-set inserts in the bracket lip (up to 5.7 mm long, Ø 4 mm hole,
   6 mm deep), plus 2 in the hood bosses on the 2.1"
-- 5.79": 5 × M2.5 × 18 button-head screws (ISO 7380) from the wall side
-  through the pillars into the board's standoffs (replace the short original
-  screws; check the standoff thread first)
+- 5.79": 5 × short M2.5 screws (about 5–6 mm, head up to 5.4 mm) from the
+  wall side: they sit deep in the pillars, 1.5 mm behind the standoffs, so
+  the board's original screws may already do (check the thread first)
 - 2.1": 2 × M3 × 6 button-head screws (ISO 7380) from the wall side into the hood
 - 2 × M3 × 6–8 **security grub screws, Torx with pin**, plus the matching bit
-- double-sided foam tape for the battery (the 5.79" battery has about 3 mm
-  room towards the board)
+- 2.1": double-sided foam tape for the battery (the 5.79" battery snaps
+  under two hooks on the back part)
 
 ## Print settings
 
@@ -91,16 +94,19 @@ Export all STLs at once with
   **Switch the slicer's automatic supports off** and add only the ones named
   here: supports inside the hood or between bar, ledges and pillars would
   eat the 0.2–0.3 mm fits.
-  - `back` **lying on its wall side**: plate, tongue, pillars and ribs grow
-    straight up. Only the two front lips of the clip need support (tree
-    supports from the tongue, painted on in the slicer).
+  - `back` **lying on its wall side**: plate, tongue, pillars, ribs and
+    battery hooks grow straight up. Only the two front lips of the clip need
+    support (tree supports from the tongue, painted on in the slicer; a
+    0.2 mm top Z distance helps them come off). The deep screw bores in the
+    pillars end in a short bridge.
   - `hood` **front face down**: side walls, top and floor stand vertically, the
     screw bosses (2.1) have 45° wedges, the T-slot boss is on top. The window
     and the USB-C opening bridge short spans; the bar ledges (5.79") are 2 mm
     overhangs. No supports.
-  - `bar` lying flat. No supports.
-  - `cradle` standing upright (cup floor down) with **tree supports under the
-    plate** that carries the T-tab. The cup leaves 2 mm round the power bank
+  - `bar` lying on its side (6 mm face down) so the forked ends print as
+    open slots. No supports.
+  - `cradle` standing upright (cup floor down). No supports: the dovetail
+    tab has 45° flanks and a 45° gusset carries the plate. The cup leaves 2 mm round the power bank
     (`pb_clear`); two small lips on the front top edges keep it from tipping
     out (`pb_lip`).
 
@@ -112,17 +118,19 @@ Export all STLs at once with
    the front frame, keys towards the right wall, USB-C over the floor opening.
 3. Plug in the battery:
    - 5.79": the BAT plug points down into the bay below the floor; fold the
-     cable back up behind the board. Stick the battery onto the back part
-     between its ribs, on the floor line.
+     cable back up behind the board. Press the battery onto the back part
+     between its ribs, on the floor line, until the two hooks at its ends
+     snap over it (the cable end may be the longer one: 98 mm room).
    - 2.1": battery into the left end of the hood, cable through the floor
      groove to the connector.
-4. 5.79" only: lay the locking bar (`bar`) upright on the back of the board,
+4. 5.79" only: put the locking bar (`bar`) upright on the back of the board,
    about 5 mm left of the two small ledges on the hood floor and under the top
-   wall, and slide it right under the ledges up to their stops. It keeps the
-   hood from being pulled off forwards once the board is screwed.
+   wall, and slide it right so its forked ends take the ledges, up to their
+   stops. It stays put there and keeps the hood from being pulled off
+   forwards once the board is screwed.
 5. Lay the back part on (its tab drops into the floor groove) and screw it
    from the wall side:
-   - 5.79": the five M2.5 screws through the pillars into the standoffs. The
+   - 5.79": the five short M2.5 screws down the pillar bores into the standoffs. The
      back part's lock block drops into the gap left of the bar, so the bar
      can no longer slide out.
    - 2.1": the two M3 screws into the hood; the pads press the board into the

@@ -19,10 +19,10 @@ if (part == "bracket_test") {
 
 if (part == "back") back();
 // print poses: hood front face down, cradle cup floor down (mounted Y becomes Z);
-// back, bar and bracket_test are already modelled lying on the bed side
+// back and bracket_test are already modelled lying on the bed side
 if (part == "hood") if (print_pose) rotate([180, 0, 0]) hood(); else hood();
 if (part == "cradle") if (print_pose) rotate([90, 0, 0]) cradle(); else cradle();
-if (part == "bar") lock_bar();
+if (part == "bar") if (print_pose) rotate([0, 90, 0]) lock_bar(); else lock_bar();   // print: on its side, forks as open slots
 if (part == "assembly") { back(); hood(); if (v("bar")) lock_bar(); }
 if (part == "assembly_sign") {
     color("white") hood();
@@ -65,7 +65,8 @@ if (part == "clash_one") intersection() { content(); single(other); }
 // something — otherwise it can rattle that way.
 shift_x = 0;
 shift_y = 0;
-if (part == "battery_shift") intersection() { translate([shift_x, shift_y, 0]) battery_dummy(); printed(); }
+shift_z = 0;
+if (part == "battery_shift") intersection() { translate([shift_x, shift_y, shift_z]) battery_dummy(); printed(); }
 if (part == "board_shift") intersection() { translate([shift_x, shift_y, 0]) board_dummy(); printed(); }
 if (part == "content") content();
 if (part == "clash_content") intersection() { content(); printed_no_pads(); }
@@ -92,11 +93,11 @@ if (part == "dial_probe")
         translate([v("outer_w") / 2 - side_t - clr, board_y0() + v("keys")[1] - 6, board_front() + v("key_z") - 2.5])
             cube([side_t + clr + 1, 12, 5]);
     }
-// Each board screw must run through a pillar (5.79).
+// Each board screw must run through a pillar's floor under the standoff (5.79).
 if (part == "screw_probe")
     intersection() {
         back();
-        for (p = hole_pos()) translate([p[0], p[1], back_t + 1]) cylinder(d = board_screw_d + 1, h = 2);
+        for (p = hole_pos()) translate([p[0], p[1], board_z0() - frame_gap - pillar_floor + 0.2]) cylinder(d = board_screw_d + 1, h = 1);
     }
 // The pads must reach into the board (2.1).
 if (part == "pad_probe") intersection() { back(); board_dummy(); }
@@ -110,5 +111,7 @@ if (part == "bar_clash") intersection() { lock_bar(); union() { back(); hood(); 
 if (part == "bar_pull") intersection() { translate([0, 0, 1]) hood(); lock_bar(); }
 // - bar pushed 1 mm forwards runs into the board: hit
 if (part == "bar_board") intersection() { translate([0, 0, 1]) lock_bar(); translate([0, 0, -frame_gap]) board_dummy(); }
+// - bar pushed 1 mm towards the wall is held by the ledges (forked ends): hit
+if (part == "bar_hold") intersection() { translate([0, 0, -1]) lock_bar(); hood(); }
 // - bar slid 1 mm back left runs into the lock block: hit
 if (part == "bar_locked") intersection() { translate([-1, 0, 0]) lock_bar(); back(); }

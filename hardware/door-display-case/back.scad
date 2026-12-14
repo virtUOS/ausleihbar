@@ -20,25 +20,31 @@ module back() {
                 // plate under the whole hood
                 translate([-w / 2, y0, 0]) cube([w, h, back_t]);
                 // web down to the bracket, flush with the tongue
-                translate([-sign_w / 2 - bracket_end_extra, 0, 0])
-                    cube([sign_w + 2 * bracket_end_extra, y0 + 0.01, web_t]);
+                translate([-sign_w / 2 - bracket_end_extra - stop_play, 0, 0])
+                    cube([sign_w + 2 * (bracket_end_extra + stop_play), y0 + 0.01, web_t]);
                 // hook tab that drops into the groove of the hood floor
                 translate([v("tab")[0] - v("tab")[1] / 2, y0 + 1, back_t - 0.01]) cube([v("tab")[1], floor_t - 1, 2.2]);  // flush with the floor top
                 // pillars under the standoffs: the board sits `frame_gap`
-                // behind the front frame
-                for (p = hole_pos())
-                    translate([p[0], p[1], back_t - 0.01])
-                        cylinder(d = pillar_d, h = board_z0() - frame_gap - back_t + 0.01);
+                // behind the front frame; trimmed to stay clr off the hood's
+                // inner walls (a bore near a wall opens into a C)
+                intersection() {
+                    for (p = hole_pos())
+                        translate([p[0], p[1], back_t - 0.01])
+                            cylinder(d = pillar_d, h = board_z0() - frame_gap - back_t + 0.01);
+                    translate([-w / 2 + side_t + clr, y0 + floor_t + clr, 0])
+                        cube([w - 2 * side_t - 2 * clr, h - floor_t - wall - 2 * clr, board_z0()]);
+                }
                 // lock block: fills the place the locking bar was slid in from
                 if (v("bar"))
                     translate([bar_lock_x0(), bar_y0() + 15, back_t - 0.01])
                         cube([bar_slide - 2 * clr, bar_len() - 30, bar_z0() + bar[1] - back_t + 0.01]);
             }
-            // board screws through the pillars, counterbored from the wall side
+            // board screws: deep counterbore from the wall side up to
+            // pillar_floor behind the standoff, so short screws reach
             for (p = hole_pos())
                 translate([p[0], p[1], -0.01]) {
                     cylinder(d = board_screw_d, h = board_z0() + 0.02);
-                    cylinder(d = board_screw_head_d, h = board_screw_head_h);
+                    cylinder(d = board_screw_head_d + 0.4, h = board_z0() - frame_gap - pillar_floor + 0.01);
                 }
             // hood screws (2.1), counterbored from the wall side
             for (p = hood_boss_pos())
@@ -54,10 +60,26 @@ module back() {
             cx = sx > 0 ? bp[0] + bat[0] + clr : bp[0] - clr;   // outside of the X face
             cy = bp[1] + bat[1] + clr;                           // above the battery
             // rib along the X face (stops movement in X)
-            translate([sx > 0 ? cx : cx - 1.5, bp[1] + 4, back_t - 0.01]) cube([1.5, bat[1] - 4, 6]);
+            // (with a gap round the snap hook, so the hook can flex)
+            difference() {
+                translate([sx > 0 ? cx : cx - 1.5, bp[1] + 4, back_t - 0.01]) cube([1.5, bat[1] - 4, 6]);
+                if (v("bat_hooks")) translate([cx - 5, bp[1] + bat[1] / 2 - 5, 0]) cube([10, 10, 20]);
+            }
             // rib above the battery (stops movement up), overlaps the X rib
             translate([sx > 0 ? cx - 6 : cx - 1.5, cy, back_t - 0.01]) cube([7.5, 1.5, 6]);
         }
+        // snap hooks at the middle of both ends hold the battery against the
+        // plate (5.79, battery behind the board): 45° lead-in on top
+        if (v("bat_hooks"))
+            for (sx = [-1, 1]) {
+                cx = sx > 0 ? bp[0] + bat[0] + clr : bp[0] - clr;
+                translate([cx, bp[1] + bat[1] / 2 - 4, 0]) mirror([sx > 0 ? 0 : 1, 0, 0])
+                    rotate([90, 0, 0]) translate([0, 0, -8]) linear_extrude(8)
+                        // [X, Z]: 1.6 mm tongue, 1 mm nose over the battery face
+                        polygon([[0, back_t - 0.01], [1.6, back_t - 0.01], [1.6, bp[2] + bat[2] + clr + 2.1],
+                                 [0.6, bp[2] + bat[2] + clr + 2.1], [-1, bp[2] + bat[2] + clr + 0.5],
+                                 [-1, bp[2] + bat[2] + clr], [0, bp[2] + bat[2] + clr]]);
+            }
         if (bp[0] - clr <= -w / 2 + side_t + 1)
             translate([bp[0] - 0.01, bp[1] + bat[1] + clr, back_t - 0.01]) cube([7.5, 1.5, 6]);
         // pads pressing the board's connectors into the frame (2.1)

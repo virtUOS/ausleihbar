@@ -22,8 +22,9 @@ tongue_t = 3.7;         // tongue thickness (must stay < sign_wall_gap); test pr
 bridge_t = 3;           // bridge over the sign's top edge
 lip_h = 12;             // front lip reaches as far down as the tongue (both stand on the bed)
 lip_t = 8;              // front lip thickness (holds the heat-set insert)
-lip_clear = 0.2;        // gap between lip and rail front face (tightened after the test print)
+lip_clear = 0.7;        // gap between lip and rail front face: 7.0 mm slot (tree supports under the lip leave residue; sanded to 7 on the 2nd print)
 bracket_end_extra = 2;  // bracket extends this far beyond the sign at each end
+stop_play = 1;          // side stops stand this far off the sign's edges (2nd print: too tight)
 stop_h = 12;            // side stop reaches this far down the sign edge (shorten if the acrylic lock screw is in the way)
 insert_d = 4.0;         // hole for an M3 heat-set insert
 insert_depth = 6;       // insert length (5.7) + a little
@@ -54,8 +55,10 @@ hood_screw_inset = 8;   // screw distance from the hood's left/right end
 board_screw_d = 2.9;    // 5.79: M2.5 screws into the board's standoffs (measure: M2.5?)
 board_screw_head_d = 5.4;
 board_screw_head_h = 1.8;
-pillar_d = 5;           // pillars under the board's standoffs (clear of the side wall)
-bar = [4, 3];           // locking bar: X width, Z thickness (spans the inner height)
+pillar_d = 9;           // pillars under the board's standoffs (trimmed to clear the hood walls)
+pillar_floor = 1.5;     // the screw head sits this far behind the standoff: short screws do
+bar = [6, 3];           // locking bar: X width, Z thickness in front of the ledges
+bar_back = 2.5;         // bar part behind the ledges: the forked ends slide onto them
 ledge = [2, 2.7];       // hood ledges holding the bar: Y overlap, Z thickness
 bar_slide = 5;          // the bar goes in this far left of its place, then slides right
 
@@ -66,7 +69,7 @@ bar_slide = 5;          // the bar goes in this far left of its place, then slid
 V579 = [
     ["outer_w", 172.6], ["outer_h", 62.6], ["depth", 25],
     ["board", [168, 57, 6.5]],           // measured: display front to the standoff end faces
-    ["battery", [95, 33, 10]], ["battery_x", -22],   // on the floor, behind the board, below the pin header
+    ["battery", [98, 33, 10]], ["battery_x", -22],   // on the floor, behind the board, below the pin header
     ["usb_x", 47.5], ["bat_x", 32],      // measured: socket left edge 43 mm from the board edge; JST from photo
     ["bat_bay", true],                   // BAT plug points down: bay below the floor hides plug and cable
     ["window", [140, 48.7]], ["window_d", [0, 0]],   // active area 139 x 47.7 + margin
@@ -74,7 +77,7 @@ V579 = [
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
     ["holes", [[2.6, 4.3], [2.6, 53.7], [164.3, 4.3], [164.3, 53.7], [134.6, 29]]],  // standoffs, from the marked photo
     ["pads", []],
-    ["bar", true], ["bar_x", 42],        // locking bar centre (X): between battery and middle standoff
+    ["bar", true], ["bar_x", 40], ["bat_hooks", true],        // locking bar centre (X): between battery and middle standoff
     ["tab", [0, 60]],                    // hook tab of the back part: X centre, width
     ["slot_x", 45],                      // cradle slot under the case (right of USB-C)
     ["slot_len", 20],
@@ -91,7 +94,7 @@ V21 = [
     ["key_z", -4],
     ["holes", []],
     ["pads", [[27.9, 29, 10, 4, 11.5], [47.3, 4.2, 10, 4, 11.5]]],  // x, y centre, w, h, depth from the display front: the two white connectors (top measured, bottom: measure)
-    ["bar", false], ["bar_x", 0],        // held by screws into the hood instead
+    ["bar", false], ["bar_x", 0], ["bat_hooks", false],        // held by screws into the hood instead
     ["tab", [-3, 14]],
     ["slot_x", -45],
     ["slot_len", 12],                    // limited by the 16.5 mm depth
@@ -115,7 +118,9 @@ jst_plug = [8, 4.5, 9]; // BAT plug + cable bend below the connector: w, t, leng
 boss_d = 6;             // insert bosses
 led_hole_d = 3;         // peep hole for the charge LED
 key_protrude = 1.0;     // measured: switch plunger tip beyond the board edge
-key_pocket = 1.3;       // pocket in the side wall in front of each switch (leaves the flexure skin)
+key_pocket = 1.0;       // pocket in the side wall in front of each switch (leaves a 1 mm flexure)
+key_tongue = [7, 12];   // flexure tongue: Y width, Z length (hinge towards the wall, away from the dial)
+key_button = [6, 5, 1.5];  // button on the tongue outside: Y, Z, height (chamfered)
 dial_window = [7.5, 18];  // opening for the thumb dial: Z, Y (chamfered outside)
 
 // --- Charging cradle (power bank VRURC 20000 mAh) -----------------------------
@@ -139,5 +144,7 @@ $fn = 48;
 function bar_y0() = usb_gap + floor_t + clr;                    // above the floor
 function bar_len() = v("outer_h") - floor_t - wall - 2 * clr;   // floor to top wall
 function bar_z0() = board_z0() - frame_gap - clr - bar[1];      // just behind the board
+function ledge_z0() = bar_z0() - clr - ledge[1];                 // hood ledges
+function bar_zb() = ledge_z0() - clr - bar_back;                 // back of the bar
 function bar_x0(slid = true) = v("bar_x") - bar[0] / 2 - (slid ? 0 : bar_slide);
 function bar_lock_x0() = bar_x0(false) + clr;                   // lock block beside the bar

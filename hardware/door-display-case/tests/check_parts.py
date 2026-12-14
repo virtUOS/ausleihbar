@@ -90,16 +90,16 @@ P = params()
 # A None bound is not checked.
 CASES = [
     ("5.79", "bracket_test",
-     [(-P["test_len"] / 2, P["test_len"] / 2 + P["bracket_end_extra"]),
+     [(-P["test_len"] / 2, P["test_len"] / 2 + P["bracket_end_extra"] + P["stop_play"]),
       (-P["tongue_len"], P["bridge_t"]),
       (0, P["sign_wall_gap"] + P["sign_t"] + P["lip_clear"] + P["lip_t"])]),
-    ("5.79", "back", [(-86.3, 86.3), (-P["tongue_len"], 82.6), (0, 18.2)]),
-    ("2.1", "back", [(-77, 77), (-P["tongue_len"], 69), (0, 18.2)]),
+    ("5.79", "back", [(-86.3, 86.3), (-P["tongue_len"], 82.6), (0, 18.7)]),
+    ("2.1", "back", [(-78, 78), (-P["tongue_len"], 69), (0, 18.7)]),
     # one-piece hood: as wide as the back plate, the right key nubs 0.8 proud
-    ("5.79", "hood", [(-86.3, 87.1), (10, 82.6), (3, 25)], {"tol": 0.05}),
-    ("2.1", "hood", [(-75, 75.8), (14, 69), (3, 16.5)], {"tol": 0.05}),
-    ("5.79", "assembly", [(-86.3, 87.1), (-P["tongue_len"], 82.6), (0, 25)]),
-    ("2.1", "assembly", [(-77, 77), (-P["tongue_len"], 69), (0, 18.2)]),
+    ("5.79", "hood", [(-86.3, 87.8), (10, 82.6), (3, 25)], {"tol": 0.05}),
+    ("2.1", "hood", [(-75, 76.5), (14, 69), (3, 16.5)], {"tol": 0.05}),
+    ("5.79", "assembly", [(-86.3, 87.8), (-P["tongue_len"], 82.6), (0, 25)]),
+    ("2.1", "assembly", [(-78, 78), (-P["tongue_len"], 69), (0, 18.7)]),
     # board, battery, switch plungers and BAT plug must not touch the case
     ("5.79", "clash_content", "empty"),
     ("2.1", "clash_content", "empty"),
@@ -116,15 +116,17 @@ CASES = [
     ("2.1", "dial_probe", "empty"),
     # the screws must hit the pillars (5.79) and the pads must reach the board (2.1)
     ("5.79", "screw_probe", "hit"),
-    ("5.79", "bar", [(40, 44), (23.3, 80.3), (13, 16)]),
+    ("5.79", "bar", [(37, 43), (23.3, 80.3), (7.2, 16)]),
     # print poses (STL export): hood front face down at the bottom, cradle upright
-    ("5.79", "hood", [(-86.3, 87.1), (-82.6, -10), (-25, -3)], {"defines": {"print_pose": "true"}, "tol": 0.05}),
+    ("5.79", "hood", [(-86.3, 87.8), (-82.6, -10), (-25, -3)], {"defines": {"print_pose": "true"}, "tol": 0.05}),
     ("5.79", "cradle", [(45 - 38.75, 45 + 38.75), (-59, -6), (-100.3, 19.1)], {"defines": {"print_pose": "true"}}),
     ("5.79", "bar_insert", "empty"),
     ("5.79", "bar_clash", "empty"),
     ("5.79", "bar_pull", "hit"),
     ("5.79", "bar_board", "hit"),
     ("5.79", "bar_locked", "hit"),
+    ("5.79", "bar_hold", "hit"),
+    ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 0, "shift_z": 1}}),
     ("2.1", "pad_probe", "hit"),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 2, "shift_y": 0}}),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),

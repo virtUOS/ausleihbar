@@ -59,10 +59,10 @@ module hood() {
             // wall; the bar slides in front of them, a stop ends the slide
             if (v("bar"))
                 for (yl = [y0 + floor_t - 0.01, top - wall - ledge[0]]) {
-                    translate([bar_x0(), yl, bar_z0() - clr - ledge[1]])
+                    translate([bar_x0(), yl, ledge_z0()])
                         cube([bar[0] + clr + 1.5, ledge[0] + 0.01, ledge[1]]);
-                    translate([bar_x0() + bar[0] + clr, yl, bar_z0() - clr - ledge[1]])
-                        cube([1.5, ledge[0] + 0.01, ledge[1] + clr + bar[1]]);
+                    translate([bar_x0() + bar[0] + clr, yl, bar_zb()])
+                        cube([1.5, ledge[0] + 0.01, bar_z0() + bar[1] - bar_zb()]);
                 }
             // stops in front of a battery that does not sit behind the board
             if (bp[0] + bat[0] < bx)
@@ -75,16 +75,19 @@ module hood() {
         translate([bx + b[0] / 2 - win[0] / 2 + v("window_d")[0],
                    by + b[1] / 2 - win[1] / 2 + v("window_d")[1], bf - 0.01])
             cube([win[0], win[1], front_t + 0.02]);
-        // MENU / EXIT: pocket from inside leaves a thin skin, U-slot frees a
-        // tongue; a nub outside shows where to press
+        // MENU / EXIT: a tongue in the side wall, hinged towards the wall
+        // (back), free end just past the switch; a pocket from inside thins
+        // it to a 1 mm flexure, a U-slot frees its sides and front end
         for (k = [v("keys")[0], v("keys")[2]]) {
-            translate([xr - side_t - 0.01, by + k - 5, kz - 3.8])
-                cube([key_pocket + 0.01, 10, 7.6]);
-            translate([xr - side_t + key_pocket - 0.01, by + k - 5, kz - 3.3])
-                difference() {
-                    cube([side_t - key_pocket + 0.02, 10, 6.6]);
-                    translate([-0.01, 0.6, 0.6]) cube([side_t + 0.04, 9.4 + 0.01, 5.4]);
-                }
+            t0 = max(kz - key_tongue[1], back_t + 1.5);   // hinge
+            t1 = kz + 3;                                  // free end
+            ty = by + k - key_tongue[0] / 2;
+            translate([xr - side_t - 0.01, ty - 0.6, t0])
+                cube([key_pocket + 0.01, key_tongue[0] + 1.2, t1 + 0.6 - t0]);
+            difference() {
+                translate([xr - side_t - 0.01, ty - 0.6, t0]) cube([side_t + 0.02, key_tongue[0] + 1.2, t1 + 0.6 - t0]);
+                translate([xr - side_t - 0.1, ty, t0 - 0.1]) cube([side_t + 0.2, key_tongue[0], t1 - t0 + 0.1]);
+            }
         }
         // thumb dial: slot through the right wall, chamfered outside
         translate([xr - side_t - 0.01, by + v("keys")[1], kz])
@@ -119,13 +122,17 @@ module hood() {
             translate([v("battery_x"), y0 + floor_t - cable_groove[1], board_z0() + 1])
                 cube([bat_x - v("battery_x") + cable_groove[0], cable_groove[1] + 0.5, cable_groove[0]]);   // into the cavity
     }
-    // key nubs: inwards to just short of the switch plunger, outwards as
-    // a tactile mark that stands proud of the wall
+    // key nubs: inwards to just short of the switch plunger, outwards a
+    // chamfered button that stands proud of the wall
     for (k = [v("keys")[0], v("keys")[2]]) {
         skin_in = xr - side_t + key_pocket;            // inner face of the skin
         tip = xr - side_t - clr + key_protrude;        // plunger tip
         translate([tip + 0.2, by + k - 2, kz - 1.5]) cube([skin_in - tip - 0.2 + 0.01, 4, 3]);
-        translate([xr - 0.01, by + k - 2, kz - 1.5]) cube([0.8 + 0.01, 4, 3]);
+        translate([xr - 0.01, by + k, kz])
+            hull() {
+                cube([0.01, key_button[0], key_button[1]], center = true);
+                translate([key_button[2], 0, 0]) cube([0.01, key_button[0] - 1.2, key_button[1] - 1.2], center = true);
+            }
     }
 }
 
