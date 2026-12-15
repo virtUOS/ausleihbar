@@ -77,9 +77,11 @@ V579 = [
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
     ["holes", [[2.6, 4.3], [2.6, 53.7], [164.3, 4.3], [164.3, 53.7], [134.6, 29]]],  // standoffs, from the marked photo
     ["pads", []],
-    ["bar", true], ["bar_x", 40], ["bat_hooks", true],        // locking bar centre (X): between battery and middle standoff
+    ["bar", true], ["bar_x", 40],        // locking bar centre (X): between battery and middle standoff
+    ["bat_clamp", true], ["bat_lift", 2],  // battery clamped by the back part alone: rails below, snap arms above
+    ["dial", true], ["key_axis", "z"],   // thumb-dial slot; key tongues hinged towards the wall
     ["tab", [0, 60]],                    // hook tab of the back part: X centre, width
-    ["slot_x", 45],                      // cradle slot under the case (right of USB-C)
+    ["slot_x", 0],                       // cradle slot under the case, centred
     ["slot_len", 20],
     ["led", [55, "top"]],                // charge LED X from board left; wall with the peep hole
     ["buttons", [[43, 52], [29.4, 52]]], // BOOT, RESET on the board's back (from the photo): reached with a pin through the back part
@@ -95,9 +97,11 @@ V21 = [
     ["key_z", -4],
     ["holes", []],
     ["pads", [[27.9, 29, 10, 4, 11.5], [47.3, 4.2, 10, 4, 11.5]]],  // x, y centre, w, h, depth from the display front: the two white connectors (top measured, bottom: measure)
-    ["bar", false], ["bar_x", 0], ["bat_hooks", false],        // held by screws into the hood instead
+    ["bar", false], ["bar_x", 0],        // held by screws into the hood instead
+    ["bat_clamp", false], ["bat_lift", 0],
+    ["dial", false], ["key_axis", "y"],  // no dial needed: no slot, longer key tongues hinged upwards
     ["tab", [-3, 14]],
-    ["slot_x", -45],
+    ["slot_x", 0],
     ["slot_len", 12],                    // limited by the 16.5 mm depth
     ["led", [3, "bottom"]],
     ["buttons", []],
@@ -111,19 +115,28 @@ function board_y0() = usb_gap + floor_t + clr;
 function board_front() = v("depth") - front_t;
 function board_z0() = board_front() - v("board")[2];
 // battery's lower-left corner: stands on the floor
-function battery_pos() = [v("battery_x") - v("battery")[0] / 2, usb_gap + floor_t + clr, back_t];
+function battery_pos() = [v("battery_x") - v("battery")[0] / 2, usb_gap + floor_t + clr + v("bat_lift"), back_t];
 
 usb_open_w = 14;        // opening in the floor for the USB-C plug
+usb_open_extra = 3;     // the opening reaches this far behind the board (thick plugs)
 cable_groove = [5, 1.5];// width, depth of the battery-cable groove in the floor
 bay = [12, 10];         // 5.79: width, depth below the floor of the BAT plug bay
 jst_plug = [8, 4.5, 9]; // BAT plug + cable bend below the connector: w, t, length (for clash checks)
 boss_d = 6;             // insert bosses
 led_hole_d = 3;         // peep hole for the charge LED
+// 5.79 battery clamp on the back part: rails under the battery's lower long
+// side (X ranges from the battery's left end, clear of USB-C and BAT plug),
+// snap arms over its upper long side (X centres as fractions of its length)
+bat_rails = [[1, 9], [49, 61], [76, 88]];
+bat_arms = [0.25, 0.75];
+bat_arm = [10, 1.6];    // snap arm: X width, Y thickness
+bat_squeeze = 0.2;      // arms stand this far inside the battery's nominal height
 button_hole_d = 4.5;    // 5.79: pin holes for BOOT/RESET through the back part (case off the sign)
 button_tube_gap = 2;    // the guide tube ends this far behind the standoff end faces
 key_protrude = 1.0;     // measured: switch plunger tip beyond the board edge
-key_pocket = 1.0;       // pocket in the side wall in front of each switch (leaves a 1 mm flexure)
-key_tongue = [7, 12];   // flexure tongue: Y width, Z length (hinge towards the wall, away from the dial)
+key_pocket = 1.0;       // pocket at the tongue's hinge (leaves a 1 mm flexure)
+key_tongue = [7, 12];   // key tongue: width, length from the switch to the hinge
+key_hinge = 4;          // only the hinge is thinned to key_pocket; the rest stays full wall
 key_button = [6, 5, 1.5];  // button on the tongue outside: Y, Z, height (chamfered)
 dial_window = [7.5, 18];  // opening for the thumb dial: Z, Y (chamfered outside)
 

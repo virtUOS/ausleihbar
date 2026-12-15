@@ -25,7 +25,7 @@ The case sits 20 mm above the sign so a USB-C plug fits between them.
 | `params.scad` | **every dimension**, the variant table and estimates marked "measure" |
 | `bracket.scad` | the clip: hidden tongue behind the sign, bridge, front lip with the grub screws |
 | `back.scad` | plate on the wall, web to the bracket, battery ribs; 5.79: pillars under the standoffs; 2.1: pads pressing the board |
-| `hood.scad` | one piece: front frame with the display window, top, floor (USB-C opening, BAT plug bay, cradle T-slot), side walls; the right wall has flexure keys (MENU, EXIT) and the dial slot |
+| `hood.scad` | one piece: front frame with the display window, top, floor (USB-C opening, BAT plug bay, cradle dovetail slot), side walls; the right wall has flexure keys (MENU, EXIT) and, on the 5.79", the dial slot |
 | `cradle.scad` | cradle for the power bank (VRURC 20000 mAh, 107 × 69.5 × 25 mm) |
 | `tests/check_parts.py` | renders every part of both variants and checks sizes, clashes and the USB-C space |
 | `previews/` | rendered pictures of every part |
@@ -82,8 +82,8 @@ Export all STLs at once with
   the board's original screws may already do (check the thread first)
 - 2.1": 2 × M3 × 6 button-head screws (ISO 7380) from the wall side into the hood
 - 2 × M3 × 6–8 **security grub screws, Torx with pin**, plus the matching bit
-- 2.1": double-sided foam tape for the battery (the 5.79" battery snaps
-  under two hooks on the back part)
+- 2.1": double-sided foam tape for the battery (the 5.79" battery is clamped
+  by rails and snap arms on the back part)
 
 ## Print settings
 
@@ -94,13 +94,13 @@ Export all STLs at once with
   **Switch the slicer's automatic supports off** and add only the ones named
   here: supports inside the hood or between bar, ledges and pillars would
   eat the 0.2–0.3 mm fits.
-  - `back` **lying on its wall side**: plate, tongue, pillars, ribs and
-    battery hooks grow straight up. Only the two front lips of the clip need
+  - `back` **lying on its wall side**: plate, tongue, pillars, ribs,
+    battery rails and snap arms grow straight up. Only the two front lips of the clip need
     support (tree supports from the tongue, painted on in the slicer; a
     0.2 mm top Z distance helps them come off). The deep screw bores in the
     pillars end in a short bridge.
   - `hood` **front face down**: side walls, top and floor stand vertically, the
-    screw bosses (2.1) have 45° wedges, the T-slot boss is on top. The window
+    screw bosses (2.1) have 45° wedges, the slot boss is on top. The window
     and the USB-C opening bridge short spans; the bar ledges (5.79") are 2 mm
     overhangs. No supports.
   - `bar` lying on its side (6 mm face down) so the forked ends print as
@@ -118,9 +118,12 @@ Export all STLs at once with
    the front frame, keys towards the right wall, USB-C over the floor opening.
 3. Plug in the battery:
    - 5.79": the BAT plug points down into the bay below the floor; fold the
-     cable back up behind the board. Press the battery onto the back part
-     between its ribs, on the floor line, until the two hooks at its ends
-     snap over it (the cable end may be the longer one: 98 mm room).
+     cable back up behind the board. Put the battery's lower long side under
+     the noses of the three rails on the back part, then press its upper long
+     side down until the two snap arms click over it. Rails and arms squeeze
+     it in height and hold it against the plate; the ribs at the ends keep it
+     roughly in place sideways (98 mm room, the cable end may be the longer
+     one).
    - 2.1": battery into the left end of the hood, cable through the floor
      groove to the connector.
 4. 5.79" only: put the locking bar (`bar`) upright on the back of the board,
@@ -150,6 +153,14 @@ power bank in, and connect it to the display's USB-C socket with a short cable
 hole — in the top wall on the 5.79", in the floor on the 2.1" — and goes off
 when the battery is full. Take the cradle away afterwards; it is only held by
 the slot, so do not pull on the cable.
+
+## Keys
+
+MENU and EXIT are tongues cut free in the right wall. Only a 4 mm strip at
+the hinge is thinned to 1 mm; the rest stays full wall and carries the
+chamfered button, so the button cannot break off the thin skin. On the 5.79"
+the tongues hinge towards the wall (the thumb dial sits between the keys),
+on the 2.1" they hinge upwards and are longer: the 2.1" has no dial slot.
 
 ## Flashing (5.79")
 

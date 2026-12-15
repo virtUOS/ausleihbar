@@ -64,32 +64,35 @@ module back() {
                 }
         }
         bracket(sign_w);
-        // battery ribs: the battery stands on the floor; ribs at its upper
-        // corners and along both sides (a side wall replaces the left ribs)
+        // battery ribs at its ends and upper corners (a side wall replaces the
+        // left ones)
         for (sx = [-1, 1]) if (sx > 0 || bp[0] - clr > -w / 2 + side_t + 1) {
             cx = sx > 0 ? bp[0] + bat[0] + clr : bp[0] - clr;   // outside of the X face
             cy = bp[1] + bat[1] + clr;                           // above the battery
             // rib along the X face (stops movement in X)
-            // (with a gap round the snap hook, so the hook can flex)
-            difference() {
-                translate([sx > 0 ? cx : cx - 1.5, bp[1] + 4, back_t - 0.01]) cube([1.5, bat[1] - 4, 6]);
-                if (v("bat_hooks")) translate([cx - 5, bp[1] + bat[1] / 2 - 5, 0]) cube([10, 10, 20]);
-            }
+            translate([sx > 0 ? cx : cx - 1.5, bp[1] + 4, back_t - 0.01]) cube([1.5, bat[1] - 4, 6]);
             // rib above the battery (stops movement up), overlaps the X rib
             translate([sx > 0 ? cx - 6 : cx - 1.5, cy, back_t - 0.01]) cube([7.5, 1.5, 6]);
         }
-        // snap hooks at the middle of both ends hold the battery against the
-        // plate (5.79, battery behind the board): 45° lead-in on top
-        if (v("bat_hooks"))
-            for (sx = [-1, 1]) {
-                cx = sx > 0 ? bp[0] + bat[0] + clr : bp[0] - clr;
-                translate([cx, bp[1] + bat[1] / 2 - 4, 0]) mirror([sx > 0 ? 0 : 1, 0, 0])
-                    rotate([90, 0, 0]) translate([0, 0, -8]) linear_extrude(8)
-                        // [X, Z]: 1.6 mm tongue, 1 mm nose over the battery face
-                        polygon([[0, back_t - 0.01], [1.6, back_t - 0.01], [1.6, bp[2] + bat[2] + clr + 2.1],
-                                 [0.6, bp[2] + bat[2] + clr + 2.1], [-1, bp[2] + bat[2] + clr + 0.5],
-                                 [-1, bp[2] + bat[2] + clr], [0, bp[2] + bat[2] + clr]]);
+        // battery clamp (5.79): the lower long side goes under the rails'
+        // noses, the upper one is pressed in past the snap arms; both hold
+        // it against the plate and squeeze it in Y
+        if (v("bat_clamp")) {
+            ztop = bp[2] + bat[2] + clr;                         // over the battery's front face
+            rail_y0 = usb_gap + floor_t + clr;                   // clear of the hood floor
+            for (r = bat_rails) {
+                translate([bp[0] + r[0], rail_y0, back_t - 0.01])
+                    cube([r[1] - r[0], bp[1] - rail_y0, ztop + 1.2 - back_t + 0.01]);
+                translate([bp[0] + r[0], bp[1], ztop]) cube([r[1] - r[0], 1, 1.2]);
             }
+            ya = bp[1] + bat[1] - bat_squeeze;                   // inner face of the arms
+            for (f = bat_arms)
+                translate([bp[0] + f * bat[0] - bat_arm[0] / 2, ya, 0]) rotate([90, 0, 90])
+                    linear_extrude(bat_arm[0])
+                        // [Y, Z]: arm, 1 mm nose over the battery, 45° lead-in on top
+                        polygon([[0, back_t - 0.01], [bat_arm[1], back_t - 0.01], [bat_arm[1], ztop + 2.1],
+                                 [0.6, ztop + 2.1], [-1, ztop + 0.5], [-1, ztop], [0, ztop]]);
+        }
         if (bp[0] - clr <= -w / 2 + side_t + 1)
             translate([bp[0] - 0.01, bp[1] + bat[1] + clr, back_t - 0.01]) cube([7.5, 1.5, 6]);
         // pads pressing the board's connectors into the frame (2.1)

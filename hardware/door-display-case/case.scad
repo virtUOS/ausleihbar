@@ -38,7 +38,8 @@ module board_dummy() { translate([board_x0(), board_y0(), board_z0()]) cube(v("b
 module battery_dummy() { translate(battery_pos()) cube(v("battery")); }
 module content() {
     board_dummy();
-    battery_dummy();
+    // the snap arms squeeze the battery on purpose (5.79): left out here
+    translate(battery_pos()) cube(v("battery") - [0, v("bat_clamp") ? bat_squeeze : 0, 0]);
     // MENU / EXIT plungers stand past the board's right edge
     for (k = [v("keys")[0], v("keys")[2]])
         translate([board_x0() + v("board")[0] - 0.01, board_y0() + k - 1.25, board_front() + v("key_z") - 1.25])
@@ -99,12 +100,12 @@ if (part == "screw_probe")
         back();
         for (p = hole_pos()) translate([p[0], p[1], board_z0() - frame_gap - pillar_floor + 0.2]) cylinder(d = board_screw_d + 1, h = 1);
     }
-// The pads must reach into the board (2.1).
-// a pin through the BOOT/RESET holes reaches the board unobstructed: expected empty
+// A pin through the BOOT/RESET holes reaches the board unobstructed: expected empty
 if (part == "button_probe") intersection() {
     for (p = button_pos()) translate([p[0], p[1], -1]) cylinder(d = button_hole_d - 0.4, h = board_z0() + 1);
     printed();
 }
+// The pads must reach into the board (2.1).
 if (part == "pad_probe") intersection() { back(); board_dummy(); }
 
 // Locking bar (5.79):
