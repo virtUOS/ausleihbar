@@ -64,15 +64,16 @@ module back() {
                 }
         }
         bracket(sign_w);
-        // battery ribs at its ends and upper corners (a side wall replaces the
-        // left ones)
-        for (sx = [-1, 1]) if (sx > 0 || bp[0] - clr > -w / 2 + side_t + 1) {
+        // battery ribs at its ends and upper corners
+        for (sx = [-1, 1]) {
             cx = sx > 0 ? bp[0] + bat[0] + clr : bp[0] - clr;   // outside of the X face
             cy = bp[1] + bat[1] + clr;                           // above the battery
             // rib along the X face (stops movement in X)
             translate([sx > 0 ? cx : cx - 1.5, bp[1] + 4, back_t - 0.01]) cube([1.5, bat[1] - 4, 6]);
-            // rib above the battery (stops movement up), overlaps the X rib
-            translate([sx > 0 ? cx - 6 : cx - 1.5, cy, back_t - 0.01]) cube([7.5, 1.5, 6]);
+            // rib above the battery (stops movement up), overlaps the X rib;
+            // thinner where the hood's top wall is close (2.1)
+            rib_t = min(1.5, y0 + h - wall - clr - cy);
+            translate([sx > 0 ? cx - 6 : cx - 1.5, cy, back_t - 0.01]) cube([7.5, rib_t, 6]);
         }
         // battery clamp (5.79): the lower long side goes under the rails'
         // noses, the upper one is pressed in past the snap arms; both hold
@@ -93,8 +94,6 @@ module back() {
                         polygon([[0, back_t - 0.01], [bat_arm[1], back_t - 0.01], [bat_arm[1], ztop + 2.1],
                                  [0.6, ztop + 2.1], [-1, ztop + 0.5], [-1, ztop], [0, ztop]]);
         }
-        if (bp[0] - clr <= -w / 2 + side_t + 1)
-            translate([bp[0] - 0.01, bp[1] + bat[1] + clr, back_t - 0.01]) cube([7.5, 1.5, 6]);
         // pads pressing the board's connectors into the frame (2.1)
         for (p = v("pads"))
             translate([board_x0() + p[0] - p[2] / 2, board_y0() + p[1] - p[3] / 2, back_t - 0.01])

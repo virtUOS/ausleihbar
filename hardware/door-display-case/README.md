@@ -13,7 +13,7 @@ case in a separate cradle.
 | Variant | Use | Board | Battery | Outer size (W × H × D from the wall) |
 |---|---|---|---|---|
 | `5.79` | meeting rooms and other rooms | CrowPanel 168 × 57 with its glued white end pieces; screwed to the back part through its five standoffs | EEMB LP103395, 95 × 33 × 10, behind the board | 172.6 × 62.6 × 25 mm |
-| `2.1` | single offices | bare PCB 63 × 31 × 11.5, no mounting holes: pressed against the front frame | 55 × 35 × 10, left of the board | 150 × 49 × 16.5 mm |
+| `2.1` | single offices | bare PCB 63 × 31 × 11.5, no mounting holes: pressed against the front frame | 55 × 35 × 10, left of the board | 150 × 42 × 16.5 mm |
 
 The case sits 20 mm above the sign so a USB-C plug fits between them.
 
@@ -124,8 +124,8 @@ Export all STLs at once with
      it in height and hold it against the plate; the ribs at the ends keep it
      roughly in place sideways (98 mm room, the cable end may be the longer
      one).
-   - 2.1": battery into the left end of the hood, cable through the floor
-     groove to the connector.
+   - 2.1": battery into the hood, just right of the left screw boss, cable
+     through the floor groove to the connector.
 4. 5.79" only: put the locking bar (`bar`) upright on the back of the board,
    about 5 mm left of the two small ledges on the hood floor and under the top
    wall, and slide it right so its forked ends take the ledges, up to their
@@ -160,7 +160,8 @@ MENU and EXIT are tongues cut free in the right wall. Only a 4 mm strip at
 the hinge is thinned to 1 mm; the rest stays full wall and carries the
 chamfered button, so the button cannot break off the thin skin. On the 5.79"
 the tongues hinge towards the wall (the thumb dial sits between the keys),
-on the 2.1" they hinge upwards and are longer: the 2.1" has no dial slot.
+on the 2.1" they hinge upwards (no dial slot); the upper one ends at the top
+wall and is about 2 mm shorter, so it presses a little harder.
 
 ## Flashing (5.79")
 

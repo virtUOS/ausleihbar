@@ -6,7 +6,7 @@
 
 // [x, y] of the hood screws (only for boards without standoffs)
 function hood_boss_pos() = len(v("holes")) > 0 ? [] : [
-    for (s = [-1, 1]) [s * (v("outer_w") / 2 - hood_screw_inset), usb_gap + v("outer_h") - wall - boss_d / 2]
+    for (i = [0, 1]) [(i == 0 ? -1 : 1) * (v("outer_w") / 2 - hood_screw_inset[i]), usb_gap + v("outer_h") - hood_screw_top]
 ];
 
 module hood() {
@@ -92,7 +92,7 @@ module hood() {
                 }
             } else {
                 tz = min(kz, bf - 1.2 - W / 2) - W / 2;       // clear of the front frame
-                yh = by + k + key_tongue[1];                  // hinge (top)
+                yh = min(by + k + key_tongue[1], top - wall); // hinge (top), below the top wall
                 yf = by + k - 3;                              // free end
                 translate([xr - side_t - 0.01, yh - key_hinge, tz]) cube([key_pocket + 0.01, key_hinge + 0.01, W]);
                 difference() {

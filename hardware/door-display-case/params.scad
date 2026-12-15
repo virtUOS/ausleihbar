@@ -51,7 +51,8 @@ frame_gap = 0.2;        // 5.79: the screwed board stays this far behind the fra
 hood_screw_d = 3.4;     // 2.1: M3 screws from the back into inserts in the hood
 hood_screw_head_d = 6.2;
 hood_screw_head_h = 2;
-hood_screw_inset = 8;   // screw distance from the hood's left/right end
+hood_screw_inset = [5, 8]; // screw distance from the hood's left end (beside the battery) / right end (clear of the keys)
+hood_screw_top = 4.3;   // screw distance from the hood's top edge (the head's counterbore stays closed)
 board_screw_d = 2.9;    // 5.79: M2.5 screws into the board's standoffs (measure: M2.5?)
 board_screw_head_d = 5.4;
 board_screw_head_h = 1.8;
@@ -72,7 +73,7 @@ V579 = [
     ["battery", [98, 33, 10]], ["battery_x", -22],   // on the floor, behind the board, below the pin header
     ["usb_x", 47.5], ["bat_x", 32],      // measured: socket left edge 43 mm from the board edge; JST from photo
     ["bat_bay", true],                   // BAT plug points down: bay below the floor hides plug and cable
-    ["window", [140, 48.7]], ["window_d", [0, 0]],   // active area 139 x 47.7 + margin
+    ["window", [140, 48.7]], ["window_d", [2.7, 0]],   // active area 139 x 47.7 + margin; it sits right of the board centre (from a photo of the print)
     ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT plunger centres: Y from board bottom (measured: plungers 28 mm outer edge to outer edge)
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
     ["holes", [[2.35, 4.3], [2.35, 53.7], [164.3, 4.3], [164.3, 53.7], [134.6, 29]]],  // standoffs, from the marked photo; left pair moved out 0.25 after the test print
@@ -87,9 +88,9 @@ V579 = [
     ["buttons", [[43, 52], [29.4, 52]]], // BOOT, RESET on the board's back (from the photo): reached with a pin through the back part
 ];
 V21 = [
-    ["outer_w", 150], ["outer_h", 49], ["depth", 16.5],   // 11.5 board + 2 front + 3 back
+    ["outer_w", 150], ["outer_h", 42], ["depth", 16.5],   // height: board 31 + screw boss above it; depth: 11.5 board + 2 front + 3 back
     ["board", [63, 31, 11.5]],           // measured (caliper): display front to the top white connector
-    ["battery", [55, 35, 10]], ["battery_x", -45.2],  // on the floor against the left wall
+    ["battery", [55, 35, 10]], ["battery_x", -37.2],  // on the floor, right of the left screw boss
     ["usb_x", 30.5], ["bat_x", 21],      // measured: socket left edge 26 mm from the board edge; JST from photo
     ["bat_bay", false],
     ["window", [51, 25]], ["window_d", [1, 0]],      // measure: active area of the 2.13" panel (photo)
@@ -135,7 +136,7 @@ button_hole_d = 4.5;    // 5.79: pin holes for BOOT/RESET through the back part 
 button_tube_gap = 2;    // the guide tube ends this far behind the standoff end faces
 key_protrude = 1.0;     // measured: switch plunger tip beyond the board edge
 key_pocket = 1.0;       // pocket at the tongue's hinge (leaves a 1 mm flexure)
-key_tongue = [7, 12];   // key tongue: width, length from the switch to the hinge
+key_tongue = [7, 12];   // key tongue: width, length from the switch to the hinge (2.1 upper key: shorter, up to the top wall)
 key_hinge = 4;          // only the hinge is thinned to key_pocket; the rest stays full wall
 key_button = [6, 5, 1.5];  // button on the tongue outside: Y, Z, height (chamfered)
 dial_window = [7.5, 18];  // opening for the thumb dial: Z, Y (chamfered outside)

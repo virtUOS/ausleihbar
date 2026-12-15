@@ -94,12 +94,12 @@ CASES = [
       (-P["tongue_len"], P["bridge_t"]),
       (0, P["sign_wall_gap"] + P["sign_t"] + P["lip_clear"] + P["lip_t"])]),
     ("5.79", "back", [(-86.3, 86.3), (-P["tongue_len"], 82.6), (0, 18.7)]),
-    ("2.1", "back", [(-78, 78), (-P["tongue_len"], 69), (0, 18.7)]),
+    ("2.1", "back", [(-78, 78), (-P["tongue_len"], 62), (0, 18.7)]),
     # one-piece hood: as wide as the back plate, the right key nubs 0.8 proud
     ("5.79", "hood", [(-86.3, 87.8), (10, 82.6), (3, 25)], {"tol": 0.05}),
-    ("2.1", "hood", [(-75, 76.5), (14, 69), (3, 16.5)], {"tol": 0.05}),
+    ("2.1", "hood", [(-75, 76.5), (14, 62), (3, 16.5)], {"tol": 0.05}),
     ("5.79", "assembly", [(-86.3, 87.8), (-P["tongue_len"], 82.6), (0, 25)]),
-    ("2.1", "assembly", [(-78, 78), (-P["tongue_len"], 69), (0, 18.7)]),
+    ("2.1", "assembly", [(-78, 78), (-P["tongue_len"], 62), (0, 18.7)]),
     # board, battery, switch plungers and BAT plug must not touch the case
     ("5.79", "clash_content", "empty"),
     ("2.1", "clash_content", "empty"),
