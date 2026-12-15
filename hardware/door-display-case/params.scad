@@ -75,7 +75,7 @@ V579 = [
     ["window", [140, 48.7]], ["window_d", [0, 0]],   // active area 139 x 47.7 + margin
     ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT plunger centres: Y from board bottom (measured: plungers 28 mm outer edge to outer edge)
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
-    ["holes", [[2.6, 4.3], [2.6, 53.7], [164.3, 4.3], [164.3, 53.7], [134.6, 29]]],  // standoffs, from the marked photo
+    ["holes", [[2.35, 4.3], [2.35, 53.7], [164.3, 4.3], [164.3, 53.7], [134.6, 29]]],  // standoffs, from the marked photo; left pair moved out 0.25 after the test print
     ["pads", []],
     ["bar", true], ["bar_x", 40],        // locking bar centre (X): between battery and middle standoff
     ["bat_clamp", true], ["bat_lift", 2],  // battery clamped by the back part alone: rails below, snap arms above
