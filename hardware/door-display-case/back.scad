@@ -2,7 +2,7 @@
 // bracket, battery ribs, and the board fixing:
 //  5.79: pillars under the board's standoffs, M2.5 screws from the wall side;
 //  2.1:  pads pressing the board's two connectors against the hood frame,
-//        M3 screws from the wall side into inserts in the hood.
+//        self-tapping M3 screws from the wall side into the hood.
 // All screw heads sit on the wall side: unreachable while the case hangs.
 
 // [x, y] of the board standoffs in case coordinates
@@ -61,6 +61,8 @@ module back() {
                 translate([p[0], p[1], -0.01]) {
                     cylinder(d = hood_screw_d, h = back_t + 0.02);
                     cylinder(d = hood_screw_head_d, h = hood_screw_head_h);
+                    // room for the flare under the head
+                    translate([0, 0, hood_screw_head_h - 0.01]) cylinder(d1 = hood_screw_d + 1, d2 = hood_screw_d, h = 0.5);
                 }
         }
         bracket(sign_w);

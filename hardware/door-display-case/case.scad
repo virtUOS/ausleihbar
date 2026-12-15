@@ -100,6 +100,16 @@ if (part == "screw_probe")
         back();
         for (p = hole_pos()) translate([p[0], p[1], board_z0() - frame_gap - pillar_floor + 0.2]) cylinder(d = board_screw_d + 1, h = 1);
     }
+// Hood screws (2.1), head flush in its counterbore: head and core fit in
+// without touching (empty), the thread (d = 3) bites into the hood (hit).
+module hood_screws(d, head = true) {
+    for (p = hood_boss_pos()) translate([p[0], p[1], hood_screw_head_h]) {
+        cylinder(d = d, h = hood_screw_len);
+        if (head) translate([0, 0, -1]) cylinder(d = 6, h = 0.99);
+    }
+}
+if (part == "screw_probe_core") intersection() { hood_screws(2.2); printed(); }
+if (part == "screw_probe_bite") intersection() { hood_screws(3, false); hood(); }
 // A pin through the BOOT/RESET holes reaches the board unobstructed: expected empty
 if (part == "button_probe") intersection() {
     for (p = button_pos()) translate([p[0], p[1], -1]) cylinder(d = button_hole_d - 0.4, h = board_z0() + 1);

@@ -38,7 +38,7 @@ test_len = 30;          // length of the bracket test piece (sign part)
 // 5.79": five M2.5 screws from the wall side through pillars hold the board.
 //        A printed locking bar behind the board, slid under two ledges of the
 //        hood, keeps the hood from being pulled off forwards.
-// 2.1":  two M3 screws from the wall side into inserts in the hood; pads on the
+// 2.1":  two self-tapping M3 x 8 screws from the wall side into the hood; pads on the
 //        back part press the board against the front frame.
 side_t = 2;             // side walls of the hood
 back_t = 3;             // back plate (lies on the wall)
@@ -48,9 +48,11 @@ floor_t = 3;            // hood bottom wall (USB-C opening, cable groove)
 clr = 0.3;              // clearance per side around boards and batteries
 press = 0.3;            // 2.1: how far the pads push the board into the frame
 frame_gap = 0.2;        // 5.79: the screwed board stays this far behind the frame (no load on the glass)
-hood_screw_d = 3.4;     // 2.1: M3 screws from the back into inserts in the hood
-hood_screw_head_d = 6.2;
-hood_screw_head_h = 2;
+hood_screw_d = 3.4;     // 2.1: self-tapping M3 x 8 screws (flat head, pointed) from the back into the hood
+hood_screw_len = 8;     // length below the head
+hood_screw_pilot = 2.5; // pilot hole the screw cuts its thread into (measure: core ~2.1)
+hood_screw_head_d = 6.8;   // counterbore for the 6 mm head (measure)
+hood_screw_head_h = 1.6;   // its depth; the head is about 1 mm high (measure)
 hood_screw_inset = [5, 8]; // screw distance from the hood's left end (beside the battery) / right end (clear of the keys)
 hood_screw_top = 4.3;   // screw distance from the hood's top edge (the head's counterbore stays closed)
 board_screw_d = 2.9;    // 5.79: M2.5 screws into the board's standoffs (measure: M2.5?)
@@ -123,7 +125,7 @@ usb_open_extra = 3;     // the opening reaches this far behind the board (thick 
 cable_groove = [5, 1.5];// width, depth of the battery-cable groove in the floor
 bay = [12, 10];         // 5.79: width, depth below the floor of the BAT plug bay
 jst_plug = [8, 4.5, 9]; // BAT plug + cable bend below the connector: w, t, length (for clash checks)
-boss_d = 6;             // insert bosses
+boss_d = 6;             // screw bosses
 led_hole_d = 3;         // peep hole for the charge LED
 // 5.79 battery clamp on the back part: rails under the battery's lower long
 // side (X ranges from the battery's left end, clear of USB-C and BAT plug),

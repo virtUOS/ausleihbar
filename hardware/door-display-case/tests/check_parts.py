@@ -128,6 +128,8 @@ CASES = [
     ("5.79", "bar_hold", "hit"),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 0, "shift_z": 1}}),
     ("2.1", "pad_probe", "hit"),
+    ("2.1", "screw_probe_core", "empty"),
+    ("2.1", "screw_probe_bite", "hit"),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 2, "shift_y": 0}}),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": -2, "shift_y": 0}}),
     ("5.79", "battery_shift", "hit", {"defines": {"shift_x": 0, "shift_y": 2}}),

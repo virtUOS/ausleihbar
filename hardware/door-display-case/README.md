@@ -76,11 +76,13 @@ Export all STLs at once with
 ### Hardware per sign
 
 - 2 × M3 heat-set inserts in the bracket lip (up to 5.7 mm long, Ø 4 mm hole,
-  6 mm deep), plus 2 in the hood bosses on the 2.1"
+  6 mm deep)
 - 5.79": 5 × short M2.5 screws (about 5–6 mm, head up to 5.4 mm) from the
   wall side: they sit deep in the pillars, 1.5 mm behind the standoffs, so
   the board's original screws may already do (check the thread first)
-- 2.1": 2 × M3 × 6 button-head screws (ISO 7380) from the wall side into the hood
+- 2.1": 2 × self-tapping M3 × 8 screws with a point and a flat head (Ø 6 mm,
+  about 1 mm high) from the wall side into the hood; they cut their own thread
+  in the 2.5 mm pilot holes
 - 2 × M3 × 6–8 **security grub screws, Torx with pin**, plus the matching bit
 - 2.1": double-sided foam tape for the battery (the 5.79" battery is clamped
   by rails and snap arms on the back part)
@@ -112,8 +114,7 @@ Export all STLs at once with
 
 ## Assembly
 
-1. Melt the inserts into the bracket lip (from the rail side) and, on the
-   2.1", into the two hood bosses.
+1. Melt the inserts into the bracket lip (from the rail side).
 2. Lay the hood face down and put the board in from behind, display against
    the front frame, keys towards the right wall, USB-C over the floor opening.
 3. Plug in the battery:
@@ -136,7 +137,8 @@ Export all STLs at once with
    - 5.79": the five short M2.5 screws down the pillar bores into the standoffs. The
      back part's lock block drops into the gap left of the bar, so the bar
      can no longer slide out.
-   - 2.1": the two M3 screws into the hood; the pads press the board into the
+   - 2.1": the two self-tapping M3 × 8 screws into the hood, by hand and only
+     until snug; the pads press the board into the
      front frame.
 6. Turn in the two security grub screws until they just stand out at the back
    of the lip.

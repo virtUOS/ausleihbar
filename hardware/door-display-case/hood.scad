@@ -1,8 +1,8 @@
 // Hood: one piece with the front frame (display window), top wall, floor and
 // both side walls, open towards the wall. Printed face down without support.
 // The right wall carries flexure keys for MENU/EXIT (and the 5.79 thumb-dial slot).
-// Held by the board screws (5.79) or by two M3 screws from the wall side into
-// inserts (2.1), plus the back part's hook tab in a groove of the floor.
+// Held by the board screws (5.79) or by two self-tapping M3 screws from the wall
+// side (2.1), plus the back part's hook tab in a groove of the floor.
 
 // [x, y] of the hood screws (only for boards without standoffs)
 function hood_boss_pos() = len(v("holes")) > 0 ? [] : [
@@ -40,7 +40,7 @@ module hood() {
             if (v("bat_bay"))
                 translate([bx + v("bat_x") - bay[0] / 2 - wall, y0 - bay[1], web_t])
                     cube([bay[0] + 2 * wall, bay[1] + 0.01, d - web_t]);
-            // insert bosses under the top wall (2.1), with a 45° wedge towards
+            // screw bosses under the top wall (2.1), with a 45° wedge towards
             // the front so they print without support (hood printed face down)
             for (p = hood_boss_pos())
                 hull() {
@@ -120,9 +120,9 @@ module hood() {
         // (square: a round hole crossing the 2.1 cable groove upsets CGAL)
         translate([bx + led[0] - led_hole_d / 2, led[1] == "top" ? top - wall - 0.01 : y0 - 0.01, bf - 4 - led_hole_d / 2])
             cube([led_hole_d, floor_t + 0.5, led_hole_d]);
-        // inserts in the bosses
+        // pilot holes in the bosses, 0.8 mm deeper than the screw tip
         for (p = hood_boss_pos())
-            translate([p[0], p[1], back_t - 0.01]) cylinder(d = insert_d, h = insert_depth);
+            translate([p[0], p[1], back_t - 0.01]) cylinder(d = hood_screw_pilot, h = hood_screw_len - (back_t - hood_screw_head_h) + 0.8);
         // groove for the back part's hook tab
         translate([v("tab")[0] - v("tab")[1] / 2 - clr, y0 + 0.8, back_t - 0.01])
             cube([v("tab")[1] + 2 * clr, floor_t - 0.8 + 0.01, 2.2 + clr + 0.01]);
