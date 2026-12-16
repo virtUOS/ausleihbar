@@ -257,7 +257,7 @@ export function AdminAccessGroupsPage() {
             <tbody>
               {groups.data.results.map((g) => (
                 <tr key={g.id} className="border-t border-slate-100 dark:border-slate-800">
-                  <td className="px-3 py-2 align-top font-medium text-slate-900 dark:text-slate-100">
+                  <td className="min-w-[8rem] px-3 py-2 align-top font-medium text-slate-900 [overflow-wrap:anywhere] dark:text-slate-100">
                     {g.name}
                     {isSystem(g) && (
                       <span className={`ml-2 ${memberChipClass}`}>
@@ -297,7 +297,7 @@ export function AdminAccessGroupsPage() {
                       )}
                     </div>
                   </td>
-                  <td className="px-3 py-2 align-top text-slate-600 dark:text-slate-300">
+                  <td className="min-w-[8rem] px-3 py-2 align-top text-slate-600 [overflow-wrap:anywhere] dark:text-slate-300">
                     {g.claim_key
                       ? `${g.claim_key} ∈ {${g.claim_values.join(", ")}}`
                       : "–"}

@@ -1084,6 +1084,9 @@ export const api = {
     );
   },
   getUser: (id: number) => getJson<ManageUser>(`/api/manage/users/${id}/`),
+  /** Login claims (SSO) stored at the user's last sign-in (admin only). */
+  getUserClaims: (id: number) =>
+    getJson<{ claims: Record<string, unknown> }>(`/api/manage/users/${id}/claims/`),
   updateUserRole: (
     id: number,
     data: { is_admin?: boolean; is_active?: boolean },
