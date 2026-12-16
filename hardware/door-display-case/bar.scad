@@ -13,6 +13,6 @@ module lock_bar(slid = true) {
         difference() {
             translate([0, 0, bar_zb()]) cube([bar[0], bar_len(), bar_z0() + bar[1] - bar_zb()]);
             for (y = [-0.01, bar_len() - sy])
-                translate([-0.01, y, ledge_z0() - clr]) cube([bar[0] + 0.02, sy + 0.01, ledge[1] + 2 * clr]);
+                translate([-0.01, y, ledge_z0() - bar_fit]) cube([bar[0] + 0.02, sy + 0.01, ledge[1] + 2 * bar_fit]);
         }
 }

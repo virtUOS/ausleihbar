@@ -56,6 +56,7 @@ hood_screw_head_h = 1.6;   // its depth; the head is about 1 mm high (measure)
 hood_screw_inset = [5, 8]; // screw distance from the hood's left end (beside the battery) / right end (clear of the keys)
 hood_screw_top = 4.3;   // screw distance from the hood's top edge (the head's counterbore stays closed)
 board_screw_d = 2.9;    // 5.79: M2.5 screws into the board's standoffs (measure: M2.5?)
+hole_slot = 0.35;       // 5.79: the left screw pair has slots, this much play to each side in X (print shrinkage, warping)
 board_screw_head_d = 5.4;
 board_screw_head_h = 1.8;
 pillar_d = 9;           // pillars under the board's standoffs (trimmed to clear the hood walls)
@@ -63,6 +64,7 @@ pillar_floor = 1.5;     // the screw head sits this far behind the standoff: sho
 bar = [6, 3];           // locking bar: X width, Z thickness in front of the ledges
 bar_back = 2.5;         // bar part behind the ledges: the forked ends slide onto them
 ledge = [2, 2.7];       // hood ledges holding the bar: Y overlap, Z thickness
+bar_fit = 0.12;         // play per side of the ledge in the bar's forked ends (0.3 was loose)
 bar_slide = 5;          // the bar goes in this far left of its place, then slides right
 
 // Variant data. board = [w, h, t]: t = display front to the board's rear
@@ -78,7 +80,7 @@ V579 = [
     ["window", [140, 48.7]], ["window_d", [2.7, 0]],   // active area 139 x 47.7 + margin; it sits right of the board centre (from a photo of the print)
     ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT plunger centres: Y from board bottom (measured: plungers 28 mm outer edge to outer edge)
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
-    ["holes", [[2.35, 4.3], [2.35, 53.7], [164.3, 4.3], [164.3, 53.7], [134.6, 29]]],  // standoffs, from the marked photo; left pair moved out 0.25 after the test print
+    ["holes", [[2.5, 4.3], [2.5, 53.7], [164.3, 4.3], [164.3, 53.7], [134.6, 29]]],  // standoffs, from the marked photo; left pair between the two test prints (2.6 / 2.35), slotted by hole_slot
     ["pads", []],
     ["bar", true], ["bar_x", 40],        // locking bar centre (X): between battery and middle standoff
     ["bat_clamp", true], ["bat_lift", 2],  // battery clamped by the back part alone: rails below, snap arms above
@@ -137,6 +139,7 @@ bat_squeeze = 0.2;      // arms stand this far inside the battery's nominal heig
 button_hole_d = 4.5;    // 5.79: pin holes for BOOT/RESET through the back part (case off the sign)
 button_tube_gap = 2;    // the guide tube ends this far behind the standoff end faces
 key_protrude = 1.0;     // measured: switch plunger tip beyond the board edge
+key_gap = -0.1;         // recess floor to plunger tip: slightly negative = light contact, takes up the play (was 0.2: keys did not reach the switch)
 key_pocket = 1.0;       // pocket at the tongue's hinge (leaves a 1 mm flexure)
 key_tongue = [7, 12];   // key tongue: width, length from the switch to the hinge (2.1 upper key: shorter, up to the top wall)
 key_hinge = 4;          // only the hinge is thinned to key_pocket; the rest stays full wall

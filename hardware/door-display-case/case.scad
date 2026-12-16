@@ -43,7 +43,7 @@ module content() {
     // MENU / EXIT plungers stand past the board's right edge
     for (k = [v("keys")[0], v("keys")[2]])
         translate([board_x0() + v("board")[0] - 0.01, board_y0() + k - 1.25, board_front() + v("key_z") - 1.25])
-            cube([key_protrude + 0.01, 2.5, 2.5]);
+            cube([key_protrude + min(key_gap, 0) + 0.01, 2.5, 2.5]);   // the keys touch the tips on purpose
     // BAT plug hanging down from the connector (5.79)
     if (v("bat_bay"))
         translate([board_x0() + v("bat_x") - jst_plug[0] / 2, board_y0() - jst_plug[2], board_front() - 3 - jst_plug[1]])

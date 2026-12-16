@@ -101,9 +101,9 @@ module hood() {
                 }
             }
             // recess for the plunger tip, which stands 0.7 mm into the wall;
-            // its floor stays 0.2 mm in front of the tip
+            // its floor touches the tip (key_gap)
             translate([xr - side_t - 0.01, by + k - 2.25, kz - 2.25])
-                cube([key_protrude - clr + 0.2 + 0.01, 4.5, 4.5]);
+                cube([key_protrude - clr + key_gap + 0.01, 4.5, 4.5]);
         }
         // thumb dial: slot through the right wall, chamfered outside
         if (v("dial"))

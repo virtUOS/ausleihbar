@@ -91,6 +91,8 @@ Export all STLs at once with
 
 - **PETG or ASA**, not PLA: corridors get warm, and PLA creeps under clamping load.
 - 0.2 mm layers, 4 walls, 30 % infill; the clip at 100 % infill.
+- Corners lifting off the bed shift the screw holes of the 5.79" back part: print it
+  with a 5–8 mm brim, on a clean bed, without draught, part fan low.
 - Orientation: the STLs from `--export` already lie this way (the parts
   are modelled in their mounted pose; `-D print_pose=true` turns them).
   **Switch the slicer's automatic supports off** and add only the ones named
@@ -134,7 +136,9 @@ Export all STLs at once with
    forwards once the board is screwed.
 5. Lay the back part on (its tab drops into the floor groove) and screw it
    from the wall side:
-   - 5.79": the five short M2.5 screws down the pillar bores into the standoffs. The
+   - 5.79": the five short M2.5 screws down the pillar bores into the standoffs:
+     start all five, push the board towards the keys, then tighten. The left
+     pair has slots for a slightly shrunk or warped print. The
      back part's lock block drops into the gap left of the bar, so the bar
      can no longer slide out.
    - 2.1": the two self-tapping M3 × 8 screws into the hood, by hand and only
@@ -163,7 +167,9 @@ the hinge is thinned to 1 mm; the rest stays full wall and carries the
 chamfered button, so the button cannot break off the thin skin. On the 5.79"
 the tongues hinge towards the wall (the thumb dial sits between the keys),
 on the 2.1" they hinge upwards (no dial slot); the upper one ends at the top
-wall and is about 2 mm shorter, so it presses a little harder.
+wall and is about 2 mm shorter, so it presses a little harder. Inside, a small
+recess takes the switch's plunger; its floor just touches the tip (`key_gap`).
+If a key does not click, lower `key_gap`; if it is pressed all the time, raise it.
 
 ## Flashing (5.79")
 

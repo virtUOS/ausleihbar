@@ -48,11 +48,14 @@ module back() {
             }
             // board screws: deep counterbore from the wall side up to
             // pillar_floor behind the standoff, so short screws reach
-            for (p = hole_pos())
+            // (left pair: slots in X, so the hole spacing may be a little off)
+            for (p = hole_pos()) {
+                s = p[0] < board_x0() + 10 ? hole_slot : 0;
                 translate([p[0], p[1], -0.01]) {
-                    cylinder(d = board_screw_d, h = board_z0() + 0.02);
-                    cylinder(d = board_screw_head_d + 0.4, h = board_z0() - frame_gap - pillar_floor + 0.01);
+                    hull() for (dx = [-s, s]) translate([dx, 0, 0]) cylinder(d = board_screw_d, h = board_z0() + 0.02);
+                    hull() for (dx = [-s, s]) translate([dx, 0, 0]) cylinder(d = board_screw_head_d + 0.4, h = board_z0() - frame_gap - pillar_floor + 0.01);
                 }
+            }
             // pin holes to BOOT/RESET, from the wall side through the tubes
             for (p = button_pos())
                 translate([p[0], p[1], -0.01]) cylinder(d = button_hole_d, h = board_z0());
