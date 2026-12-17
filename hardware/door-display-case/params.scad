@@ -56,7 +56,8 @@ hood_screw_head_h = 1.6;   // its depth; the head is about 1 mm high (measure)
 hood_screw_inset = [5, 8]; // screw distance from the hood's left end (beside the battery) / right end (clear of the keys)
 hood_screw_top = 4.3;   // screw distance from the hood's top edge (the head's counterbore stays closed)
 board_screw_d = 2.9;    // 5.79: M2.5 screws into the board's standoffs (measure: M2.5?)
-hole_slot = 0.25;       // 5.79: the right screw pair (key side) has slots, this much play to each side in X; the other three are round and set the position
+hole_slot = [0.4, 0.25]; // 5.79: the four corner screws have slots, this much play to each side in X: left pair / right pair (key side); the middle one is round
+bore_wall = 0.8;        // the screw bores are cut flat to keep this much pillar towards the hood walls (closed tubes)
 board_screw_head_d = 5.4;
 board_screw_head_h = 1.8;
 pillar_d = 9;           // pillars under the board's standoffs (trimmed to clear the hood walls)
@@ -80,7 +81,7 @@ V579 = [
     ["window", [140, 48.7]], ["window_d", [2.7, 0]],   // active area 139 x 47.7 + margin; it sits right of the board centre (from a photo of the print)
     ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT plunger centres: Y from board bottom (measured: plungers 28 mm outer edge to outer edge)
     ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
-    ["holes", [[2.6, 4.3], [2.6, 53.7], [164.1, 4.3], [164.1, 53.7], [134.6, 29]]],  // standoffs, from the marked photo; left pair + middle fitted best in the first print (2.35 and 2.5 were worse); right pair 0.2 in from 164.3 after the last one, slotted by hole_slot
+    ["holes", [[3.6, 4.3], [3.6, 53.7], [164, 4.3], [164, 53.7], [134.6, 29]]],  // standoffs: the corner ones sit ~4 mm from the board ends (feet in the photo; their tips lean outwards there, hence the earlier 2.6)
     ["pads", []],
     ["bar", true], ["bar_x", 40],        // locking bar centre (X): between battery and middle standoff
     ["bat_clamp", true], ["bat_lift", 2],  // battery clamped by the back part alone: rails below, snap arms above

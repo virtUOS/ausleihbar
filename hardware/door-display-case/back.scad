@@ -29,7 +29,7 @@ module back() {
                 translate([v("tab")[0] - v("tab")[1] / 2, y0 + 1, back_t - 0.01]) cube([v("tab")[1], floor_t - 1, 2.2]);  // flush with the floor top
                 // pillars under the standoffs: the board sits `frame_gap`
                 // behind the front frame; trimmed to stay clr off the hood's
-                // inner walls (a bore near a wall opens into a C)
+                // inner walls
                 intersection() {
                     for (p = hole_pos())
                         translate([p[0], p[1], back_t - 0.01])
@@ -48,12 +48,18 @@ module back() {
             }
             // board screws: deep counterbore from the wall side up to
             // pillar_floor behind the standoff, so short screws reach
-            // (right pair, key side: slots in X, so the hole spacing may be a little off)
+            // (corner screws: slots in X, so the hole spacing may be a little off;
+            // the bores are cut flat next to the hood walls, so the tubes stay closed)
             for (p = hole_pos()) {
-                s = p[0] > board_x0() + v("board")[0] - 10 ? hole_slot : 0;
-                translate([p[0], p[1], -0.01]) {
-                    hull() for (dx = [-s, s]) translate([dx, 0, 0]) cylinder(d = board_screw_d, h = board_z0() + 0.02);
-                    hull() for (dx = [-s, s]) translate([dx, 0, 0]) cylinder(d = board_screw_head_d + 0.4, h = board_z0() - frame_gap - pillar_floor + 0.01);
+                bx = p[0] - board_x0();
+                s = bx < 10 ? hole_slot[0] : bx > v("board")[0] - 10 ? hole_slot[1] : 0;
+                intersection() {
+                    translate([p[0], p[1], -0.01]) {
+                        hull() for (dx = [-s, s]) translate([dx, 0, 0]) cylinder(d = board_screw_d, h = board_z0() + 0.02);
+                        hull() for (dx = [-s, s]) translate([dx, 0, 0]) cylinder(d = board_screw_head_d + 0.4, h = board_z0() - frame_gap - pillar_floor + 0.01);
+                    }
+                    translate([-w / 2 + side_t + clr + bore_wall, y0 + floor_t + clr + bore_wall, -1])
+                        cube([w - 2 * (side_t + clr + bore_wall), h - floor_t - wall - 2 * (clr + bore_wall), board_z0() + 2]);
                 }
             }
             // pin holes to BOOT/RESET, from the wall side through the tubes
