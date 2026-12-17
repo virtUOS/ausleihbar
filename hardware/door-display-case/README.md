@@ -137,8 +137,8 @@ Export all STLs at once with
 5. Lay the back part on (its tab drops into the floor groove) and screw it
    from the wall side:
    - 5.79": the five short M2.5 screws down the pillar bores into the standoffs:
-     start all five, push the board towards the keys, then tighten. The left
-     pair has slots for a slightly shrunk or warped print. The
+     start all five, push the board towards the keys, then tighten. The pair
+     on the key side has slots for a slightly shrunk or warped print. The
      back part's lock block drops into the gap left of the bar, so the bar
      can no longer slide out.
    - 2.1": the two self-tapping M3 × 8 screws into the hood, by hand and only
