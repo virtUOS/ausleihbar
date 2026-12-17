@@ -3322,3 +3322,32 @@ class AllUsersGroupAdminTests(TestCase):
             },
         )
         self.assertTrue(AccessGroup.objects.filter(pk=self.group.pk).exists())
+
+
+class ManageUserClaimsTests(APITestCase):
+    """``GET /api/manage/users/<id>/claims/`` — login claims, admins only."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user("claims-admin", is_staff=True)
+        self.person = User.objects.create_user(
+            "claims-person", subject="abc", claims={"groups": ["/a/b"], "status": "staff"}
+        )
+        self.url = f"/api/manage/users/{self.person.pk}/claims/"
+
+    def test_admin_sees_claims(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(self.url)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), {"claims": {"groups": ["/a/b"], "status": "staff"}})
+
+    def test_others_are_refused(self):
+        self.assertIn(self.client.get(self.url).status_code, (401, 403))
+        self.client.force_login(self.person)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_lti_payload_is_not_shown(self):
+        # The LMS launch payload never counts for claim rules.
+        self.person.subject = "lti:1:x"
+        self.person.save()
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(self.url).json(), {"claims": {}})

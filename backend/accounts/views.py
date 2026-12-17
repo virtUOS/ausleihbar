@@ -200,6 +200,7 @@ class ManageUserViewSet(
     - ``PATCH .../<id>/``    set ``is_admin`` / ``is_active`` flags.
     - ``PUT   .../<id>/pools/``  replace the set of pools whose system lender
       group ("Verleiher ‹Pool›") the user is a manual member of.
+    - ``GET   .../<id>/claims/``  login claims of the user's last sign-in.
 
     Per concept §2, only admins may promote accounts; the catalog/booking
     management endpoints derive the roles from access groups (``accounts.roles``).
@@ -375,6 +376,13 @@ class ManageUserViewSet(
     def bookings(self, request, pk=None):
         """A user's booking history for one group (paginated)."""
         return user_booking_history(self.get_object(), request, self)
+
+    @action(detail=True, methods=["get"], url_path="claims")
+    def claims(self, request, pk=None):
+        """The login claims stored at the user's last sign-in — what claim
+        rules of access groups are matched against (read-only). Loaded on
+        demand, so the user list doesn't carry them."""
+        return Response({"claims": idp_claims(self.get_object())})
 
     @action(detail=True, methods=["post"], url_path="unblock")
     def unblock(self, request, pk=None):

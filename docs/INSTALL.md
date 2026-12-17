@@ -347,8 +347,15 @@ indistinguishable — turn it on if your group tree has such duplicates.
 **Claims are a login snapshot:** they are stored on the user at sign-in.
 After adding the mapper or changing someone's groups, the person has to sign
 out and in again before the change takes effect. To check, open the user in
-the Django admin (`/django-admin/accounts/user/`) and look at the `claims`
-field, or the access group's member list in the app (source "Claim").
+the app (*Administration → Benutzer*, section *Anmeldedaten (SSO)*): it lists
+every key and value the identity provider sent at the last sign-in. The access
+group's member list shows who matches (source "per Regel").
+
+**Other fields** (e.g. status or organizational unit) work the same way: add a
+*User Attribute* mapper per field (same place as above) with the attribute's
+internal name from *Realm settings → User profile*, a *Token Claim Name* of
+your choice, *Claim JSON Type* `String` and **Add to userinfo** on. That claim
+name is the claim key of the access group.
 
 Claim rules may grant pool access and lender rights, never app admin rights
 (an access group with a claim rule cannot be an admin group). Make sure users
