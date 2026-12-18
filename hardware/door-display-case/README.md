@@ -27,6 +27,7 @@ The case sits 20 mm above the sign so a USB-C plug fits between them.
 | `back.scad` | plate on the wall, web to the bracket, battery ribs; 5.79: pillars under the standoffs; 2.1: pads pressing the board |
 | `hood.scad` | one piece: front frame with the display window, top, floor (USB-C opening, BAT plug bay, cradle dovetail slot), side walls; the right wall has flexure keys (MENU, EXIT) and, on the 5.79", the dial slot |
 | `cradle.scad` | cradle for the power bank (VRURC 20000 mAh, 107 × 69.5 × 25 mm) |
+| `stl/` | ready-to-print STLs of every part, both variants, in print pose (as of the fitting test prints) |
 | `tests/check_parts.py` | renders every part of both variants and checks sizes, clashes and the USB-C space |
 | `previews/` | rendered pictures of every part |
 
@@ -68,7 +69,8 @@ marked "measure" in `params.scad`, though the case fits without them:
 | `bar` | 1 (5.79" only; print lying flat) | any |
 | `cradle` | 1 per charging kit, not per sign (one per variant: its plate follows the hood depth) | any |
 
-Export all STLs at once with
+Ready-made STLs are in `stl/`. **After changing a dimension, export them
+again** so they match the model: all at once with
 `python3 tests/check_parts.py --export stl/`, or one at a time:
 `openscad -o hood.stl -D 'variant="2.1"' -D 'part="hood"' -D print_pose=true case.scad`.
 
