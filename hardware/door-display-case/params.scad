@@ -2,15 +2,16 @@
 // Coordinates: X = width (seen from the front, left -> right),
 //              Y = height (up), Z = distance from the wall (wall = 0).
 // The sign's top edge (plate/acrylic) is Y = 0, the sign is centred on X = 0.
-// Values marked "measure" are estimates: print `bracket_test` and tune them.
+// Both variants fit after test prints (2026-12-18). Values still marked
+// "measure" are estimates no print has checked yet.
 
 // --- Existing door sign (standardised) ------------------------------------
 sign_w = 150;           // width incl. aluminium rails
 sign_t = 6;             // total thickness (plate + acrylic + rails)
 sign_wall_gap = 4;      // aluminium back plate stands this far off the wall
 sign_gap_depth = 15;    // the gap behind the plate reaches this far in from every edge
-rail_w = 6;             // measure: width of one side rail seen from the front
-rail_step = 1;          // measure: rail top stands this far above the plate top
+rail_w = 6;             // print-tested: width of one side rail seen from the front
+rail_step = 1;          // print-tested: rail top stands this far above the plate top
 
 // --- Layout ---------------------------------------------------------------
 usb_gap = 20;           // free space between case bottom and sign top (USB-C plug)
@@ -80,7 +81,7 @@ V579 = [
     ["bat_bay", true],                   // BAT plug points down: bay below the floor hides plug and cable
     ["window", [140, 48.7]], ["window_d", [2.7, 0]],   // active area 139 x 47.7 + margin; it sits right of the board centre (from a photo of the print)
     ["keys", [41.5, 29.6, 16.4]],        // MENU, dial, EXIT plunger centres: Y from board bottom (measured: plungers 28 mm outer edge to outer edge)
-    ["key_z", -4.5],                     // key centre Z relative to the board front (measure)
+    ["key_z", -4.5],                     // key centre Z relative to the board front (print-tested)
     ["holes", [[3.6, 4.3], [3.6, 53.7], [164, 4.3], [164, 53.7], [134.6, 29]]],  // standoffs: the corner ones sit ~4 mm from the board ends (feet in the photo; their tips lean outwards there, hence the earlier 2.6)
     ["pads", []],
     ["bar", true], ["bar_x", 40],        // locking bar centre (X): between battery and middle standoff
@@ -98,11 +99,11 @@ V21 = [
     ["battery", [55, 35, 10]], ["battery_x", -37.2],  // on the floor, right of the left screw boss
     ["usb_x", 30.5], ["bat_x", 21],      // measured: socket left edge 26 mm from the board edge; JST from photo
     ["bat_bay", false],
-    ["window", [51, 25]], ["window_d", [1, 0]],      // measure: active area of the 2.13" panel (photo)
+    ["window", [51, 25]], ["window_d", [1, 0]],      // active area of the 2.13" panel (print-tested)
     ["keys", [26.9, 16.2, 4.3]],         // measured: plungers 25 mm outer to outer, EXIT ~4 mm from the bottom; photo
     ["key_z", -4],
     ["holes", []],
-    ["pads", [[27.9, 29, 10, 4, 11.5], [47.3, 4.2, 10, 4, 11.5]]],  // x, y centre, w, h, depth from the display front: the two white connectors (top measured, bottom: measure)
+    ["pads", [[27.9, 29, 10, 4, 11.5], [47.3, 4.2, 10, 4, 11.5]]],  // x, y centre, w, h, depth from the display front: the two white connectors (top measured, bottom print-tested)
     ["bar", false], ["bar_x", 0],        // held by screws into the hood instead
     ["bat_clamp", false], ["bat_lift", 0],
     ["dial", false], ["key_axis", "y"],  // no dial needed: no slot, longer key tongues hinged upwards

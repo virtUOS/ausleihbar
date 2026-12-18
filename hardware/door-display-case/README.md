@@ -50,15 +50,14 @@ tree supports under the lip): the support residue made the slot too tight,
 it had to be sanded to 7 mm, and the side stops were tight on the sign's
 edges. Now `lip_clear` 0.7 (7.0 mm slot) and `stop_play` 1 mm per side.
 
-Measured so far: USB-C (`usb_x`), keys along the edge (`keys`), the 5.79"
-standoffs (`holes`, from a photo). Still estimates, marked "measure" in
-`params.scad`:
+Both variants fit after test prints (2026-12-18): the bracket, the display
+windows, the keys (`keys`, `key_z`), USB-C, the 2.1" pads and the 5.79"
+standoffs (`holes`; the four corner holes are slots). Still estimates,
+marked "measure" in `params.scad`, though the case fits without them:
 
-- 5.79": the standoff thread (M2.5 assumed, `board_screw_d`; display front
-  to the standoff ends measured 6.5 mm);
-- both: how deep the keys sit behind the display front (`key_z`);
-- 2.1": the depth of the lower white connector the second pad presses on
-  (`pads`; the upper one measured 11.5 mm).
+- 5.79": the standoff thread (M2.5 assumed, `board_screw_d`);
+- 2.1": the self-tapping screw's pilot hole and head counterbore
+  (`hood_screw_pilot`, `hood_screw_head_d`, `hood_screw_head_h`).
 
 ## Parts per sign
 
