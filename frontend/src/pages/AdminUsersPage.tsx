@@ -12,6 +12,7 @@ import { Pager } from "../components/Pager";
 import { EditButton } from "../components/RowActions";
 import { ErrorBox, Loading } from "../components/Status";
 import { UserBookingHistory } from "../components/UserBookingHistory";
+import { UserClaims } from "../components/UserClaims";
 import { UserStrikes } from "../components/UserStrikes";
 import type { AccessGroup, ManageUser, Paginated, ResourcePool } from "../types";
 import { FormActionBar } from "../components/FormActionBar";
@@ -424,7 +425,7 @@ function UserForm({
                 disabled={group.system_course !== null}
                 onChange={() => toggleGroup(group.id)}
               />
-              {group.name}
+              <span className="min-w-0 [overflow-wrap:anywhere]">{group.name}</span>
               {group.system_course !== null && (
                 <span className="text-xs text-slate-500 dark:text-slate-400">({t("course group")})</span>
               )}
@@ -490,6 +491,12 @@ function UserForm({
 
       <FormActionBar saving={busy} onCancel={onClose} dirty={dirty} />
     </form>
+    <section className="mb-5 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+      <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
+        {t("Login data (SSO)")}
+      </h3>
+      <UserClaims userId={user.id} />
+    </section>
     <section className="mb-5 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
       <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
         {t("Strikes & suspension")}
