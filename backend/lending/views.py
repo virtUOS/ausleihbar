@@ -1191,11 +1191,11 @@ class ManageBookingViewSet(viewsets.ReadOnlyModelViewSet):
         """Hand out items of one appointment (``item_ids``) or the whole booking.
 
         Optional ``swaps`` (``[{item, resource}]``, #318) move items to other
-        units of the same product first. All or nothing: a unit that is
-        blocked, defective, retired or still out with someone else refuses
-        the hand-out with 409 ``unit_unavailable`` (#330).
+        units of the same product first. All or nothing: a blocked, defective
+        or retired unit refuses the hand-out with 409 ``unit_unavailable``
+        and the inventory numbers in ``items`` (#330).
         """
-        from .services import handout_problem, lent_out_resource_ids
+        from .services import handout_problem
 
         booking = self.get_object()
         if booking.status not in (Booking.Status.CONFIRMED, Booking.Status.HANDED_OUT):
@@ -1234,12 +1234,12 @@ class ManageBookingViewSet(viewsets.ReadOnlyModelViewSet):
                 if item_ids is not None:
                     items = items.filter(id__in=item_ids)
                 items = list(items)
-                lent_out = lent_out_resource_ids(
-                    [i.resource_id for i in items], booking.id
-                )
+                # Only the unit's status refuses; "still lent out" is just a
+                # warning in the dialog — a return may simply not have been
+                # recorded while the unit is on the desk.
                 blocked = [
                     i.resource.inventory_number for i in items
-                    if handout_problem(i.resource, lent_out)
+                    if handout_problem(i.resource)
                 ]
                 if blocked:
                     raise _HandoutRefused(

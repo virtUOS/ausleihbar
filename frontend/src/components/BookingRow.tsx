@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { usePrompt } from "./PromptDialog";
 import { CancelItemsDialog, isCancellableItem } from "./CancelItemsDialog";
 import { StrikeDialog } from "./StrikeDialog";
-import { HandoutDialog } from "./HandoutDialog";
+import { HandoutDialog, handoutErrorText } from "./HandoutDialog";
 import { useToast } from "./Toast";
 import { useModal } from "./useModal";
 import { ListX, MapPin, Mail, MessageSquarePlus, Trash2, TriangleAlert, Wrench } from "lucide-react";
@@ -493,7 +493,7 @@ export function BookingRow({
       toast.success(t("Handed out {{count}} item.", { count: itemIds.length }));
       onActed();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      toast.error(handoutErrorText(e));
       // Something changed meanwhile: reload the units in the open dialog.
       setHandoutRefused((n) => n + 1);
     } finally {

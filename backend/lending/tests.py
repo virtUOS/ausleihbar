@@ -4501,10 +4501,13 @@ class QrHandoutTests(APITestCase):
         )
         self.assertEqual(res.status_code, 409, res.content)
         self.assertEqual(res.json()["code"], "unit_unavailable")
+        self.assertEqual(res.json()["items"], ["DESK-cam-1"])
         item.refresh_from_db()
         self.assertIsNone(item.handed_out_at)
 
-    def test_handout_refuses_unit_still_lent_out(self):
+    def test_handout_allows_unit_still_recorded_as_lent_out(self):
+        # A return that was never recorded must not block the unit that is
+        # physically on the desk; the dialog only warns.
         other = create_reservation(
             User.objects.create_user(username="bob"),
             [(self.cam1, self.start - timedelta(days=5), self.start - timedelta(days=4))],
@@ -4512,11 +4515,15 @@ class QrHandoutTests(APITestCase):
         )
         other.hand_out_items()
         self.client.force_login(self.lender)
+        (row,) = self.client.get(
+            f"/api/manage/bookings/{self.booking.id}/handout-options/"
+        ).json()["items"]
+        self.assertEqual(row["current"]["problem"], "lent_out")
         res = self.client.post(
             f"/api/manage/bookings/{self.booking.id}/handout/", {}, format="json",
         )
-        self.assertEqual(res.status_code, 409, res.content)
-        self.assertIsNone(self.booking.items.get().handed_out_at)
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertIsNotNone(self.booking.items.get().handed_out_at)
 
     def test_handout_with_swap_hands_out_the_chosen_unit(self):
         self.cam1.status = Resource.Status.DEFECTIVE

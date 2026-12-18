@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { MapPin, Wrench } from "lucide-react";
 import { isEmptyHtml } from "@basicbar/ui";
 import { api } from "../api";
+import { handoutErrorText } from "../components/HandoutDialog";
 import { useAuth } from "../auth";
 import { QrScanner } from "../components/QrScanner";
 import { ReturnDialog } from "../components/BookingRow";
@@ -188,7 +189,7 @@ export function QrHandoutPage() {
       const count = updated.items.filter((i) => ids.includes(i.id) && i.handed_out_at).length;
       setNote({ ok: true, text: t("Handed out {{count}} item.", { count }) });
     } catch (err) {
-      setNote({ ok: false, text: err instanceof Error ? err.message : t("Handout failed.") });
+      setNote({ ok: false, text: err instanceof Error ? handoutErrorText(err) : t("Handout failed.") });
     } finally {
       setBusy(false);
     }

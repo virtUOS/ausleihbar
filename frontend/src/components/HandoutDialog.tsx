@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useModal } from "./useModal";
-import { api } from "../api";
+import { ApiError, api } from "../api";
 import { formatPeriod } from "../manage";
 import type { BookingItem, HandoutOption, HandoutSwap, HandoutUnit, ManagedBooking } from "../types";
 
@@ -24,12 +24,23 @@ function problemLabel(problem: HandoutUnit["problem"], t: TFunction): string | n
   }
 }
 
+/** A failed hand-out's message plus the refused units' inventory numbers. */
+export function handoutErrorText(e: unknown): string {
+  const message = e instanceof Error ? e.message : String(e);
+  const items = e instanceof ApiError ? (e.data as { items?: unknown } | undefined)?.items : undefined;
+  return Array.isArray(items) && items.length ? `${message} (${items.join(", ")})` : message;
+}
+
 type Row = { selected: boolean; unit: number };
+
+/** Only the unit's status stops a hand-out; "still lent out" only warns (a
+ *  return may not have been recorded while the unit is on the desk). */
+const stops = (u?: HandoutUnit) => !!u?.problem && u.problem !== "lent_out";
 
 /** Confirm a hand-out (#330): who, when and which items, with the unit of
  *  each item swappable for another free unit of the same product (#318).
- *  Units that can't go out (blocked, defective, retired, still lent out) are
- *  flagged and can't be confirmed; the backend re-checks all of it. */
+ *  Blocked, defective or retired units can't be confirmed; a unit still
+ *  recorded as lent out is flagged as a warning. The backend re-checks. */
 export function HandoutDialog({
   booking,
   items,
@@ -78,7 +89,7 @@ export function HandoutDialog({
             unit = free ? free.id : o.current.id;
           }
           taken.add(unit);
-          next[item.id] = { selected: !(o.current.problem && unit === o.current.id), unit };
+          next[item.id] = { selected: !(stops(o.current) && unit === o.current.id), unit };
         }
         setRows(next);
       })
@@ -100,7 +111,7 @@ export function HandoutDialog({
   const selected = shown.filter((i) => rows[i.id]?.selected);
   const chosenUnits = selected.map((i) => rows[i.id].unit);
   const duplicate = new Set(chosenUnits.filter((u, idx) => chosenUnits.indexOf(u) !== idx));
-  const blocked = selected.some((i) => unitOf(i)?.problem);
+  const blocked = selected.some((i) => stops(unitOf(i)));
   const canConfirm = !busy && selected.length > 0 && !blocked && duplicate.size === 0;
 
   function update(id: number, patch: Partial<Row>) {
@@ -150,7 +161,8 @@ export function HandoutDialog({
               const row = rows[item.id];
               if (!row) return null;
               const unit = unitOf(item);
-              const problem = row.selected ? problemLabel(unit?.problem ?? null, t) : null;
+              const problem = row.selected && stops(unit) ? problemLabel(unit!.problem, t) : null;
+              const stillOut = row.selected && unit?.problem === "lent_out";
               const dup = row.selected && duplicate.has(row.unit);
               const units = [o.current, ...o.options];
               return (
@@ -208,6 +220,11 @@ export function HandoutDialog({
                           inventory: o.current.inventory_number,
                           state: problemLabel(o.current.problem, t),
                         })}
+                      </span>
+                    )}
+                    {stillOut && (
+                      <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                        {t("Still recorded as lent out – please record its return.")}
                       </span>
                     )}
                     {dup && (

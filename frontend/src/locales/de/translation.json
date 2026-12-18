@@ -2533,5 +2533,6 @@
   "The unit must be of the same product to swap.": "Zum Tauschen muss der Gegenstand zum selben Produkt gehören.",
   "The unit must be from this reservation's pool.": "Der Gegenstand muss aus dem Pool dieser Buchung stammen.",
   "Unknown unit.": "Unbekannter Gegenstand.",
-  "Assigned {{inventory}} is {{state}}.": "Zugewiesen war {{inventory}} ({{state}})."
+  "Assigned {{inventory}} is {{state}}.": "Zugewiesen war {{inventory}} ({{state}}).",
+  "Still recorded as lent out – please record its return.": "Noch als verliehen erfasst – bitte die Rückgabe nachtragen."
 }
