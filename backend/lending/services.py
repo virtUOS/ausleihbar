@@ -386,6 +386,50 @@ def _occupying_items(product, start, end):
     )
 
 
+def lent_out_resource_ids(resource_ids, exclude_booking_id=None):
+    """Ids among ``resource_ids`` that are physically out right now: handed
+    out and not returned, whatever their period (overdue ones included)."""
+    qs = BookingItem.objects.filter(
+        resource_id__in=resource_ids,
+        is_active=True,
+        handed_out_at__isnull=False,
+        returned_at__isnull=True,
+    )
+    if exclude_booking_id is not None:
+        qs = qs.exclude(booking_id=exclude_booking_id)
+    return set(qs.values_list("resource_id", flat=True))
+
+
+def handout_problem(resource, lent_out=frozenset()):
+    """Why ``resource`` can't be handed out now (#330): its status
+    (``blocked`` / ``defective`` / ``retired``), ``lent_out`` when it is still
+    out with someone else, else ``None``."""
+    if resource.status != Resource.Status.AVAILABLE:
+        return resource.status
+    if resource.id in lent_out:
+        return "lent_out"
+    return None
+
+
+def swap_options(item):
+    """Units of the item's product in its booking's pool that could replace
+    its unit for the item's period (#318): available, not booked in the
+    period by another item, not out with someone else; inventory order."""
+    period = item.period
+    busy = set(
+        _occupying_items(item.resource.product, period.lower, period.upper)
+        .exclude(pk=item.pk)
+        .values_list("resource_id", flat=True)
+    )
+    candidates = Resource.objects.filter(
+        product_id=item.resource.product_id,
+        resource_pool_id=item.booking.resource_pool_id,
+        status=Resource.Status.AVAILABLE,
+    ).exclude(id__in=busy | {item.resource_id})
+    out = lent_out_resource_ids([r.id for r in candidates], item.booking_id)
+    return [r for r in candidates.order_by("inventory_number", "id") if r.id not in out]
+
+
 def _closed_on_day(rows, date):
     """Resource ids closed on ``date`` (a block or a closed weekday)."""
     day_start = timezone.make_aware(datetime.combine(date, time.min))

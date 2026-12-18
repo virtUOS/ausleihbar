@@ -4460,6 +4460,99 @@ class QrHandoutTests(APITestCase):
         item.refresh_from_db()
         self.assertEqual(item.resource, self.cam2)
 
+    # --- Hand-out dialog (#330/#318): options, refusal, swap on hand-out ---
+
+    def test_handout_options_list_free_units_of_same_product(self):
+        self.client.force_login(self.lender)
+        item = self.booking.items.get()
+        res = self.client.get(f"/api/manage/bookings/{self.booking.id}/handout-options/")
+        self.assertEqual(res.status_code, 200, res.content)
+        (row,) = res.json()["items"]
+        self.assertEqual(row["item"], item.id)
+        self.assertEqual(row["current"]["id"], self.cam1.id)
+        self.assertIsNone(row["current"]["problem"])
+        self.assertEqual([o["id"] for o in row["options"]], [self.cam2.id])
+
+    def test_handout_options_flag_blocked_unit_and_skip_busy_ones(self):
+        self.cam1.status = Resource.Status.DEFECTIVE
+        self.cam1.save(update_fields=["status"])
+        # cam2 is still out with someone else (overdue, period already over).
+        other = create_reservation(
+            User.objects.create_user(username="bob"),
+            [(self.cam2, self.start - timedelta(days=5), self.start - timedelta(days=4))],
+            status=Booking.Status.CONFIRMED,
+        )
+        other.hand_out_items()
+        self.client.force_login(self.lender)
+        (row,) = self.client.get(
+            f"/api/manage/bookings/{self.booking.id}/handout-options/"
+        ).json()["items"]
+        self.assertEqual(row["current"]["problem"], "defective")
+        self.assertEqual(row["options"], [])
+
+    def test_handout_refuses_unavailable_unit(self):
+        self.cam1.status = Resource.Status.BLOCKED
+        self.cam1.save(update_fields=["status"])
+        self.client.force_login(self.lender)
+        item = self.booking.items.get()
+        res = self.client.post(
+            f"/api/manage/bookings/{self.booking.id}/handout/",
+            {"item_ids": [item.id]}, format="json",
+        )
+        self.assertEqual(res.status_code, 409, res.content)
+        self.assertEqual(res.json()["code"], "unit_unavailable")
+        self.assertEqual(res.json()["items"], ["DESK-cam-1"])
+        item.refresh_from_db()
+        self.assertIsNone(item.handed_out_at)
+
+    def test_handout_allows_unit_still_recorded_as_lent_out(self):
+        # A return that was never recorded must not block the unit that is
+        # physically on the desk; the dialog only warns.
+        other = create_reservation(
+            User.objects.create_user(username="bob"),
+            [(self.cam1, self.start - timedelta(days=5), self.start - timedelta(days=4))],
+            status=Booking.Status.CONFIRMED,
+        )
+        other.hand_out_items()
+        self.client.force_login(self.lender)
+        (row,) = self.client.get(
+            f"/api/manage/bookings/{self.booking.id}/handout-options/"
+        ).json()["items"]
+        self.assertEqual(row["current"]["problem"], "lent_out")
+        res = self.client.post(
+            f"/api/manage/bookings/{self.booking.id}/handout/", {}, format="json",
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertIsNotNone(self.booking.items.get().handed_out_at)
+
+    def test_handout_with_swap_hands_out_the_chosen_unit(self):
+        self.cam1.status = Resource.Status.DEFECTIVE
+        self.cam1.save(update_fields=["status"])
+        self.client.force_login(self.lender)
+        item = self.booking.items.get()
+        res = self.client.post(
+            f"/api/manage/bookings/{self.booking.id}/handout/",
+            {"item_ids": [item.id], "swaps": [{"item": item.id, "resource": self.cam2.id}]},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        item.refresh_from_db()
+        self.assertEqual(item.resource, self.cam2)
+        self.assertIsNotNone(item.handed_out_at)
+
+    def test_handout_with_invalid_swap_changes_nothing(self):
+        self.client.force_login(self.lender)
+        item = self.booking.items.get()
+        res = self.client.post(
+            f"/api/manage/bookings/{self.booking.id}/handout/",
+            {"item_ids": [item.id], "swaps": [{"item": item.id, "resource": self.mic1.id}]},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400, res.content)
+        item.refresh_from_db()
+        self.assertEqual(item.resource, self.cam1)
+        self.assertIsNone(item.handed_out_at)
+
     def test_swap_rejects_other_product(self):
         self.client.force_login(self.lender)
         item = self.booking.items.get()

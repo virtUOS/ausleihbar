@@ -979,6 +979,14 @@ class WalkinCreateView(APIView):
         return Response(ManageBookingSerializer(booking).data, status=201)
 
 
+class _HandoutRefused(Exception):
+    """Aborts a hand-out (rolls back its swaps) with an HTTP answer."""
+
+    def __init__(self, status, detail, code=None, items=None):
+        super().__init__(detail)
+        self.status, self.detail, self.code, self.items = status, detail, code, items
+
+
 class ManageBookingViewSet(viewsets.ReadOnlyModelViewSet):
     """Lender/admin view of bookings with status transitions (concept §6)."""
 
@@ -1126,9 +1134,69 @@ class ManageBookingViewSet(viewsets.ReadOnlyModelViewSet):
                 )
         return response
 
+    def _open_handout_items(self, booking):
+        """Items of ``booking`` still waiting at the desk (not self-service)."""
+        return (
+            booking.items.filter(is_active=True, handed_out_at__isnull=True)
+            .exclude(SELF_SERVICE_ITEM)
+            .select_related("resource__product", "booking")
+            .order_by("period", "id")
+        )
+
+    @action(detail=True, methods=["get"], url_path="handout-options")
+    def handout_options(self, request, pk=None):
+        """Per open item its current unit (with ``problem``) and the units it
+        could be swapped to, for the hand-out dialog (#330/#318)."""
+        from .services import handout_problem, lent_out_resource_ids, swap_options
+
+        booking = self.get_object()
+        items = list(self._open_handout_items(booking))
+        lent_out = lent_out_resource_ids([i.resource_id for i in items], booking.id)
+
+        def unit(resource, problem=None):
+            return {
+                "id": resource.id,
+                "inventory_number": resource.inventory_number,
+                "status": resource.status,
+                "problem": problem,
+            }
+
+        return Response(
+            {
+                "items": [
+                    {
+                        "item": item.id,
+                        "current": unit(item.resource, handout_problem(item.resource, lent_out)),
+                        "options": [unit(r) for r in swap_options(item)],
+                    }
+                    for item in items
+                ]
+            }
+        )
+
+    def _swap_error(self, booking, item, resource):
+        """Why ``item`` can't move to ``resource`` (a message), or ``None``."""
+        if item is None or not item.is_active or item.handed_out_at or item.returned_at:
+            return "No such open item on this booking."
+        if resource.product_id != item.resource.product_id:
+            return "The unit must be of the same product to swap."
+        if resource.resource_pool_id != booking.resource_pool_id:
+            return "The unit must be from this reservation's pool."
+        if resource.status != Resource.Status.AVAILABLE:
+            return "That unit isn't available."
+        return None
+
     @action(detail=True, methods=["post"])
     def handout(self, request, pk=None):
-        """Hand out items of one appointment (``item_ids``) or the whole booking."""
+        """Hand out items of one appointment (``item_ids``) or the whole booking.
+
+        Optional ``swaps`` (``[{item, resource}]``, #318) move items to other
+        units of the same product first. All or nothing: a blocked, defective
+        or retired unit refuses the hand-out with 409 ``unit_unavailable``
+        and the inventory numbers in ``items`` (#330).
+        """
+        from .services import handout_problem
+
         booking = self.get_object()
         if booking.status not in (Booking.Status.CONFIRMED, Booking.Status.HANDED_OUT):
             return Response(
@@ -1136,7 +1204,58 @@ class ManageBookingViewSet(viewsets.ReadOnlyModelViewSet):
                 status=400,
             )
         item_ids = request.data.get("item_ids")
-        booking.hand_out_items(item_ids)
+        swaps = request.data.get("swaps") or []
+        if not isinstance(swaps, list) or (
+            item_ids is not None and not isinstance(item_ids, list)
+        ):
+            return Response({"detail": "Invalid hand-out request."}, status=400)
+        try:
+            with transaction.atomic():
+                for entry in swaps:
+                    if not isinstance(entry, dict):
+                        raise _HandoutRefused(400, "Invalid hand-out request.")
+                    item = booking.items.filter(pk=entry.get("item")).first()
+                    resource = Resource.objects.filter(pk=entry.get("resource")).first()
+                    if resource is None:
+                        raise _HandoutRefused(400, "Unknown unit.")
+                    error = self._swap_error(booking, item, resource)
+                    if error:
+                        raise _HandoutRefused(400, error)
+                    if item.resource_id != resource.id:
+                        try:
+                            with transaction.atomic():
+                                item.resource = resource
+                                item.save(update_fields=["resource"])
+                        except IntegrityError:
+                            raise _HandoutRefused(
+                                409, "That unit is booked in this period."
+                            )
+                items = self._open_handout_items(booking)
+                if item_ids is not None:
+                    items = items.filter(id__in=item_ids)
+                items = list(items)
+                # Only the unit's status refuses; "still lent out" is just a
+                # warning in the dialog — a return may simply not have been
+                # recorded while the unit is on the desk.
+                blocked = [
+                    i.resource.inventory_number for i in items
+                    if handout_problem(i.resource)
+                ]
+                if blocked:
+                    raise _HandoutRefused(
+                        409,
+                        "Some items can't be handed out right now.",
+                        "unit_unavailable",
+                        blocked,
+                    )
+                booking.hand_out_items([i.id for i in items])
+        except _HandoutRefused as refusal:
+            body = {"detail": refusal.detail}
+            if refusal.code:
+                body["code"] = refusal.code
+            if refusal.items:
+                body["items"] = refusal.items
+            return Response(body, status=refusal.status)
         return Response(ManageBookingSerializer(self.get_object()).data)
 
     @action(detail=True, methods=["post"], url_path="check-in")
@@ -1376,16 +1495,9 @@ class ManageBookingViewSet(viewsets.ReadOnlyModelViewSet):
         if item is None or not item.is_active or item.handed_out_at or item.returned_at:
             return Response({"detail": "No such open item on this booking."}, status=400)
         resource = get_object_or_404(Resource, pk=request.data.get("resource"))
-        if resource.product_id != item.resource.product_id:
-            return Response(
-                {"detail": "The unit must be of the same product to swap."}, status=400
-            )
-        if resource.resource_pool_id != booking.resource_pool_id:
-            return Response(
-                {"detail": "The unit must be from this reservation's pool."}, status=400
-            )
-        if resource.status != Resource.Status.AVAILABLE:
-            return Response({"detail": "That unit isn't available."}, status=400)
+        error = self._swap_error(booking, item, resource)
+        if error:
+            return Response({"detail": error}, status=400)
         try:
             with transaction.atomic():
                 item.resource = resource

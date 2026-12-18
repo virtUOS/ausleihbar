@@ -1149,6 +1149,26 @@ export interface DayAvailability {
   closed: boolean; // pool closed that day (block / closed weekday)
 }
 
+/** A unit in the hand-out dialog (#330/#318); ``problem`` says why it can't
+ *  go out now (its status, or ``lent_out`` while still out elsewhere). */
+export interface HandoutUnit {
+  id: number;
+  inventory_number: string;
+  status: string;
+  problem: "blocked" | "defective" | "retired" | "lent_out" | null;
+}
+
+export interface HandoutOption {
+  item: number;
+  current: HandoutUnit;
+  options: HandoutUnit[];
+}
+
+export interface HandoutSwap {
+  item: number;
+  resource: number;
+}
+
 export interface BookingItem {
   use_type: UseType;
   self_service: boolean;
