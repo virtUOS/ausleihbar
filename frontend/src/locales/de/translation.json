@@ -2516,5 +2516,22 @@
   "Desksharing switched off (pool needs an own access group): {{names}}": "Desksharing ausgeschaltet (Pool braucht eine eigene Zugriffsgruppe): {{names}}",
   "Login data (SSO)": "Anmeldedaten (SSO)",
   "No login data stored – this person has not signed in via the single sign-on yet.": "Keine Anmeldedaten gespeichert – diese Person hat sich noch nicht über das Single Sign-on angemeldet.",
-  "Sent by the single sign-on at the last sign-in. Access group rules compare against exactly these keys and values; changes there take effect at the next sign-in.": "Vom Single Sign-on bei der letzten Anmeldung übermittelt. Regeln von Zugriffsgruppen vergleichen genau mit diesen Schlüsseln und Werten; Änderungen dort wirken erst bei der nächsten Anmeldung."
+  "Sent by the single sign-on at the last sign-in. Access group rules compare against exactly these keys and values; changes there take effect at the next sign-in.": "Vom Single Sign-on bei der letzten Anmeldung übermittelt. Regeln von Zugriffsgruppen vergleichen genau mit diesen Schlüsseln und Werten; Änderungen dort wirken erst bei der nächsten Anmeldung.",
+  "Hand out to {{name}}?": "An {{name}} aushändigen?",
+  "Item for {{title}}": "Gegenstand für {{title}}",
+  "assigned": "zugewiesen",
+  "still lent out": "noch verliehen",
+  "{{state}} – choose another item.": "{{state}} – bitte einen anderen Gegenstand wählen.",
+  "{{state}} – no other item is free.": "{{state}} – kein anderer Gegenstand ist frei.",
+  "Chosen twice.": "Doppelt gewählt.",
+  "Hand out {{count}} item": "{{count}} Gegenstand aushändigen",
+  "Hand out {{count}} item_other": "{{count}} Gegenstände aushändigen",
+  "Some items can't be handed out right now.": "Einige Gegenstände können gerade nicht ausgegeben werden.",
+  "That unit isn't available.": "Dieser Gegenstand ist nicht verfügbar.",
+  "That unit is booked in this period.": "Dieser Gegenstand ist in diesem Zeitraum bereits gebucht.",
+  "No such open item on this booking.": "Diese Position ist in der Buchung nicht mehr offen.",
+  "The unit must be of the same product to swap.": "Zum Tauschen muss der Gegenstand zum selben Produkt gehören.",
+  "The unit must be from this reservation's pool.": "Der Gegenstand muss aus dem Pool dieser Buchung stammen.",
+  "Unknown unit.": "Unbekannter Gegenstand.",
+  "Assigned {{inventory}} is {{state}}.": "Zugewiesen war {{inventory}} ({{state}})."
 }

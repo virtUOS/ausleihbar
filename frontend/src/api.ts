@@ -3,6 +3,8 @@
 
 // Thin client for the catalog and booking API.
 import type {
+  HandoutOption,
+  HandoutSwap,
   AccessGroup,
   AccessGroupInput,
   AccessGroupMember,
@@ -673,12 +675,19 @@ export const api = {
       "POST",
       message ? { message } : undefined,
     ),
-  handoutBooking: (id: number, itemIds?: number[]) =>
+  /** ``swaps`` move items to other units of the same product first (#318);
+   *  units that can't go out refuse the whole hand-out (409, #330). */
+  handoutBooking: (id: number, itemIds?: number[], swaps?: HandoutSwap[]) =>
     mutate<ManagedBooking>(
       `/api/manage/bookings/${id}/handout/`,
       "POST",
-      itemIds ? { item_ids: itemIds } : undefined,
+      itemIds || swaps?.length
+        ? { ...(itemIds ? { item_ids: itemIds } : {}), ...(swaps?.length ? { swaps } : {}) }
+        : undefined,
     ),
+  /** Per open item its unit (with a ``problem``) and the units it could move to. */
+  getHandoutOptions: (id: number) =>
+    getJson<{ items: HandoutOption[] }>(`/api/manage/bookings/${id}/handout-options/`),
   returnBooking: (id: number, itemIds?: number[]) =>
     mutate<ManagedBooking>(
       `/api/manage/bookings/${id}/return/`,

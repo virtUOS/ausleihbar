@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { usePrompt } from "./PromptDialog";
 import { CancelItemsDialog, isCancellableItem } from "./CancelItemsDialog";
 import { StrikeDialog } from "./StrikeDialog";
+import { HandoutDialog } from "./HandoutDialog";
 import { useToast } from "./Toast";
 import { useModal } from "./useModal";
 import { ListX, MapPin, Mail, MessageSquarePlus, Trash2, TriangleAlert, Wrench } from "lucide-react";
@@ -17,7 +18,7 @@ import { OnsiteTag } from "./OnsiteTag";
 import { EndUseButton, useConfirmEndUse } from "./EndUseButton";
 import { CheckinBadge, checkinErrorMessage, droppedLabel } from "./CheckinBadge";
 import { KebabMenu, type KebabItem } from "./KebabMenu";
-import type { BookingItem, ManagedBooking } from "../types";
+import type { BookingItem, HandoutSwap, ManagedBooking } from "../types";
 import { formatPeriod, todayIso } from "../manage";
 import { poolAccent } from "../poolAccent";
 import { bookingStatusLabel, bookingUseKind } from "../bookingStatus";
@@ -405,6 +406,9 @@ export function BookingRow({
   const [strikeOpen, setStrikeOpen] = useState(false);
   const [strikeIssued, setStrikeIssued] = useState(false);
   const [returnItems, setReturnItems] = useState<BookingItem[] | null>(null);
+  // Items of the appointment being handed out (#330); null = dialog closed.
+  const [handoutItems, setHandoutItems] = useState<BookingItem[] | null>(null);
+  const [handoutRefused, setHandoutRefused] = useState(0);
   const [cancelItemsOpen, setCancelItemsOpen] = useState(false);
   // Optional one-off note added to this confirmation email (issue #29): hidden
   // until the lender explicitly chooses to add one.
@@ -476,6 +480,22 @@ export function BookingRow({
       }
       setReturnItems(null);
       onActed();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function completeHandout(itemIds: number[], swaps: HandoutSwap[]) {
+    setBusy(true);
+    try {
+      await api.handoutBooking(booking.id, itemIds, swaps);
+      setHandoutItems(null);
+      toast.success(t("Handed out {{count}} item.", { count: itemIds.length }));
+      onActed();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+      // Something changed meanwhile: reload the units in the open dialog.
+      setHandoutRefused((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -751,12 +771,12 @@ export function BookingRow({
 
             let action: {
               label: string;
-              run: () => Promise<unknown>;
+              run?: () => Promise<unknown>;
               returnOut?: BookingItem[];
+              handout?: BookingItem[];
             } | null = null;
             if (mode === "pickups" && startDay === date && awaiting.length) {
-              const ids = awaiting.map((i) => i.id);
-              action = { label: t("Hand out"), run: () => api.handoutBooking(booking.id, ids) };
+              action = { label: t("Hand out"), handout: awaiting };
             } else if (mode === "returns" && endDay === date && out.length) {
               const ids = out.map((i) => i.id);
               action = {
@@ -765,8 +785,7 @@ export function BookingRow({
                 returnOut: out,
               };
             } else if (mode === "overdue" && awaiting.length && startDay && startDay < today) {
-              const ids = awaiting.map((i) => i.id);
-              action = { label: t("Hand out"), run: () => api.handoutBooking(booking.id, ids) };
+              action = { label: t("Hand out"), handout: awaiting };
             } else if (mode === "overdue" && out.length && endDay && endDay < today) {
               const ids = out.map((i) => i.id);
               action = {
@@ -779,8 +798,7 @@ export function BookingRow({
               awaiting.length &&
               (booking.status === "confirmed" || booking.status === "handed_out")
             ) {
-              const ids = awaiting.map((i) => i.id);
-              action = { label: t("Hand out"), run: () => api.handoutBooking(booking.id, ids) };
+              action = { label: t("Hand out"), handout: awaiting };
             } else if (mode === "browse" && out.length) {
               const ids = out.map((i) => i.id);
               action = {
@@ -820,7 +838,9 @@ export function BookingRow({
                           onClick={() =>
                             action.returnOut
                               ? startReturn(action.returnOut)
-                              : act(action.run)
+                              : action.handout
+                                ? setHandoutItems(action.handout)
+                                : action.run && act(action.run)
                           }
                           className="shrink-0 rounded-full bg-brand-400 px-3 py-1 text-xs font-bold text-slate-900 transition-colors duration-150 hover:bg-brand-500 disabled:opacity-40"
                         >
@@ -848,6 +868,16 @@ export function BookingRow({
         </div>
       </PoolCard>
       {strikeDialog}
+      {handoutItems && (
+        <HandoutDialog
+          booking={booking}
+          items={handoutItems}
+          busy={busy}
+          error={handoutRefused}
+          onCancel={() => setHandoutItems(null)}
+          onConfirm={completeHandout}
+        />
+      )}
       {returnItems && (
         <ReturnDialog
           items={returnItems}

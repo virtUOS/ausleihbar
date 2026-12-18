@@ -929,7 +929,7 @@ export function WalkInLendingPage() {
                           type="button"
                           onClick={() => setChanging((prev) => ({ ...prev, [p.id]: !prev[p.id] }))}
                           aria-expanded={!!changing[p.id]}
-                          className="mt-1 text-xs text-slate-600 dark:text-slate-300 underline-offset-2 hover:underline"
+                          className="mt-1.5 rounded-full border border-slate-300 px-2.5 py-0.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
                         >
                           {t("Choose another item")}
                         </button>
