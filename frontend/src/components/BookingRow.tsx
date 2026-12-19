@@ -372,6 +372,7 @@ interface PeriodGroup {
   items: BookingItem[];
 }
 
+/** Items per appointment, earliest first. */
 function groupByPeriod(items: BookingItem[]): PeriodGroup[] {
   const map = new Map<string, PeriodGroup>();
   for (const item of items) {
@@ -379,7 +380,7 @@ function groupByPeriod(items: BookingItem[]): PeriodGroup[] {
     if (!map.has(key)) map.set(key, { key, start: item.start, end: item.end, items: [] });
     map.get(key)!.items.push(item);
   }
-  return [...map.values()];
+  return [...map.values()].sort((a, b) => (a.start ?? "").localeCompare(b.start ?? ""));
 }
 
 /** A booking in the lending desk. Items are grouped by appointment (period);
@@ -632,34 +633,69 @@ export function BookingRow({
     />
   );
 
+  const strikeDialog = (
+    <>
+      {strikeIssued && (
+        <p role="status" className="mt-1 text-sm text-green-700 dark:text-green-300">
+          {t("Strike issued.")}
+        </p>
+      )}
+      <StrikeDialog
+        target={{ booking: booking.id }}
+        borrowerName={booking.borrower_name || booking.borrower}
+        open={strikeOpen}
+        onClose={() => setStrikeOpen(false)}
+        onIssued={() => {
+          setStrikeIssued(true);
+          onActed();
+        }}
+      />
+    </>
+  );
+
+  const groups = groupByPeriod(booking.items);
+
   if (confirmView) {
     return (
       <>
       <PoolCard booking={booking}>
         {header}
         {reminderInfo}
-        <div className="mt-1 space-y-1">
-          {booking.items.map((item) => (
-            <p
-              key={item.id}
-              className={`break-words ${
-                item.dropped ? "text-slate-400 dark:text-slate-500" : "text-slate-600 dark:text-slate-300"
-              }`}
+        <div className="mt-2 space-y-2">
+          {groups.map((group) => (
+            <div
+              key={group.key}
+              className="rounded-md border border-slate-200 p-2 dark:border-slate-700"
             >
-              {item.product_title} · {item.inventory_number} ·{" "}
-              {formatPeriod(item.start, item.end, item.lending_type)}
-              {item.use_type === "onsite" && (
-                <>
-                  {" "}
-                  <OnsiteTag short />
-                </>
-              )}
-              {item.dropped && (
-                <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
-                  {droppedLabel(item, t)}
-                </span>
-              )}
-            </p>
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                {formatPeriod(group.start, group.end, group.items[0]?.lending_type)}
+              </p>
+              <ul className="mt-1 space-y-1">
+                {group.items.map((item) => (
+                  <li
+                    key={item.id}
+                    className={`break-words ${
+                      item.dropped
+                        ? "text-slate-400 dark:text-slate-500"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    {item.product_title} · {item.inventory_number}
+                    {item.use_type === "onsite" && (
+                      <>
+                        {" "}
+                        <OnsiteTag short />
+                      </>
+                    )}
+                    {item.dropped && (
+                      <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
+                        {droppedLabel(item, t)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
         {booking.note && (
@@ -689,13 +725,13 @@ export function BookingRow({
           </button>
         </div>
       </PoolCard>
+      {strikeDialog}
       {cancelItemsDialog}
       </>
     );
   }
 
   const today = todayIso();
-  const groups = groupByPeriod(booking.items);
 
   return (
     <>
@@ -811,21 +847,7 @@ export function BookingRow({
           })}
         </div>
       </PoolCard>
-      {strikeIssued && (
-        <p role="status" className="mt-1 text-sm text-green-700 dark:text-green-300">
-          {t("Strike issued.")}
-        </p>
-      )}
-      <StrikeDialog
-        target={{ booking: booking.id }}
-        borrowerName={booking.borrower_name || booking.borrower}
-        open={strikeOpen}
-        onClose={() => setStrikeOpen(false)}
-        onIssued={() => {
-          setStrikeIssued(true);
-          onActed();
-        }}
-      />
+      {strikeDialog}
       {returnItems && (
         <ReturnDialog
           items={returnItems}
